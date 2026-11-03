@@ -860,4 +860,21 @@
     <string name="mock_personal_record_push_ups">Liegestütze</string>
     <string name="mock_personal_record_weekly_consistency">Wöchentliche Konstanz</string>
     <string name="mock_personal_record_sessions_unit">Einheiten</string>
+    <string name="challenges_chart_title">Entwicklung</string>
+    <string name="challenges_chart_total">Summe im Zeitraum</string>
+    <string name="challenges_chart_daily">Menge pro Tag</string>
+    <string name="challenges_chart_weekly">Menge pro Woche</string>
+    <string name="challenges_chart_monthly">Menge pro Monat</string>
+    <string name="challenges_chart_range_week">7T</string>
+    <string name="challenges_chart_range_month">1M</string>
+    <string name="challenges_chart_range_three_months">3M</string>
+    <string name="challenges_chart_range_six_months">6M</string>
+    <string name="challenges_chart_range_all">Gesamt</string>
+    <string name="challenges_chart_not_started">Diese Herausforderung hat noch nicht begonnen.</string>
+    <string name="challenges_chart_empty">In diesem Zeitraum wurde kein Fortschritt erfasst.</string>
+    <string name="challenges_chart_touch_hint">Tippe oder ziehe, um das Diagramm zu erkunden.</string>
+    <string name="challenges_chart_date_range">%1$s – %2$s</string>
+    <string name="challenges_chart_point">%1$s: %2$s erfasst</string>
+    <string name="challenges_chart_previous">Vorheriger Punkt</string>
+    <string name="challenges_chart_next">Nächster Punkt</string>
 </resources>

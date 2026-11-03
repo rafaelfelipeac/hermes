@@ -856,4 +856,21 @@
     <string name="mock_personal_record_push_ups">腕立て伏せ</string>
     <string name="mock_personal_record_weekly_consistency">週間継続度</string>
     <string name="mock_personal_record_sessions_unit">セッション</string>
+    <string name="challenges_chart_title">進捗の推移</string>
+    <string name="challenges_chart_total">期間内の合計</string>
+    <string name="challenges_chart_daily">1日ごとの数量</string>
+    <string name="challenges_chart_weekly">1週間ごとの数量</string>
+    <string name="challenges_chart_monthly">1か月ごとの数量</string>
+    <string name="challenges_chart_range_week">7日</string>
+    <string name="challenges_chart_range_month">1か月</string>
+    <string name="challenges_chart_range_three_months">3か月</string>
+    <string name="challenges_chart_range_six_months">6か月</string>
+    <string name="challenges_chart_range_all">全期間</string>
+    <string name="challenges_chart_not_started">このチャレンジはまだ始まっていません。</string>
+    <string name="challenges_chart_empty">この期間の進捗は記録されていません。</string>
+    <string name="challenges_chart_touch_hint">タップまたはドラッグしてグラフを確認できます。</string>
+    <string name="challenges_chart_date_range">%1$s ～ %2$s</string>
+    <string name="challenges_chart_point">%1$s：記録された数量 %2$s</string>
+    <string name="challenges_chart_previous">前のデータ点</string>
+    <string name="challenges_chart_next">次のデータ点</string>
 </resources>

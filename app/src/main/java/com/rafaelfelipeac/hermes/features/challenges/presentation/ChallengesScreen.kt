@@ -115,6 +115,7 @@ internal fun ChallengesScreen(
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val today by viewModel.today.collectAsStateWithLifecycle()
     val undoState by viewModel.undoUiState.collectAsStateWithLifecycle()
     val currentLocale = currentLocale()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -200,7 +201,7 @@ internal fun ChallengesScreen(
 
     val addProgressDefaultDate =
         state.selectedChallenge?.let { challenge ->
-            challenge.endDate.coerceAtMost(LocalDate.now()).takeIf { !it.isBefore(challenge.startDate) }
+            challenge.endDate.coerceAtMost(today).takeIf { !it.isBefore(challenge.startDate) }
         }
 
     val openAddProgressDialog: () -> Unit = openAddProgressDialog@{
@@ -364,6 +365,7 @@ internal fun ChallengesScreen(
                     ChallengesDetailRoute(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         state = state,
+                        today = today,
                         onQuickAdd = addQuickProgress,
                         onRequestEditProgress = { entry ->
                             progressDialogChallengeId = entry.challengeId
@@ -538,6 +540,7 @@ internal fun ChallengesScreen(
 private fun ChallengesDetailRoute(
     modifier: Modifier,
     state: ChallengeUiState,
+    today: LocalDate,
     onQuickAdd: (ChallengeQuickAddValue) -> Unit,
     onRequestEditProgress: (ChallengeProgressEntry) -> Unit,
     onDeleteProgress: (Long) -> Unit,
@@ -562,7 +565,7 @@ private fun ChallengesDetailRoute(
     val groupedProgressEntries = remember(state.progressEntries) { groupProgressByDate(state.progressEntries) }
     val category = state.categories.firstOrNull { it.id == challenge.categoryId }
     val addProgressDefaultDate =
-        challenge.endDate.coerceAtMost(LocalDate.now()).takeIf { !it.isBefore(challenge.startDate) }
+        challenge.endDate.coerceAtMost(today).takeIf { !it.isBefore(challenge.startDate) }
     val quickAddBase =
         when (challenge.targetType) {
             ChallengeTargetType.DAILY -> challenge.targetQuantity
@@ -620,6 +623,14 @@ private fun ChallengesDetailRoute(
                         onQuickAdd = onQuickAdd,
                     )
                 }
+            }
+
+            item(key = CHALLENGES_TAG_DETAIL_CHART) {
+                ChallengeProgressChartCard(
+                    challenge = challenge,
+                    entries = state.progressEntries,
+                    today = today,
+                )
             }
 
             item {

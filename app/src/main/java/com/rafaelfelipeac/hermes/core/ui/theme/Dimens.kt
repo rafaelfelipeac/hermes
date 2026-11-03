@@ -46,6 +46,13 @@ object Dimens {
     val ProgressReadoutBarHeight = 10.dp
     val ChallengeCategoryAccentWidth = 6.dp
     val ChallengeProgressBarHeight = 6.dp
+    val ChallengeChartHeight = 176.dp
+    val ChallengeChartPointRadius = 3.dp
+    val ChallengeChartSelectedPointRadius = 5.dp
+    val ChallengeChartLineWidth = 2.dp
+    val ChallengeChartAxisWidth = 56.dp
+    val ChallengeChartReadoutMinHeight = 52.dp
+    val ChallengeChartCompactViewportWidth = 320.dp
     val ProgressTrendBarHeight = 96.dp
     val ProgressTrendBarMinWidth = 28.dp
     val ProgressTrendAxisWidth = 34.dp

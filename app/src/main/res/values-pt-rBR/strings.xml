@@ -860,4 +860,21 @@
     <string name="mock_personal_record_push_ups">Flexões</string>
     <string name="mock_personal_record_weekly_consistency">Consistência semanal</string>
     <string name="mock_personal_record_sessions_unit">sessões</string>
+    <string name="challenges_chart_title">Evolução</string>
+    <string name="challenges_chart_total">Total no período</string>
+    <string name="challenges_chart_daily">Quantidade por dia</string>
+    <string name="challenges_chart_weekly">Quantidade por semana</string>
+    <string name="challenges_chart_monthly">Quantidade por mês</string>
+    <string name="challenges_chart_range_week">7D</string>
+    <string name="challenges_chart_range_month">1M</string>
+    <string name="challenges_chart_range_three_months">3M</string>
+    <string name="challenges_chart_range_six_months">6M</string>
+    <string name="challenges_chart_range_all">Todo</string>
+    <string name="challenges_chart_not_started">Este desafio ainda não começou.</string>
+    <string name="challenges_chart_empty">Nenhum progresso registrado neste período.</string>
+    <string name="challenges_chart_touch_hint">Toque ou arraste para explorar o gráfico.</string>
+    <string name="challenges_chart_date_range">%1$s – %2$s</string>
+    <string name="challenges_chart_point">%1$s: %2$s registrados</string>
+    <string name="challenges_chart_previous">Ponto anterior</string>
+    <string name="challenges_chart_next">Próximo ponto</string>
 </resources>

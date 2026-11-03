@@ -860,4 +860,21 @@
     <string name="mock_personal_record_push_ups">पुश-अप्स</string>
     <string name="mock_personal_record_weekly_consistency">साप्ताहिक निरंतरता</string>
     <string name="mock_personal_record_sessions_unit">सत्र</string>
+    <string name="challenges_chart_title">समय के साथ प्रगति</string>
+    <string name="challenges_chart_total">अवधि में कुल</string>
+    <string name="challenges_chart_daily">प्रतिदिन की मात्रा</string>
+    <string name="challenges_chart_weekly">प्रति सप्ताह की मात्रा</string>
+    <string name="challenges_chart_monthly">प्रति माह की मात्रा</string>
+    <string name="challenges_chart_range_week">7 दिन</string>
+    <string name="challenges_chart_range_month">1 माह</string>
+    <string name="challenges_chart_range_three_months">3 माह</string>
+    <string name="challenges_chart_range_six_months">6 माह</string>
+    <string name="challenges_chart_range_all">पूरी अवधि</string>
+    <string name="challenges_chart_not_started">यह चुनौती अभी शुरू नहीं हुई है।</string>
+    <string name="challenges_chart_empty">इस अवधि में कोई प्रगति दर्ज नहीं है।</string>
+    <string name="challenges_chart_touch_hint">ग्राफ़ देखने के लिए छुएँ या खींचें।</string>
+    <string name="challenges_chart_date_range">%1$s – %2$s</string>
+    <string name="challenges_chart_point">%1$s: %2$s दर्ज</string>
+    <string name="challenges_chart_previous">पिछला बिंदु</string>
+    <string name="challenges_chart_next">अगला बिंदु</string>
 </resources>

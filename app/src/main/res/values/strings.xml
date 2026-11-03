@@ -860,4 +860,21 @@
     <string name="mock_personal_record_push_ups">Push-ups</string>
     <string name="mock_personal_record_weekly_consistency">Weekly consistency</string>
     <string name="mock_personal_record_sessions_unit">sessions</string>
+    <string name="challenges_chart_title">Progress over time</string>
+    <string name="challenges_chart_total">Total in period</string>
+    <string name="challenges_chart_daily">Quantity per day</string>
+    <string name="challenges_chart_weekly">Quantity per week</string>
+    <string name="challenges_chart_monthly">Quantity per month</string>
+    <string name="challenges_chart_range_week">7D</string>
+    <string name="challenges_chart_range_month">1M</string>
+    <string name="challenges_chart_range_three_months">3M</string>
+    <string name="challenges_chart_range_six_months">6M</string>
+    <string name="challenges_chart_range_all">All</string>
+    <string name="challenges_chart_not_started">This challenge has not started yet.</string>
+    <string name="challenges_chart_empty">No progress recorded in this period.</string>
+    <string name="challenges_chart_touch_hint">Touch or drag to explore the chart.</string>
+    <string name="challenges_chart_date_range">%1$s – %2$s</string>
+    <string name="challenges_chart_point">%1$s: %2$s recorded</string>
+    <string name="challenges_chart_previous">Previous point</string>
+    <string name="challenges_chart_next">Next point</string>
 </resources>

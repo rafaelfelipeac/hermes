@@ -892,4 +892,21 @@
     <string name="mock_personal_record_push_ups">تمارين الضغط</string>
     <string name="mock_personal_record_weekly_consistency">الانتظام الأسبوعي</string>
     <string name="mock_personal_record_sessions_unit">جلسات</string>
+    <string name="challenges_chart_title">التقدم بمرور الوقت</string>
+    <string name="challenges_chart_total">الإجمالي خلال الفترة</string>
+    <string name="challenges_chart_daily">الكمية اليومية</string>
+    <string name="challenges_chart_weekly">الكمية الأسبوعية</string>
+    <string name="challenges_chart_monthly">الكمية الشهرية</string>
+    <string name="challenges_chart_range_week">٧ أيام</string>
+    <string name="challenges_chart_range_month">شهر</string>
+    <string name="challenges_chart_range_three_months">٣ أشهر</string>
+    <string name="challenges_chart_range_six_months">٦ أشهر</string>
+    <string name="challenges_chart_range_all">الكل</string>
+    <string name="challenges_chart_not_started">لم يبدأ هذا التحدي بعد.</string>
+    <string name="challenges_chart_empty">لم يُسجَّل أي تقدم خلال هذه الفترة.</string>
+    <string name="challenges_chart_touch_hint">المس أو اسحب لاستكشاف الرسم البياني.</string>
+    <string name="challenges_chart_date_range">%1$s – %2$s</string>
+    <string name="challenges_chart_point">%1$s: الكمية المسجلة %2$s</string>
+    <string name="challenges_chart_previous">النقطة السابقة</string>
+    <string name="challenges_chart_next">النقطة التالية</string>
 </resources>

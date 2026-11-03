@@ -5,7 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
@@ -240,14 +243,18 @@ class ChallengesScreenTest {
         composeRule.onNodeWithText(context.getString(R.string.challenges_expected_through_today)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.challenges_completed_in_challenge)).assertIsDisplayed()
         composeRule
-            .onNodeWithText(
-                context.getString(
-                    R.string.challenges_history_day_completed,
-                    ChallengeQuantity.format(57L, testLocale),
+            .onNodeWithTag(CHALLENGES_TAG_DETAIL)
+            .performScrollToNode(
+                hasText(
+                    context.getString(
+                        R.string.challenges_history_day_completed,
+                        ChallengeQuantity.format(57L, testLocale),
+                    ),
                 ),
             )
-            .performScrollTo()
             .assertIsDisplayed()
+        composeRule.onNodeWithTag(CHALLENGES_TAG_DETAIL)
+            .performScrollToNode(hasTestTag(CHALLENGES_TAG_DETAIL_QUICK_ADD))
         composeRule.onNodeWithText(context.getString(R.string.challenges_quick_add_title)).assertIsDisplayed()
         composeRule
             .onNodeWithTag(CHALLENGES_TAG_DETAIL_QUICK_ADD)
@@ -312,7 +319,11 @@ class ChallengesScreenTest {
             )
             .assertIsDisplayed()
 
-        composeRule.onNodeWithTag(historyGroupTag(LocalDate.of(2026, 8, 28))).performScrollTo()
+        composeRule.onNodeWithTag(CHALLENGES_TAG_DETAIL)
+            .performScrollToNode(hasTestTag(CHALLENGES_TAG_DETAIL_CHART))
+        composeRule.onNodeWithTag(CHALLENGES_TAG_CHART_TOTAL).assertTextEquals(ChallengeQuantity.format(78L, testLocale))
+        composeRule.onNodeWithTag(CHALLENGES_TAG_DETAIL)
+            .performScrollToNode(hasTestTag(historyGroupTag(LocalDate.of(2026, 8, 28))))
         composeRule.onNodeWithTag(historyGroupTag(LocalDate.of(2026, 8, 28))).assertIsDisplayed()
         composeRule
             .onAllNodesWithContentDescription(context.getString(R.string.challenges_progress_entry_actions_menu))[0]
@@ -323,15 +334,18 @@ class ChallengesScreenTest {
         composeRule.onNodeWithText(context.getString(R.string.challenges_edit_progress)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.add_workout_cancel)).performClick()
         composeRule
-            .onNodeWithText(
-                context.getString(
-                    R.string.challenges_history_day_completed,
-                    ChallengeQuantity.format(18L, testLocale),
+            .onNodeWithTag(CHALLENGES_TAG_DETAIL)
+            .performScrollToNode(
+                hasText(
+                    context.getString(
+                        R.string.challenges_history_day_completed,
+                        ChallengeQuantity.format(18L, testLocale),
+                    ),
                 ),
             )
-            .performScrollTo()
         composeRule.onNodeWithTag(historyGroupTag(LocalDate.of(2026, 8, 27))).assertExists()
-        composeRule.onNodeWithTag(historyGroupTag(LocalDate.of(2026, 8, 28))).performScrollTo()
+        composeRule.onNodeWithTag(CHALLENGES_TAG_DETAIL)
+            .performScrollToNode(hasTestTag(historyGroupTag(LocalDate.of(2026, 8, 28))))
         composeRule
             .onAllNodesWithContentDescription(context.getString(R.string.challenges_progress_entry_actions_menu))[0]
             .performClick()
@@ -545,7 +559,8 @@ class ChallengesScreenTest {
 
         composeRule.onNodeWithText(context.getString(R.string.challenges_archived_title)).performClick()
         composeRule.onNodeWithText(challenge.title).performClick()
-        composeRule.onNodeWithTag(historyGroupTag(LocalDate.of(2026, 8, 28))).performScrollTo()
+        composeRule.onNodeWithTag(CHALLENGES_TAG_DETAIL)
+            .performScrollToNode(hasTestTag(historyGroupTag(LocalDate.of(2026, 8, 28))))
         composeRule
             .onAllNodesWithContentDescription(context.getString(R.string.challenges_progress_entry_actions_menu))
             .assertCountEquals(0)

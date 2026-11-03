@@ -860,4 +860,21 @@
     <string name="mock_personal_record_push_ups">Pompes</string>
     <string name="mock_personal_record_weekly_consistency">Régularité hebdomadaire</string>
     <string name="mock_personal_record_sessions_unit">séances</string>
+    <string name="challenges_chart_title">Évolution</string>
+    <string name="challenges_chart_total">Total sur la période</string>
+    <string name="challenges_chart_daily">Quantité par jour</string>
+    <string name="challenges_chart_weekly">Quantité par semaine</string>
+    <string name="challenges_chart_monthly">Quantité par mois</string>
+    <string name="challenges_chart_range_week">7J</string>
+    <string name="challenges_chart_range_month">1M</string>
+    <string name="challenges_chart_range_three_months">3M</string>
+    <string name="challenges_chart_range_six_months">6M</string>
+    <string name="challenges_chart_range_all">Tout</string>
+    <string name="challenges_chart_not_started">Ce défi n’a pas encore commencé.</string>
+    <string name="challenges_chart_empty">Aucune progression enregistrée sur cette période.</string>
+    <string name="challenges_chart_touch_hint">Touchez ou faites glisser pour explorer le graphique.</string>
+    <string name="challenges_chart_date_range">%1$s – %2$s</string>
+    <string name="challenges_chart_point">%1$s : %2$s enregistrés</string>
+    <string name="challenges_chart_previous">Point précédent</string>
+    <string name="challenges_chart_next">Point suivant</string>
 </resources>

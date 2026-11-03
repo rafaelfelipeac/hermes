@@ -113,6 +113,12 @@ class ChallengesViewModel
         private var undoTimeoutJob: Job? = null
         private var undoCounter = 0L
 
+        internal val today: StateFlow<LocalDate> =
+            currentDateProvider.observeToday().stateInWhileSubscribed(
+                scope = viewModelScope,
+                initialValue = currentDateProvider.today(),
+            )
+
         private val selectedChallengeFlow: Flow<Challenge?> =
             selectedChallengeId.flatMapLatest { id ->
                 if (id == null) {
@@ -142,7 +148,7 @@ class ChallengesViewModel
                 repository.observeActiveChallenges(),
                 repository.observeArchivedChallenges(),
                 repository.observeAllProgressEntries(),
-                currentDateProvider.observeToday(),
+                today,
             ) { active, archived, allProgressEntries, today ->
                 val allChallenges = active + archived
                 val progressEntriesByChallengeId = allProgressEntries.groupBy { it.challengeId }
