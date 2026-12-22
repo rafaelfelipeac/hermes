@@ -11,7 +11,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.OutlinedTextField
@@ -24,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.rafaelfelipeac.hermes.R
@@ -58,8 +65,20 @@ internal fun KnowledgeBaseScreen(
             (query.isBlank() || it.type.contains(query, true) || it.note.orEmpty().contains(query, true))
     }
         .sortedByDescending { it.noteUpdatedAt ?: 0L }
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null) }
+                Text(stringResource(R.string.browse_title), style = typography.titleLarge)
+            }
+        },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { adding = true }) { Icon(Icons.Default.Add, contentDescription = null) }
+        },
+    ) { padding ->
     Column(
-        modifier = modifier.fillMaxSize().padding(SpacingMd),
+        modifier = Modifier.fillMaxSize().padding(padding).padding(SpacingMd),
         verticalArrangement = Arrangement.spacedBy(SpacingMd),
     ) {
         OutlinedTextField(
@@ -69,7 +88,6 @@ internal fun KnowledgeBaseScreen(
             label = { Text(stringResource(R.string.personal_records_entry_note)) },
             singleLine = true,
         )
-        Button(onClick = { adding = true }) { Text(stringResource(R.string.personal_records_entry_note)) }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
             items(standaloneNotes, key = { "note-${it.id}" }) { note ->
                 KnowledgeNoteRow(note.title, note.body) {
@@ -85,6 +103,7 @@ internal fun KnowledgeBaseScreen(
                 }
             }
         }
+    }
     }
 
     if (adding || selectedStandalone != null) {
