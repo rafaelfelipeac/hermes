@@ -75,8 +75,6 @@ fun WeeklyTrainingScreen(
     var isAddDialogVisible by rememberSaveable { mutableStateOf(false) }
     var isAddMenuVisible by rememberSaveable { mutableStateOf(false) }
     var editingWorkout by remember { mutableStateOf<WorkoutUi?>(null) }
-    var noteEditingWorkout by remember { mutableStateOf<WorkoutUi?>(null) }
-    var noteDraft by rememberSaveable { mutableStateOf(EMPTY) }
     var deletingWorkout by remember { mutableStateOf<WorkoutUi?>(null) }
     var isCopyReplaceDialogVisible by rememberSaveable { mutableStateOf(false) }
     var draftType by rememberSaveable { mutableStateOf(EMPTY) }
@@ -335,8 +333,6 @@ fun WeeklyTrainingScreen(
                         onWorkoutEdit = { workout ->
                             draftEventDate = null
                             editingWorkout = workout
-                            noteEditingWorkout = workout
-                            noteDraft = workout.note.orEmpty()
                         },
                         onWorkoutDelete = { workout -> deletingWorkout = workout },
                         onWeekChanged = viewModel::onWeekChanged,
@@ -544,33 +540,4 @@ fun WeeklyTrainingScreen(
         )
     }
 
-    noteEditingWorkout?.let { workout ->
-        AlertDialog(
-            onDismissRequest = { noteEditingWorkout = null },
-            title = { Text(stringResource(R.string.personal_records_entry_note)) },
-            text = {
-                TextField(
-                    value = noteDraft,
-                    onValueChange = { noteDraft = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 4,
-                )
-            },
-            dismissButton = {
-                TextButton(onClick = { noteEditingWorkout = null }) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.updateWorkoutNote(workout.id, noteDraft)
-                        noteEditingWorkout = null
-                    },
-                ) {
-                    Text(stringResource(android.R.string.ok))
-                }
-            },
-        )
-    }
 }
