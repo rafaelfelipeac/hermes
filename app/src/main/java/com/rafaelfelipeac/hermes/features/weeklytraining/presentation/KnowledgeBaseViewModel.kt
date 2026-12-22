@@ -21,10 +21,10 @@ class KnowledgeBaseViewModel @Inject constructor(
         repository.observeAllWorkouts().stateInWhileSubscribed(viewModelScope, emptyList())
     val standaloneNotes = noteDao.observeAll().stateInWhileSubscribed(viewModelScope, emptyList())
 
-    fun addNote(title: String, body: String) {
+    fun addNote(title: String, body: String, kind: String) {
         val now = System.currentTimeMillis()
         viewModelScope.launch {
-            noteDao.insert(KnowledgeNoteEntity(title = title.trim(), body = body.trim(), createdAt = now, updatedAt = now))
+            noteDao.insert(KnowledgeNoteEntity(title = title.trim(), body = body.trim(), kind = kind, createdAt = now, updatedAt = now))
         }
     }
 

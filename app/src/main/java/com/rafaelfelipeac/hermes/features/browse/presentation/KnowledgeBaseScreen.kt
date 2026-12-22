@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -39,6 +40,7 @@ import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingMd
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingSm
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.Workout
 import com.rafaelfelipeac.hermes.features.knowledge.data.local.KnowledgeNoteEntity
+import com.rafaelfelipeac.hermes.features.knowledge.domain.KnowledgeNoteKind
 import com.rafaelfelipeac.hermes.features.weeklytraining.presentation.KnowledgeBaseViewModel
 import com.rafaelfelipeac.hermes.features.weeklytraining.presentation.WeeklyTrainingViewModel
 
@@ -58,6 +60,7 @@ internal fun KnowledgeBaseScreen(
     var adding by remember { mutableStateOf(false) }
     var newTitle by remember { mutableStateOf(EMPTY) }
     var newBody by remember { mutableStateOf(EMPTY) }
+    var newKind by remember { mutableStateOf(KnowledgeNoteKind.NOTE.name) }
     var selectedStandalone by remember { mutableStateOf<KnowledgeNoteEntity?>(null) }
     var deletingStandalone by remember { mutableStateOf<KnowledgeNoteEntity?>(null) }
     val notes = workouts.filter {
@@ -90,10 +93,11 @@ internal fun KnowledgeBaseScreen(
         )
         LazyColumn(verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
             items(standaloneNotes, key = { "note-${it.id}" }) { note ->
-                KnowledgeNoteRow(note.title, note.body) {
+                KnowledgeNoteRow("${note.kind} · ${note.title}", note.body) {
                     selectedStandalone = note
                     newTitle = note.title
                     newBody = note.body
+                    newKind = note.kind
                 }
             }
             items(notes, key = { it.id }) { workout ->
@@ -114,12 +118,17 @@ internal fun KnowledgeBaseScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
                     OutlinedTextField(newTitle, { newTitle = it }, label = { Text(stringResource(R.string.workout_dialog_add_workout_title)) })
                     OutlinedTextField(newBody, { newBody = it }, label = { Text(stringResource(R.string.personal_records_entry_note)) }, minLines = 4)
+                    Row(horizontalArrangement = Arrangement.spacedBy(SpacingSm)) {
+                        KnowledgeNoteKind.values().forEach { kind ->
+                            FilterChip(selected = newKind == kind.name, onClick = { newKind = kind.name }, label = { Text(kind.name) })
+                        }
+                    }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     selectedStandalone?.let { viewModel.updateNote(it, newTitle, newBody) }
-                        ?: viewModel.addNote(newTitle, newBody)
+                        ?: viewModel.addNote(newTitle, newBody, newKind)
                     adding = false
                     selectedStandalone = null
                 }) { Text(stringResource(android.R.string.ok)) }

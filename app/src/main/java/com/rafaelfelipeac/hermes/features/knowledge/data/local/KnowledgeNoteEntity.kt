@@ -8,6 +8,7 @@ data class KnowledgeNoteEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val body: String,
+    val kind: String = "NOTE",
     val createdAt: Long,
     val updatedAt: Long,
 )
