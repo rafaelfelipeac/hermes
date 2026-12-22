@@ -42,6 +42,7 @@ import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WeeklyTr
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutCompletionCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutDeleteCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutDetailsCommand
+import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutNoteCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutScheduleChange
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutScheduleCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.EventType
@@ -241,6 +242,17 @@ class RoomWeeklyTrainingCommandRepository
                     ),
                 )
 
+                WeeklyTrainingCommandResult.DetailsChanged
+            }
+        }
+
+        override suspend fun updateNote(request: WorkoutNoteCommand): WeeklyTrainingCommandResult {
+            return database.withTransaction {
+                val workout = workoutDao.getWorkout(request.workoutId)
+                    ?: return@withTransaction WeeklyTrainingCommandResult.NoChange
+                val normalized = request.note?.trim()?.takeIf { it.isNotEmpty() }
+                if (workout.note == normalized) return@withTransaction WeeklyTrainingCommandResult.NoChange
+                workoutDao.updateNote(request.workoutId, normalized, request.updatedAt)
                 WeeklyTrainingCommandResult.DetailsChanged
             }
         }
@@ -529,6 +541,8 @@ private fun WorkoutEntity.toDomain(): Workout {
         timeSlot = timeSlot?.let { raw -> runCatching { TimeSlot.valueOf(raw) }.getOrNull() },
         categoryId = categoryId,
         order = sortOrder,
+        note = note,
+        noteUpdatedAt = noteUpdatedAt,
     )
 }
 

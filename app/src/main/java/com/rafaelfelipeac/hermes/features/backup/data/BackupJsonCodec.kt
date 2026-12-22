@@ -167,6 +167,8 @@ internal object BackupJsonCodec {
                 put(KEY_DESCRIPTION, record.description)
                 put(KEY_IS_COMPLETED, record.isCompleted)
                 record.categoryId?.let { put(KEY_CATEGORY_ID, it) }
+                record.note?.let { put(KEY_NOTE, it) }
+                record.noteUpdatedAt?.let { put(KEY_NOTE_UPDATED_AT, it) }
             },
         )
     }

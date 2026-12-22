@@ -19,5 +19,7 @@ fun Workout.toUi(category: CategoryUi?): WorkoutUi {
         order = order,
         eventType = eventType,
         timeSlot = timeSlot,
+        note = note,
+        noteUpdatedAt = noteUpdatedAt,
     )
 }

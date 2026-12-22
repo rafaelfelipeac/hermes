@@ -29,6 +29,7 @@ import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WeeklyTr
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutCompletionCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutDeleteCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutDetailsCommand
+import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutNoteCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutScheduleChange
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutScheduleCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.EventType
@@ -585,6 +586,16 @@ class WeeklyTrainingViewModel
                     categoryId = normalizedCategoryId,
                     displayWeekStart = state.value.weekStartDate,
                     targetDate = eventDate,
+                ),
+            )
+        }
+
+        fun updateWorkoutNote(workoutId: Long, note: String?) = viewModelScope.launch {
+            weeklyTrainingCommandRepository.updateNote(
+                WorkoutNoteCommand(
+                    workoutId = workoutId,
+                    note = note,
+                    updatedAt = System.currentTimeMillis(),
                 ),
             )
         }

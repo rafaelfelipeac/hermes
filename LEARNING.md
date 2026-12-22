@@ -780,3 +780,15 @@ A local Tesseract trial recovered the main metrics from a Strava run and virtual
 The debug-only import preview uses the bundled Latin-script ML Kit model and Android's image share intent. Testing both real screenshots on the emulator confirmed that on-device OCR can fill the metrics when the label and value are matched in the same column. Confirmation currently ends at the preview, so completing a planned workout can remain a separate command when explicit workout selection and recorded results are added.
 
 A separate Strava run also populated all four preview fields on the user's phone. The follow-up design uses the display week of the confirmed activity date as the search boundary. This supports late imports, while a shorter recorded distance remains a valid match after explicit review.
+
+## Session notes and results need the same lifecycle as the planner item
+
+The knowledge-base branch supplies a useful link from a note back to its session. The current planner already snapshots whole workouts and race events for delete and week-replacement undo. For one note and one result per session, storing optional details with the workout row makes ownership clear, but copy and undo need different rules: a new planned copy clears the details, while an exact restore brings them back. A quick completion toggle can stay independent of both.
+
+## Main tab labels can carry the screen title
+
+The selected tab identifies the screen, so repeating its label in the content spends vertical space before the first calendar, card, or section. Removing the title and its spacing recovers that space on Home, Progress, Events, and Browse. Events keeps its subtitle because it explains how events relate to workouts. Browse detail screens still need their own titles because the tab navigation is hidden there.
+
+The Knowledge Base makes notes from different weeks visible together. A shared list can read session notes from their source rows and later combine them with standalone notes. Editing through either entry point should update one record, so the list follows changes to the session and its undo lifecycle.
+
+Session notes are persisted as nullable fields on the shared workout row. This keeps notes attached to both workouts and race events, preserves the existing one-tap completion path, and allows older backups and databases to restore with empty notes. The note command normalizes blank text to null and records its own edit timestamp.

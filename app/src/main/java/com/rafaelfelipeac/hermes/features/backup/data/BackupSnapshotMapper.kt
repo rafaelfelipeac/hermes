@@ -35,6 +35,8 @@ internal fun WorkoutEntity.toBackupRecord(): BackupWorkoutRecord {
         description = description,
         isCompleted = isCompleted,
         categoryId = categoryId,
+        note = note,
+        noteUpdatedAt = noteUpdatedAt,
     )
 }
 
@@ -171,6 +173,8 @@ internal fun BackupWorkoutRecord.toEntity(): WorkoutEntity {
         timeSlot = timeSlot,
         categoryId = categoryId,
         sortOrder = sortOrder,
+        note = note,
+        noteUpdatedAt = noteUpdatedAt,
     )
 }
 

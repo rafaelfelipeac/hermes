@@ -228,5 +228,7 @@ private fun WorkoutEntity.toDomain(): Workout {
         timeSlot = timeSlot?.let { raw -> runCatching { TimeSlot.valueOf(raw) }.getOrNull() },
         categoryId = categoryId,
         order = sortOrder,
+        note = note,
+        noteUpdatedAt = noteUpdatedAt,
     )
 }
