@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screenshot_import_title">Revisar actividad</string>
+    <string name="screenshot_import_reading">Leyendo la captura…</string>
+    <string name="screenshot_import_review_hint">Revisa los datos de la captura antes de confirmar.</string>
+    <string name="screenshot_import_modality">Deporte</string>
+    <string name="screenshot_import_virtual_ride">Ciclismo virtual</string>
+    <string name="screenshot_import_select_date">Elegir fecha de la actividad</string>
+    <string name="screenshot_import_moving_time">Tiempo en movimiento</string>
+    <string name="screenshot_import_confirmed_title">Vista previa confirmada</string>
+    <string name="screenshot_import_confirmed_message">No se modificó ningún entrenamiento ni evento.</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screenshot_import_title">Review activity</string>
+    <string name="screenshot_import_reading">Reading screenshot…</string>
+    <string name="screenshot_import_review_hint">Check the fields from the screenshot before confirming.</string>
+    <string name="screenshot_import_modality">Sport</string>
+    <string name="screenshot_import_virtual_ride">Virtual ride</string>
+    <string name="screenshot_import_select_date">Select activity date</string>
+    <string name="screenshot_import_moving_time">Moving time</string>
+    <string name="screenshot_import_confirmed_title">Preview confirmed</string>
+    <string name="screenshot_import_confirmed_message">No workout or event was changed.</string>
+</resources>

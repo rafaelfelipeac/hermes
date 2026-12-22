@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screenshot_import_title">गतिविधि की समीक्षा करें</string>
+    <string name="screenshot_import_reading">स्क्रीनशॉट पढ़ा जा रहा है…</string>
+    <string name="screenshot_import_review_hint">पुष्टि से पहले स्क्रीनशॉट से मिले विवरण जाँच लें।</string>
+    <string name="screenshot_import_modality">खेल</string>
+    <string name="screenshot_import_virtual_ride">वर्चुअल साइकिलिंग</string>
+    <string name="screenshot_import_select_date">गतिविधि की तारीख चुनें</string>
+    <string name="screenshot_import_moving_time">चलने का समय</string>
+    <string name="screenshot_import_confirmed_title">पूर्वावलोकन की पुष्टि हो गई</string>
+    <string name="screenshot_import_confirmed_message">किसी कसरत या इवेंट में बदलाव नहीं हुआ।</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screenshot_import_title">アクティビティを確認</string>
+    <string name="screenshot_import_reading">スクリーンショットを読み取り中…</string>
+    <string name="screenshot_import_review_hint">確定する前にスクリーンショットから読み取った項目を確認してください。</string>
+    <string name="screenshot_import_modality">種目</string>
+    <string name="screenshot_import_virtual_ride">バーチャルライド</string>
+    <string name="screenshot_import_select_date">アクティビティの日付を選択</string>
+    <string name="screenshot_import_moving_time">移動時間</string>
+    <string name="screenshot_import_confirmed_title">プレビューを確認しました</string>
+    <string name="screenshot_import_confirmed_message">トレーニングやイベントは変更されていません。</string>
+</resources>
