@@ -21,6 +21,10 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -71,6 +75,8 @@ fun WeeklyTrainingScreen(
     var isAddDialogVisible by rememberSaveable { mutableStateOf(false) }
     var isAddMenuVisible by rememberSaveable { mutableStateOf(false) }
     var editingWorkout by remember { mutableStateOf<WorkoutUi?>(null) }
+    var noteEditingWorkout by remember { mutableStateOf<WorkoutUi?>(null) }
+    var noteDraft by rememberSaveable { mutableStateOf(EMPTY) }
     var deletingWorkout by remember { mutableStateOf<WorkoutUi?>(null) }
     var isCopyReplaceDialogVisible by rememberSaveable { mutableStateOf(false) }
     var draftType by rememberSaveable { mutableStateOf(EMPTY) }
@@ -329,6 +335,8 @@ fun WeeklyTrainingScreen(
                         onWorkoutEdit = { workout ->
                             draftEventDate = null
                             editingWorkout = workout
+                            noteEditingWorkout = workout
+                            noteDraft = workout.note.orEmpty()
                         },
                         onWorkoutDelete = { workout -> deletingWorkout = workout },
                         onWeekChanged = viewModel::onWeekChanged,
@@ -532,6 +540,36 @@ fun WeeklyTrainingScreen(
             onConfirm = {
                 viewModel.copyLastWeek()
                 isCopyReplaceDialogVisible = false
+            },
+        )
+    }
+
+    noteEditingWorkout?.let { workout ->
+        AlertDialog(
+            onDismissRequest = { noteEditingWorkout = null },
+            title = { Text(stringResource(R.string.personal_records_entry_note)) },
+            text = {
+                TextField(
+                    value = noteDraft,
+                    onValueChange = { noteDraft = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 4,
+                )
+            },
+            dismissButton = {
+                TextButton(onClick = { noteEditingWorkout = null }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.updateWorkoutNote(workout.id, noteDraft)
+                        noteEditingWorkout = null
+                    },
+                ) {
+                    Text(stringResource(android.R.string.ok))
+                }
             },
         )
     }
