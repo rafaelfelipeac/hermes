@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.OutlinedTextField
@@ -41,9 +42,13 @@ internal fun KnowledgeBaseScreen(
 ) {
     BackHandler(onBack = onBack)
     val workouts by viewModel.workouts.collectAsState()
+    val standaloneNotes by viewModel.standaloneNotes.collectAsState()
     var query by remember { mutableStateOf("") }
     var selectedWorkout by remember { mutableStateOf<Workout?>(null) }
     var draft by remember { mutableStateOf(EMPTY) }
+    var adding by remember { mutableStateOf(false) }
+    var newTitle by remember { mutableStateOf(EMPTY) }
+    var newBody by remember { mutableStateOf(EMPTY) }
     val notes = workouts.filter {
         !it.note.isNullOrBlank() &&
             (query.isBlank() || it.type.contains(query, true) || it.note.orEmpty().contains(query, true))
@@ -60,14 +65,33 @@ internal fun KnowledgeBaseScreen(
             label = { Text(stringResource(R.string.personal_records_entry_note)) },
             singleLine = true,
         )
+        Button(onClick = { adding = true }) { Text(stringResource(R.string.personal_records_entry_note)) }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
+            items(standaloneNotes, key = { "note-${it.id}" }) { note ->
+                KnowledgeNoteRow(note.title, note.body) { }
+            }
             items(notes, key = { it.id }) { workout ->
-                KnowledgeNoteRow(workout) {
+                KnowledgeNoteRow(workout.type, workout.note.orEmpty()) {
                     selectedWorkout = workout
                     draft = workout.note.orEmpty()
                 }
             }
         }
+    }
+
+    if (adding) {
+        AlertDialog(
+            onDismissRequest = { adding = false },
+            title = { Text(stringResource(R.string.personal_records_entry_note)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
+                    OutlinedTextField(newTitle, { newTitle = it }, label = { Text(stringResource(R.string.workout_dialog_add_workout_title)) })
+                    OutlinedTextField(newBody, { newBody = it }, label = { Text(stringResource(R.string.personal_records_entry_note)) }, minLines = 4)
+                }
+            },
+            confirmButton = { TextButton(onClick = { viewModel.addNote(newTitle, newBody); adding = false }) { Text(stringResource(android.R.string.ok)) } },
+            dismissButton = { TextButton(onClick = { adding = false }) { Text(stringResource(android.R.string.cancel)) } },
+        )
     }
 
     selectedWorkout?.let { workout ->
@@ -98,10 +122,9 @@ internal fun KnowledgeBaseScreen(
 }
 
 @Composable
-private fun KnowledgeNoteRow(workout: Workout, onClick: () -> Unit) {
+private fun KnowledgeNoteRow(title: String, body: String, onClick: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(SpacingSm)) {
-        Text(workout.type.ifBlank { stringResource(R.string.personal_records_title) }, style = typography.titleMedium)
-        Text(workout.note.orEmpty(), style = typography.bodyMedium, color = colorScheme.onSurfaceVariant)
-        Text(workout.weekStartDate.toString(), style = typography.labelMedium, color = colorScheme.onSurfaceVariant)
+        Text(title.ifBlank { stringResource(R.string.personal_records_title) }, style = typography.titleMedium)
+        Text(body, style = typography.bodyMedium, color = colorScheme.onSurfaceVariant)
     }
 }

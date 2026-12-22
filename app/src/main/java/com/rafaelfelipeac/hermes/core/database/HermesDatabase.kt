@@ -16,6 +16,8 @@ import com.rafaelfelipeac.hermes.features.personalrecords.data.local.PersonalRec
 import com.rafaelfelipeac.hermes.features.personalrecords.data.local.PersonalRecordFamilyEntity
 import com.rafaelfelipeac.hermes.features.weeklytraining.data.local.WorkoutDao
 import com.rafaelfelipeac.hermes.features.weeklytraining.data.local.WorkoutEntity
+import com.rafaelfelipeac.hermes.features.knowledge.data.local.KnowledgeNoteEntity
+import com.rafaelfelipeac.hermes.features.knowledge.data.local.KnowledgeNoteDao
 
 @Database(
     entities = [
@@ -26,6 +28,7 @@ import com.rafaelfelipeac.hermes.features.weeklytraining.data.local.WorkoutEntit
         ChallengeProgressEntryEntity::class,
         PersonalRecordFamilyEntity::class,
         PersonalRecordEntryEntity::class,
+        KnowledgeNoteEntity::class,
     ],
     version = DATABASE_VERSION,
 )
@@ -41,7 +44,9 @@ abstract class HermesDatabase : RoomDatabase() {
 
     abstract fun personalRecordDao(): PersonalRecordDao
 
+    abstract fun knowledgeNoteDao(): KnowledgeNoteDao
+
     companion object {
-    private const val DATABASE_VERSION = 8
+    private const val DATABASE_VERSION = 9
     }
 }
