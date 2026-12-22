@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.StickyNote2
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.MedicalServices
@@ -114,6 +115,15 @@ internal fun WeeklyCalendarDayIndicator(
                         Modifier
                             .size(SpacingXxl)
                             .padding(vertical = SpacingXxs),
+                )
+            }
+
+            if (!indicator?.workout?.note.isNullOrBlank()) {
+                Icon(
+                    imageVector = Icons.Outlined.StickyNote2,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(SpacingXxl),
                 )
             }
         }
