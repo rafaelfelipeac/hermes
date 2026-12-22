@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.rafaelfelipeac.hermes.R
+import com.rafaelfelipeac.hermes.core.AppConstants.EMPTY
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingMd
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingSm
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.Workout
@@ -40,13 +41,23 @@ internal fun KnowledgeBaseScreen(
     val workouts by viewModel.workouts.collectAsState()
     var query by remember { mutableStateOf("") }
     var selectedWorkout by remember { mutableStateOf<Workout?>(null) }
-    var draft by remember { mutableStateOf("") }
-    val notes = workouts.filter { !it.note.isNullOrBlank() && (query.isBlank() ||
-        it.type.contains(query, true) || it.note.orEmpty().contains(query, true)) }
+    var draft by remember { mutableStateOf(EMPTY) }
+    val notes = workouts.filter {
+        !it.note.isNullOrBlank() &&
+            (query.isBlank() || it.type.contains(query, true) || it.note.orEmpty().contains(query, true))
+    }
         .sortedByDescending { it.noteUpdatedAt ?: 0L }
-    Column(modifier.fillMaxSize().padding(SpacingMd), verticalArrangement = Arrangement.spacedBy(SpacingMd)) {
-        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.personal_records_entry_note)) }, singleLine = true)
+    Column(
+        modifier = modifier.fillMaxSize().padding(SpacingMd),
+        verticalArrangement = Arrangement.spacedBy(SpacingMd),
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.personal_records_entry_note)) },
+            singleLine = true,
+        )
         LazyColumn(verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
             items(notes, key = { it.id }) { workout ->
                 KnowledgeNoteRow(workout) {
@@ -62,16 +73,23 @@ internal fun KnowledgeBaseScreen(
             onDismissRequest = { selectedWorkout = null },
             title = { Text(workout.type) },
             text = {
-                OutlinedTextField(value = draft, onValueChange = { draft = it }, modifier = Modifier.fillMaxWidth(), minLines = 4)
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 4,
+                )
             },
             dismissButton = {
                 TextButton(onClick = { selectedWorkout = null }) { Text(stringResource(android.R.string.cancel)) }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    trainingViewModel.updateWorkoutNote(workout.id, draft)
-                    selectedWorkout = null
-                }) { Text(stringResource(android.R.string.ok)) }
+                TextButton(
+                    onClick = {
+                        trainingViewModel.updateWorkoutNote(workout.id, draft)
+                        selectedWorkout = null
+                    },
+                ) { Text(stringResource(android.R.string.ok)) }
             },
         )
     }
