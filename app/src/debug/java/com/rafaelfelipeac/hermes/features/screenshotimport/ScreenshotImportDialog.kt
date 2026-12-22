@@ -24,10 +24,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.core.os.ConfigurationCompat
 import com.rafaelfelipeac.hermes.R
 import com.rafaelfelipeac.hermes.core.AppConstants.EMPTY
 import com.rafaelfelipeac.hermes.core.strings.formatElapsedTime
@@ -36,6 +34,7 @@ import com.rafaelfelipeac.hermes.core.ui.components.KeyboardAwareDialogForm
 import com.rafaelfelipeac.hermes.core.ui.components.formatWorkoutDate
 import com.rafaelfelipeac.hermes.core.ui.components.toUtcEpochMillis
 import com.rafaelfelipeac.hermes.core.ui.components.toUtcLocalDate
+import com.rafaelfelipeac.hermes.core.ui.currentLocale
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingMd
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -72,7 +71,7 @@ private fun ScreenshotImportForm(
     draft: ScreenshotActivityDraft,
     onClose: () -> Unit,
 ) {
-    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
+    val locale = currentLocale()
     var type by rememberSaveable(draft) { mutableStateOf(draft.type) }
     var dateEpochDay by rememberSaveable(draft) { mutableStateOf(draft.date?.toEpochDay()) }
     var distance by rememberSaveable(draft) { mutableStateOf(draft.distanceKm?.let { formatDistance(it, locale) }.orEmpty()) }
