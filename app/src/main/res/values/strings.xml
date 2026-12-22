@@ -248,7 +248,8 @@
     <string name="settings_release_notes_fixed">Fixed</string>
     <string name="settings_release_notes_bullet">•</string>
     <string-array name="settings_release_notes_current_added">
-        <item>New Material You theme option that can match your device colors</item>
+        <item>See how much you logged over time in challenge details. Switch between recent periods and the full challenge, and tap or drag to inspect a day, week, or month.</item>
+        <item>Elapsed periods without entries appear at zero. A one-day challenge shows a single point and its total.</item>
     </string-array>
     <string-array name="settings_release_notes_current_changed">
         <item>Cleaner, calmer screens across planning, progress, records, events, trophies, activity, backup and settings</item>

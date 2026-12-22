@@ -13,8 +13,8 @@ plugins {
     alias(libs.plugins.hilt.android)
 }
 
-val appVersionCode = 21
-val appVersionName = "1.13.1"
+val appVersionCode = 22
+val appVersionName = "1.14.0"
 val ktlintCliVersion = "1.0.1"
 
 val releaseKeystorePath = providers.gradleProperty("RELEASE_KEYSTORE_PATH").orNull

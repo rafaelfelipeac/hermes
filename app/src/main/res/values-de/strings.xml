@@ -248,7 +248,8 @@
     <string name="settings_release_notes_fixed">Behoben</string>
     <string name="settings_release_notes_bullet">•</string>
     <string-array name="settings_release_notes_current_added">
-        <item>Neue Material You-Designoption, die zu den Farben deines Geräts passen kann</item>
+        <item>In den Details der Herausforderung siehst du, wie viel du im Laufe der Zeit erfasst hast. Wechsle zwischen aktuellen Zeiträumen und der gesamten Herausforderung. Tippe oder wische, um einen Tag, eine Woche oder einen Monat genauer anzusehen.</item>
+        <item>Vergangene Zeiträume ohne Einträge werden mit null angezeigt. Eine eintägige Herausforderung zeigt einen einzelnen Punkt und die Gesamtsumme.</item>
     </string-array>
     <string-array name="settings_release_notes_current_changed">
         <item>Klarere, ruhigere Ansichten für Planung, Fortschritt, Rekorde, Events, Trophäen, Aktivität, Sicherung und Einstellungen</item>

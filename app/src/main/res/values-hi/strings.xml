@@ -248,7 +248,8 @@
     <string name="settings_release_notes_fixed">ठीक किया गया</string>
     <string name="settings_release_notes_bullet">•</string>
     <string-array name="settings_release_notes_current_added">
-        <item>नई Material You थीम विकल्प, जो आपके डिवाइस के रंगों से मेल खा सकता है</item>
+        <item>चुनौती के विवरण में देखें कि आपने समय के साथ कितनी मात्रा दर्ज की है। हाल की अवधियों और पूरी चुनौती के बीच बदलें, और किसी दिन, सप्ताह या महीने का विवरण देखने के लिए छुएँ या खींचें।</item>
+        <item>बीती अवधियों में कोई प्रविष्टि न होने पर शून्य दिखता है। एक दिन की चुनौती में एक बिंदु और उसकी कुल मात्रा दिखती है।</item>
     </string-array>
     <string-array name="settings_release_notes_current_changed">
         <item>योजना, प्रगति, रिकॉर्ड, इवेंट, ट्रॉफ़ी, गतिविधि, बैकअप और सेटिंग्स की स्क्रीन अब ज़्यादा साफ़ और शांत हैं</item>

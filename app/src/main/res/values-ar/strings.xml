@@ -276,7 +276,8 @@
     <string name="settings_release_notes_fixed">تم الإصلاح</string>
     <string name="settings_release_notes_bullet">•</string>
     <string-array name="settings_release_notes_current_added">
-        <item>خيار سمة Material You جديد يمكنه مطابقة ألوان جهازك</item>
+        <item>اطّلع على الكميات التي سجلتها بمرور الوقت في تفاصيل التحدي. بدّل بين الفترات الأخيرة ومدة التحدي كاملة، والمس أو اسحب للاطّلاع على بيانات يوم أو أسبوع أو شهر.</item>
+        <item>تظهر الفترات المنقضية التي لا تحتوي على سجلات بقيمة صفر. ويعرض تحدي اليوم الواحد نقطة واحدة وإجمالي الكمية.</item>
     </string-array>
     <string-array name="settings_release_notes_current_changed">
         <item>شاشات أنظف وأهدأ للتخطيط والتقدم والأرقام الشخصية والأحداث والجوائز والنشاط والنسخ الاحتياطي والإعدادات</item>

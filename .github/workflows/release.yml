@@ -49,13 +49,29 @@ jobs:
       - name: Run unit tests
         run: ./gradlew test
 
-      - name: Check versionCode/versionName is set
+      - name: Check app version matches the release tag
+        env:
+          VERSION_TAG: ${{ github.ref_name }}
         run: |
           VERSION_NAME=$(grep -oP 'appVersionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
           VERSION_CODE=$(grep -oP 'appVersionCode\s*=\s*\K[0-9]+' app/build.gradle.kts)
           echo "versionName=$VERSION_NAME"
           echo "versionCode=$VERSION_CODE"
-          [[ $VERSION_NAME != "" && $VERSION_CODE != "" ]]
+          [[ "v$VERSION_NAME" == "$VERSION_TAG" && $VERSION_CODE != "" ]]
+
+      - name: Extract changelog section for current version
+        env:
+          VERSION_TAG: ${{ github.ref_name }}
+        run: |
+          awk -v tag="$VERSION_TAG" '
+            index($0, "## [" tag "]") == 1 { section = 1; next }
+            section && index($0, "## [") == 1 { exit }
+            section { print }
+          ' CHANGELOG.md > release_body.md
+          if ! grep -q '[^[:space:]]' release_body.md; then
+            echo "::error::No changelog content found for $VERSION_TAG."
+            exit 1
+          fi
 
       - name: Build APK
         run: ./gradlew :app:assembleRelease
@@ -81,11 +97,6 @@ jobs:
             exit 1
           fi
           mv "$AAB_PATH" "app/build/outputs/bundle/release/hermes-$VERSION.aab"
-
-      - name: Extract changelog section for current version
-        run: |
-          VERSION=${{ github.ref_name }}
-          awk "/^## \\[$VERSION\\]/,/^## \\[/" CHANGELOG.md | sed '$d' > release_body.md || echo "⚠️ No changelog section found for $VERSION." > release_body.md
 
       - name: Upload release to GitHub
         uses: softprops/action-gh-release@v2

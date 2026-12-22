@@ -248,7 +248,8 @@
     <string name="settings_release_notes_fixed">Corrigido</string>
     <string name="settings_release_notes_bullet">•</string>
     <string-array name="settings_release_notes_current_added">
-        <item>Nova opção de tema Material You que pode combinar com as cores do dispositivo</item>
+        <item>Veja quanto você registrou ao longo do tempo nos detalhes do desafio. Alterne entre períodos recentes e o desafio inteiro e toque ou arraste para consultar um dia, uma semana ou um mês.</item>
+        <item>Períodos transcorridos sem registros aparecem no zero. Um desafio de um dia mostra um único ponto e o total.</item>
     </string-array>
     <string-array name="settings_release_notes_current_changed">
         <item>Telas mais limpas e tranquilas em planejamento, progresso, recordes, eventos, troféus, atividade, backup e configurações</item>

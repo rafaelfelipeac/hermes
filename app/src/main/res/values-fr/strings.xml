@@ -248,7 +248,8 @@
     <string name="settings_release_notes_fixed">Corrigé</string>
     <string name="settings_release_notes_bullet">•</string>
     <string-array name="settings_release_notes_current_added">
-        <item>Nouvelle option de thème Material You qui peut s’accorder aux couleurs de votre appareil</item>
+        <item>Consultez dans le détail du défi les quantités enregistrées au fil du temps. Alternez entre les périodes récentes et le défi entier, puis touchez ou faites glisser pour consulter un jour, une semaine ou un mois.</item>
+        <item>Les périodes écoulées sans saisie sont affichées à zéro. Un défi sur une journée affiche un seul point et son total.</item>
     </string-array>
     <string-array name="settings_release_notes_current_changed">
         <item>Des écrans plus propres et plus calmes pour la planification, la progression, les records, les événements, les trophées, l’activité, la sauvegarde et les réglages</item>

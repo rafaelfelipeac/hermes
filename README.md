@@ -44,7 +44,7 @@ No account. No server. No pressure. Just a realistic plan you can keep reshaping
 
 ### Prepare goals and events
 - Events screen for races and other non-workout planning moments
-- Challenges with daily or total goals, pacing guidance, progress history and completion celebrations
+- Challenges with daily or total goals, pacing guidance, interactive progress charts, dated history and completion celebrations
 - Personal Records with customizable series, result history and best-result tracking
 - Pace calculator for pace, time and distance
 

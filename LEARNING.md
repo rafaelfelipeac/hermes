@@ -756,3 +756,7 @@ The plot and date labels now share a column so the value axis only reserves room
 ## Android CI must select CPU emulation explicitly
 
 The persistence job installs the current stable emulator, so fixing the Android API level does not fix the emulator binary version. Emulator 37.3.10 rejects the action's `-accel off` fallback unless software CPU emulation is explicitly enabled. Give the job user access to KVM when the device exists, and opt into TCG with a longer boot allowance otherwise. If boot times out, check the emulator's first startup error before investigating test code or increasing the wait.
+
+## Release notes need a nonempty tag match
+
+The release workflow used an awk range whose end pattern also matched its opening heading. The following `sed` then removed that single line, which explains the empty GitHub release body for v1.13.1. Start collecting after the matching heading, stop at the next version, and reject empty results and tag/app-version mismatches before building artifacts.

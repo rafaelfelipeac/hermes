@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [v1.14.0]
+### Added
+- See how much you logged over time with an interactive chart in challenge details. Switch between recent periods and the full challenge, then tap or drag to inspect a day, week, or month.
+- The chart shows elapsed periods without entries at zero and summarizes a one-day challenge with a single point and its total.
+
 ## [v1.13.1]
 ### Fixed
 - Built-in category names now recover correctly after changing the app language more than once.

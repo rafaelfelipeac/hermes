@@ -1,5 +1,6 @@
 package com.rafaelfelipeac.hermes.features.settings.presentation
 
+import com.rafaelfelipeac.hermes.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -9,27 +10,32 @@ class ReleaseNotesTest {
     @Test
     fun normalizedReleaseNotesVersionRemovesDevSuffix() {
         assertEquals(
-            "1.13.1",
-            normalizedReleaseNotesVersion("1.13.1-dev"),
+            "1.14.0",
+            normalizedReleaseNotesVersion("1.14.0-dev"),
         )
     }
 
     @Test
     fun releaseNotesForVersionReturnsCurrentVersionNotes() {
-        assertNotNull(releaseNotesForVersion("1.13.1"))
+        assertNotNull(releaseNotesForVersion("1.14.0"))
     }
 
     @Test
     fun releaseNotesForVersionReturnsOnlySectionsPresentInCurrentChangelog() {
         assertEquals(
-            1,
-            releaseNotesForVersion("1.13.1")?.sections?.size,
+            listOf(
+                ReleaseNotesSectionDefinition(
+                    R.string.settings_release_notes_added,
+                    R.array.settings_release_notes_current_added,
+                ),
+            ),
+            releaseNotesForVersion("1.14.0")?.sections,
         )
     }
 
     @Test
     fun releaseNotesForVersionReturnsCurrentVersionNotesForDevBuilds() {
-        assertNotNull(releaseNotesForVersion("1.13.1-dev"))
+        assertNotNull(releaseNotesForVersion("1.14.0-dev"))
     }
 
     @Test

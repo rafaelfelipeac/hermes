@@ -248,7 +248,8 @@
     <string name="settings_release_notes_fixed">Corretto</string>
     <string name="settings_release_notes_bullet">•</string>
     <string-array name="settings_release_notes_current_added">
-        <item>Nuova opzione tema Material You che può abbinarsi ai colori del dispositivo</item>
+        <item>Nei dettagli della sfida puoi vedere quanto hai registrato nel tempo. Passa dai periodi recenti alla sfida completa e tocca o trascina per consultare un giorno, una settimana o un mese.</item>
+        <item>I periodi trascorsi senza registrazioni sono indicati con uno zero. Una sfida di un giorno mostra un unico punto e il totale.</item>
     </string-array>
     <string-array name="settings_release_notes_current_changed">
         <item>Schermate più pulite e tranquille per pianificazione, progressi, record, eventi, trofei, attività, backup e impostazioni</item>

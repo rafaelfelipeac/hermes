@@ -244,7 +244,8 @@
     <string name="settings_release_notes_fixed">修正</string>
     <string name="settings_release_notes_bullet">•</string>
     <string-array name="settings_release_notes_current_added">
-        <item>端末の色に合わせられる新しい Material You テーマオプション</item>
+        <item>チャレンジの詳細で、記録した数量の推移を確認できます。直近の期間とチャレンジの全期間を切り替え、タップまたはドラッグして日、週、月ごとの記録を確認できます。</item>
+        <item>経過した期間に記録がなければゼロと表示されます。1日のチャレンジでは、1つの点とその合計が表示されます。</item>
     </string-array>
     <string-array name="settings_release_notes_current_changed">
         <item>計画、進捗、記録、イベント、トロフィー、アクティビティ、バックアップ、設定の画面をよりすっきり見やすく調整</item>
