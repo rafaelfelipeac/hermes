@@ -845,6 +845,10 @@
     <string name="mock_workout_type_mobility">मोबिलिटी</string>
     <string name="mock_workout_type_long_run">लॉन्ग रन</string>
     <string name="mock_workout_type_core">बेसिक स्ट्रेंथ</string>
+    <string name="mock_challenge_one_day">एक दिन की चुनौती</string>
+    <string name="mock_challenge_early_finish">पहले दिन पूरी हुई चुनौती</string>
+    <string name="mock_challenge_future">आगामी चुनौती</string>
+    <string name="mock_challenge_multi_year">कई वर्षों की चुनौती</string>
     <string name="mock_workout_description_strength">फुल बॉडी, 45 मिनट</string>
     <string name="mock_workout_description_upper">कोर सर्किट, 30 मिनट</string>
     <string name="mock_workout_description_cardio">इंटरवल, 5 × 800 मी</string>

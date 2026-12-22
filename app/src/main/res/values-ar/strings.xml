@@ -877,6 +877,10 @@
     <string name="mock_workout_type_mobility">مرونة</string>
     <string name="mock_workout_type_long_run">جري طويل</string>
     <string name="mock_workout_type_core">أساسيات القوة</string>
+    <string name="mock_challenge_one_day">تحدي يوم واحد</string>
+    <string name="mock_challenge_early_finish">اكتمل في اليوم الأول</string>
+    <string name="mock_challenge_future">تحدٍ قادم</string>
+    <string name="mock_challenge_multi_year">تحدٍ يمتد لعدة سنوات</string>
     <string name="mock_workout_description_strength">جسم كامل، 45 دقيقة</string>
     <string name="mock_workout_description_upper">دائرة كور، 30 دقيقة</string>
     <string name="mock_workout_description_cardio">فواصل، 5 × 800 م</string>

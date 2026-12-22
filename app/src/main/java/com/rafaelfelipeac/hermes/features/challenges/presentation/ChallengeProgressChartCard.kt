@@ -34,7 +34,6 @@ import com.rafaelfelipeac.hermes.core.ui.currentLocale
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.BorderHairline
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.ChallengeChartReadoutMinHeight
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingMd
-import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingSm
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingXl
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingXs
 import com.rafaelfelipeac.hermes.features.challenges.domain.model.Challenge
@@ -65,7 +64,8 @@ internal fun ChallengeProgressChartCard(
         remember(challenge, entries, today, range) {
             challengeProgressChartData(challenge, entries, today, range)
         }
-    val selectedIndex = data.points.indexOfFirst { it.startDate.toEpochDay() == selectedEpochDay }
+    val selectedIndex =
+        if (data.points.size == 1) 0 else data.points.indexOfFirst { it.startDate.toEpochDay() == selectedEpochDay }
     LaunchedEffect(data) {
         if (selectedIndex < 0) selectedEpochDay = null
     }
@@ -98,9 +98,11 @@ internal fun ChallengeProgressChartCard(
                         data.points.getOrNull(selectedIndex)?.let { chartPointDescription(it, locale) },
                     onSelect = { selectedEpochDay = data.points[it].startDate.toEpochDay() },
                 )
-                ChallengeChartFilters(range) {
-                    range = it
-                    selectedEpochDay = null
+                if (data.points.size > 1) {
+                    ChallengeChartFilters(range) {
+                        range = it
+                        selectedEpochDay = null
+                    }
                 }
                 if (data.total == 0L) {
                     Text(
@@ -190,7 +192,7 @@ private fun ChallengeChartFilters(
     LazyRow(
         state = listState,
         modifier = Modifier.fillMaxWidth().testTag(CHALLENGES_TAG_CHART_FILTERS),
-        horizontalArrangement = Arrangement.spacedBy(SpacingSm),
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         items(ChallengeChartRange.entries, key = { it.name }) { range ->
             FilterChip(

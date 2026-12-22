@@ -845,6 +845,10 @@
     <string name="mock_workout_type_mobility">Movilidad</string>
     <string name="mock_workout_type_long_run">Tirada larga</string>
     <string name="mock_workout_type_core">Fundamentos de fuerza</string>
+    <string name="mock_challenge_one_day">Desafío de un día</string>
+    <string name="mock_challenge_early_finish">Completado el primer día</string>
+    <string name="mock_challenge_future">Próximo desafío</string>
+    <string name="mock_challenge_multi_year">Desafío de varios años</string>
     <string name="mock_workout_description_strength">Cuerpo completo, 45 min</string>
     <string name="mock_workout_description_upper">Circuito de core, 30 min</string>
     <string name="mock_workout_description_cardio">Intervalos, 5 × 800 m</string>

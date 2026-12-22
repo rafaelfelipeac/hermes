@@ -8,8 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
@@ -39,11 +38,12 @@ import com.rafaelfelipeac.hermes.core.AppConstants.EMPTY
 import com.rafaelfelipeac.hermes.core.ui.currentLocale
 import com.rafaelfelipeac.hermes.core.ui.theme.CHALLENGE_CHART_FILL_ALPHA
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.BorderHairline
-import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.ChallengeChartAxisWidth
+import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.ChallengeChartAxisMaxWidth
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.ChallengeChartHeight
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.ChallengeChartLineWidth
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.ChallengeChartPointRadius
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.ChallengeChartSelectedPointRadius
+import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.ChallengeChartSinglePointHeight
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingSm
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingXs
 import com.rafaelfelipeac.hermes.features.challenges.domain.model.ChallengeQuantity
@@ -64,12 +64,13 @@ internal fun ChallengeProgressChart(
     val previous = stringResource(R.string.challenges_chart_previous)
     val next = stringResource(R.string.challenges_chart_next)
     val select by rememberUpdatedState(onSelect)
+    val plotHeight = if (data.points.size == 1) ChallengeChartSinglePointHeight else ChallengeChartHeight
 
-    Column(verticalArrangement = Arrangement.spacedBy(SpacingXs)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(SpacingSm)) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SpacingSm)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SpacingXs)) {
             Canvas(
                 modifier =
-                    Modifier.weight(1f).height(ChallengeChartHeight)
+                    Modifier.fillMaxWidth().height(plotHeight)
                         .testTag(CHALLENGES_TAG_CHART_PLOT)
                         .semantics {
                             contentDescription = description
@@ -119,42 +120,56 @@ internal fun ChallengeProgressChart(
             ) {
                 drawChallengeChart(data, selectedIndex, primary, grid, surface)
             }
-            Column(
-                modifier = Modifier.width(ChallengeChartAxisWidth).height(ChallengeChartHeight),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                ChartAxisLabel(ChallengeQuantity.format(data.axisMaximum, locale))
-                ChartAxisLabel(
-                    if (data.axisMaximum > 1L) ChallengeQuantity.format(data.axisMaximum / 2L, locale) else EMPTY,
-                )
-                ChartAxisLabel(ChallengeQuantity.format(0L, locale))
-            }
+            ChallengeChartDates(data)
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(end = ChallengeChartAxisWidth + SpacingSm),
-            horizontalArrangement = Arrangement.SpaceBetween,
+        Column(
+            modifier = Modifier.widthIn(max = ChallengeChartAxisMaxWidth).height(plotHeight),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(
-                chartAxisDate(data.startDate, locale),
-                modifier = Modifier.weight(1f),
-                style = typography.labelSmall,
-                color = colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            ChartAxisLabel(ChallengeQuantity.format(data.axisMaximum, locale))
+            ChartAxisLabel(
+                if (data.axisMaximum > 1L && data.points.size > 1) {
+                    ChallengeQuantity.format(data.axisMaximum / 2L, locale)
+                } else {
+                    EMPTY
+                },
             )
-            if (data.startDate != data.endDate) {
-                Text(
-                    chartAxisDate(data.endDate, locale),
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.End,
-                    style = typography.labelSmall,
-                    color = colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            ChartAxisLabel(ChallengeQuantity.format(0L, locale))
         }
     }
+}
+
+@Composable
+private fun ChallengeChartDates(data: ChallengeProgressChartData) {
+    val locale = currentLocale()
+    val singleDate = data.startDate == data.endDate
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        ChartDateLabel(
+            value = chartAxisDate(data.startDate, locale),
+            textAlign = if (singleDate) TextAlign.Center else TextAlign.Start,
+            modifier = Modifier.weight(1f),
+        )
+        if (!singleDate) {
+            ChartDateLabel(chartAxisDate(data.endDate, locale), TextAlign.End, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun ChartDateLabel(
+    value: String,
+    textAlign: TextAlign,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = value,
+        modifier = modifier,
+        textAlign = textAlign,
+        style = typography.labelSmall,
+        color = colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 @Composable
@@ -179,7 +194,8 @@ private fun DrawScope.drawChallengeChart(
     val width = (size.width - inset * 2f).coerceAtLeast(0f)
     val height = (size.height - inset * 2f).coerceAtLeast(0f)
     val bottom = inset + height
-    listOf(0f, 0.5f, 1f).forEach { fraction ->
+    val gridFractions = if (data.points.size == 1) listOf(0f, 1f) else listOf(0f, 0.5f, 1f)
+    gridFractions.forEach { fraction ->
         val y = inset + height * fraction
         drawLine(grid, Offset(inset, y), Offset(inset + width, y), BorderHairline.toPx())
     }
@@ -191,6 +207,11 @@ private fun DrawScope.drawChallengeChart(
                 y = bottom - height * (point.quantity.toDouble() / data.axisMaximum).toFloat(),
             )
         }
+    val singlePoint = positions.singleOrNull()
+    if (singlePoint != null) {
+        drawCircle(primary, ChallengeChartSelectedPointRadius.toPx(), singlePoint)
+        return
+    }
     if (positions.isEmpty()) return
     val line =
         Path().apply {

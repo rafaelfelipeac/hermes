@@ -841,6 +841,10 @@
     <string name="mock_workout_type_mobility">モビリティ</string>
     <string name="mock_workout_type_long_run">ロングラン</string>
     <string name="mock_workout_type_core">筋力の基礎</string>
+    <string name="mock_challenge_one_day">1日チャレンジ</string>
+    <string name="mock_challenge_early_finish">初日に達成</string>
+    <string name="mock_challenge_future">開始前のチャレンジ</string>
+    <string name="mock_challenge_multi_year">複数年チャレンジ</string>
     <string name="mock_workout_description_strength">全身、45分</string>
     <string name="mock_workout_description_upper">体幹サーキット、30分</string>
     <string name="mock_workout_description_cardio">インターバル、800m×5</string>

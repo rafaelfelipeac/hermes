@@ -43,6 +43,7 @@ import com.rafaelfelipeac.hermes.features.challenges.domain.model.ChallengeLifec
 import com.rafaelfelipeac.hermes.features.challenges.domain.model.ChallengeProgressEntry
 import com.rafaelfelipeac.hermes.features.challenges.domain.model.ChallengeQuantity
 import com.rafaelfelipeac.hermes.features.challenges.domain.model.ChallengeTargetType
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
@@ -156,12 +157,29 @@ class ChallengeProgressChartTest {
     }
 
     @Test
-    fun emptySingleDayChallengeStillHasSelectableZeroPoint() {
+    fun emptySingleDayChallengeShowsZeroWithoutInteraction() {
         showChart(emptyList(), challenge().copy(startDate = today, endDate = today))
         composeRule.onNodeWithText(context.getString(R.string.challenges_chart_empty))
             .performScrollTo().assertIsDisplayed()
-        selectLastPoint()
         assertSelection(today, 0L)
+        composeRule.onNodeWithTag(CHALLENGES_TAG_CHART_FILTERS).assertDoesNotExist()
+    }
+
+    @Test
+    fun completedSingleDayChallengeShowsCombinedCountAndOneDate() {
+        showChart(
+            listOf(entry(today, 10L), entry(today, 15L).copy(id = 2L)),
+            challenge().copy(
+                startDate = today,
+                endDate = today,
+                targetType = ChallengeTargetType.TOTAL,
+                targetQuantity = 25L,
+            ),
+        )
+        composeRule.onNodeWithTag(CHALLENGES_TAG_CHART_TOTAL).assertTextEquals(quantity(25L))
+        composeRule.onNodeWithTag(CHALLENGES_TAG_CHART_PLOT).assertIsDisplayed()
+        composeRule.onNodeWithTag(CHALLENGES_TAG_CHART_FILTERS).assertDoesNotExist()
+        assertSelection(today, 25L)
     }
 
     @Test
@@ -184,6 +202,12 @@ class ChallengeProgressChartTest {
         selectWeek()
         selectLastPoint()
         assertSelection(today, 25L)
+        val plot = composeRule.onNodeWithTag(CHALLENGES_TAG_CHART_PLOT).fetchSemanticsNode().boundsInRoot
+        val readout = composeRule.onNodeWithTag(CHALLENGES_TAG_CHART_SELECTION).fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Short axis labels should leave at least 85% of the content width for the plot",
+            plot.width >= readout.width * 0.85f,
+        )
         savePreview(CHART_LIGHT_PREVIEW)
         composeRule.runOnIdle { dark = true }
         composeRule.onNodeWithTag(CHALLENGES_TAG_CHART_SELECTION).performScrollTo().assertIsDisplayed()

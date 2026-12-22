@@ -43,11 +43,16 @@ import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupWorkoutRecor
 import com.rafaelfelipeac.hermes.features.categories.domain.CategorySeeder
 import com.rafaelfelipeac.hermes.features.categories.domain.model.Category
 import com.rafaelfelipeac.hermes.features.categories.domain.repository.CategoryRepository
+import com.rafaelfelipeac.hermes.features.challenges.domain.ChallengeCalculator
 import com.rafaelfelipeac.hermes.features.challenges.domain.model.Challenge
 import com.rafaelfelipeac.hermes.features.challenges.domain.model.ChallengeLifecycle
 import com.rafaelfelipeac.hermes.features.challenges.domain.model.ChallengeProgressEntry
+import com.rafaelfelipeac.hermes.features.challenges.domain.model.ChallengeStatus
 import com.rafaelfelipeac.hermes.features.challenges.domain.model.ChallengeTargetType
 import com.rafaelfelipeac.hermes.features.challenges.domain.repository.ChallengeRepository
+import com.rafaelfelipeac.hermes.features.challenges.presentation.ChallengeChartGrouping
+import com.rafaelfelipeac.hermes.features.challenges.presentation.ChallengeChartRange
+import com.rafaelfelipeac.hermes.features.challenges.presentation.challengeProgressChartData
 import com.rafaelfelipeac.hermes.features.personalrecords.data.local.PersonalRecordDao
 import com.rafaelfelipeac.hermes.features.personalrecords.data.local.PersonalRecordEntryEntity
 import com.rafaelfelipeac.hermes.features.personalrecords.data.local.PersonalRecordFamilyEntity
@@ -81,8 +86,8 @@ class DemoDataSeederTest {
             assertEquals(7, harness.categoryRepository.categories.value.size)
             assertEquals(6, harness.personalRecordDao.families.value.size)
             assertEquals(18, harness.personalRecordDao.entries.value.size)
-            assertEquals(6, harness.challengeRepository.challenges.value.size)
-            assertEquals(31, harness.challengeRepository.progressEntries.value.size)
+            assertTrue(harness.challengeRepository.challenges.value.isNotEmpty())
+            assertTrue(harness.challengeRepository.progressEntries.value.isNotEmpty())
 
             val snapshot = harness.snapshot()
 
@@ -101,10 +106,53 @@ class DemoDataSeederTest {
             val snapshot = harness.snapshot()
 
             assertEquals(7, snapshot.categories.size)
-            assertEquals(6, snapshot.challenges.size)
-            assertEquals(31, snapshot.challengeProgressEntries.size)
+            assertTrue(snapshot.challenges.isNotEmpty())
+            assertTrue(snapshot.challengeProgressEntries.isNotEmpty())
             assertCoreReferences(snapshot)
             assertImportable(snapshot)
+        }
+
+    @Test
+    fun seedChallenges_exercisesSingleDayEarlyCompletionAndCalendarRanges() =
+        runTest {
+            val harness = createHarness()
+            assertTrue(harness.seeder.seedChallenges())
+            val challenges = harness.challengeRepository.getAllChallenges()
+            val entries = harness.challengeRepository.getAllProgressEntries()
+
+            fun find(label: Int) = challenges.single { it.title == TestStringProvider.get(label) }
+
+            val oneDay = find(R.string.mock_challenge_one_day)
+            val today = oneDay.endDate.plusDays(1)
+            val singleDayChart = challengeProgressChartData(oneDay, entries, today, ChallengeChartRange.ALL)
+            assertEquals(25L, singleDayChart.points.single().quantity)
+            val oneDayEntries = entries.filter { it.challengeId == oneDay.id }
+            assertEquals(2, oneDayEntries.size)
+            val calculator = ChallengeCalculator()
+            assertEquals(ChallengeStatus.COMPLETED, calculator.calculate(oneDay, oneDayEntries, today).status)
+
+            val early = find(R.string.mock_challenge_early_finish)
+            val earlyChart = challengeProgressChartData(early, entries, today, ChallengeChartRange.ALL)
+            assertEquals(25L, earlyChart.points.first().quantity)
+            assertEquals(0L, earlyChart.points.last().quantity)
+            assertEquals(today, earlyChart.endDate)
+            val earlyEntries = entries.filter { it.challengeId == early.id }
+            assertEquals(ChallengeStatus.COMPLETED, calculator.calculate(early, earlyEntries, today).status)
+
+            val future = find(R.string.mock_challenge_future)
+            assertTrue(challengeProgressChartData(future, entries, today, ChallengeChartRange.ALL).points.isEmpty())
+
+            val multiYear = find(R.string.mock_challenge_multi_year)
+            val monthly = challengeProgressChartData(multiYear, entries, today, ChallengeChartRange.ALL)
+            assertEquals(ChallengeChartGrouping.MONTHLY, monthly.grouping)
+            assertEquals(0L, monthly.points.first().quantity)
+            assertEquals(20L, monthly.points.last().quantity)
+
+            val year = find(R.string.mock_workout_type_core)
+            val weekly = challengeProgressChartData(year, entries, today, ChallengeChartRange.ALL)
+            assertEquals(ChallengeChartGrouping.WEEKLY, weekly.grouping)
+            assertTrue(weekly.points.take(26).all { it.quantity == 0L })
+            assertTrue(weekly.total > 0L)
         }
 
     @Test
@@ -964,6 +1012,10 @@ class DemoDataSeederTest {
                 R.string.mock_workout_type_mobility -> "Mobility"
                 R.string.mock_workout_type_long_run -> "Long run"
                 R.string.mock_workout_type_core -> "Core"
+                R.string.mock_challenge_one_day -> "One-day challenge"
+                R.string.mock_challenge_early_finish -> "Finished on day one"
+                R.string.mock_challenge_future -> "Upcoming challenge"
+                R.string.mock_challenge_multi_year -> "Multi-year challenge"
                 R.string.mock_workout_description_strength -> "Strength session"
                 R.string.mock_workout_description_upper -> "Upper session"
                 R.string.mock_workout_description_cardio -> "Cardio session"

@@ -176,8 +176,79 @@ internal fun buildChallengeScenarios(
                     15L to today.minusDays(6),
                 ),
         ),
+    ) + buildChallengeChartScenarios(stringProvider, today, now)
+}
+
+private fun buildChallengeChartScenarios(
+    stringProvider: StringProvider,
+    today: LocalDate,
+    now: Instant,
+): List<ChallengeScenario> {
+    val oneDay = today.minusDays(1)
+    val firstDay = today.minusDays(9)
+    return listOf(
+        ChallengeScenario(
+            challenge = demoChartChallenge(stringProvider.get(R.string.mock_challenge_one_day), oneDay, oneDay, now),
+            entries = listOf(10L to oneDay, 15L to oneDay),
+        ),
+        ChallengeScenario(
+            challenge =
+                demoChartChallenge(
+                    stringProvider.get(R.string.mock_challenge_early_finish),
+                    firstDay,
+                    today.plusDays(20),
+                    now,
+                ),
+            entries = listOf(10L to firstDay, 15L to firstDay),
+        ),
+        ChallengeScenario(
+            challenge =
+                demoChartChallenge(
+                    stringProvider.get(R.string.mock_challenge_future),
+                    today.plusDays(3),
+                    today.plusDays(30),
+                    now,
+                ),
+            entries = emptyList(),
+        ),
+        ChallengeScenario(
+            challenge =
+                demoChartChallenge(
+                    stringProvider.get(R.string.mock_challenge_multi_year),
+                    today.minusMonths(20),
+                    today.plusMonths(8),
+                    now,
+                ).copy(targetType = ChallengeTargetType.DAILY, targetQuantity = 10L),
+            entries =
+                listOf(
+                    25L to today.minusMonths(10),
+                    40L to today.minusMonths(8),
+                    10L to today.minusMonths(5),
+                    30L to today.minusMonths(2),
+                    20L to today,
+                ),
+        ),
     )
 }
+
+private fun demoChartChallenge(
+    title: String,
+    start: LocalDate,
+    end: LocalDate,
+    now: Instant,
+): Challenge =
+    Challenge(
+        id = 0L,
+        categoryId = STRENGTH_ID,
+        title = title,
+        targetType = ChallengeTargetType.TOTAL,
+        targetQuantity = 25L,
+        startDate = start,
+        endDate = end,
+        lifecycle = ChallengeLifecycle.ACTIVE,
+        createdAt = now,
+        updatedAt = now,
+    )
 
 internal fun buildChallengeProgressEntry(
     challengeId: Long,
