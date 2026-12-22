@@ -163,7 +163,7 @@ class BackupJsonCodecTest {
     fun encodeDecode_roundTrip_preservesCoreFields() {
         val snapshot =
             BackupSnapshot(
-                schemaVersion = BackupJsonCodec.SCHEMA_VERSION_V4,
+                schemaVersion = BackupJsonCodec.SCHEMA_VERSION_V7,
                 exportedAt = "2026-02-25T10:00:00Z",
                 appVersion = "1.3.0",
                 workouts =
@@ -179,6 +179,8 @@ class BackupJsonCodecTest {
                             description = "Easy run",
                             isCompleted = false,
                             categoryId = 1L,
+                            note = "Felt strong after the first interval.",
+                            noteUpdatedAt = 1772013600000L,
                         ),
                         BackupWorkoutRecord(
                             id = 11L,
@@ -268,6 +270,8 @@ class BackupJsonCodecTest {
         assertEquals("RACE_EVENT", restored.workouts.last().eventType)
         assertEquals(snapshot.categories.single().name, restored.categories.single().name)
         assertEquals(snapshot.personalRecordFamilies.single().title, restored.personalRecordFamilies.single().title)
+        assertEquals(snapshot.workouts.first().note, restored.workouts.first().note)
+        assertEquals(snapshot.workouts.first().noteUpdatedAt, restored.workouts.first().noteUpdatedAt)
         assertEquals(snapshot.personalRecordEntries.single().note, restored.personalRecordEntries.single().note)
         assertEquals(snapshot.userActions.single().actionType, restored.userActions.single().actionType)
         assertEquals(snapshot.settings?.slotModePolicy, restored.settings?.slotModePolicy)
