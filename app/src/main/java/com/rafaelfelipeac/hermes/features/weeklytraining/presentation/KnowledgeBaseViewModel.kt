@@ -33,4 +33,8 @@ class KnowledgeBaseViewModel @Inject constructor(
             noteDao.update(note.copy(title = title.trim(), body = body.trim(), updatedAt = System.currentTimeMillis()))
         }
     }
+
+    fun deleteNote(note: KnowledgeNoteEntity) {
+        viewModelScope.launch { noteDao.delete(note) }
+    }
 }

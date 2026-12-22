@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -51,6 +52,7 @@ internal fun KnowledgeBaseScreen(
     var newTitle by remember { mutableStateOf(EMPTY) }
     var newBody by remember { mutableStateOf(EMPTY) }
     var selectedStandalone by remember { mutableStateOf<KnowledgeNoteEntity?>(null) }
+    var deletingStandalone by remember { mutableStateOf<KnowledgeNoteEntity?>(null) }
     val notes = workouts.filter {
         !it.note.isNullOrBlank() &&
             (query.isBlank() || it.type.contains(query, true) || it.note.orEmpty().contains(query, true))
@@ -103,7 +105,31 @@ internal fun KnowledgeBaseScreen(
                     selectedStandalone = null
                 }) { Text(stringResource(android.R.string.ok)) }
             },
-            dismissButton = { TextButton(onClick = { adding = false; selectedStandalone = null }) { Text(stringResource(android.R.string.cancel)) } },
+            dismissButton = {
+                Row {
+                    if (selectedStandalone != null) {
+                        TextButton(onClick = { deletingStandalone = selectedStandalone }) { Text(stringResource(android.R.string.cut)) }
+                    }
+                    TextButton(onClick = { adding = false; selectedStandalone = null }) { Text(stringResource(android.R.string.cancel)) }
+                }
+            },
+        )
+    }
+
+    deletingStandalone?.let { note ->
+        AlertDialog(
+            onDismissRequest = { deletingStandalone = null },
+            title = { Text(stringResource(R.string.personal_records_entry_note)) },
+            text = { Text(note.title) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteNote(note)
+                    deletingStandalone = null
+                    selectedStandalone = null
+                    adding = false
+                }) { Text(stringResource(android.R.string.ok)) }
+            },
+            dismissButton = { TextButton(onClick = { deletingStandalone = null }) { Text(stringResource(android.R.string.cancel)) } },
         )
     }
 
