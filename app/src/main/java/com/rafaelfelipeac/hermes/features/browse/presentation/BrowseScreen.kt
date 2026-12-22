@@ -129,6 +129,9 @@ internal fun BrowseScreen(
                 onNavigateTo = onNavigateTo,
             )
 
+        BrowseDestination.KNOWLEDGE_BASE ->
+            KnowledgeBaseScreen(modifier = modifier, onBack = onBack)
+
         BrowseDestination.CATEGORIES ->
             CategoriesScreen(
                 onBack = onBack,
@@ -219,11 +222,6 @@ private fun BrowseHome(
                 .padding(SpacingXl),
         verticalArrangement = Arrangement.spacedBy(SpacingMd),
     ) {
-        Text(
-            text = stringResource(R.string.browse_title),
-            style = typography.titleLarge,
-        )
-
         BrowseSectionTitle(text = stringResource(R.string.browse_section_training))
 
         BrowseDestinationCard(
@@ -240,6 +238,13 @@ private fun BrowseHome(
             icon = Icons.Outlined.Leaderboard,
             onClick = { onNavigateTo(BrowseDestination.PERSONAL_RECORDS) },
             modifier = Modifier.testTag(BROWSE_CARD_PERSONAL_RECORDS_TAG),
+        )
+
+        BrowseDestinationCard(
+            title = stringResource(R.string.personal_records_entry_note),
+            subtitle = stringResource(R.string.browse_personal_records_subtitle),
+            icon = Icons.Outlined.History,
+            onClick = { onNavigateTo(BrowseDestination.KNOWLEDGE_BASE) },
         )
 
         BrowseDestinationCard(
