@@ -524,6 +524,8 @@ private fun List<Workout>.toReplacementEntities(): List<WorkoutEntity> {
             timeSlot = workout.timeSlot?.name,
             categoryId = if (isRestDay) null else workout.categoryId,
             sortOrder = workout.order,
+            note = null,
+            noteUpdatedAt = null,
         )
     }
 }
