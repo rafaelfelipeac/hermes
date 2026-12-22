@@ -742,3 +742,17 @@ Automatic reconciliation is derived localization state, so it does not emit sepa
 ## Presentation dispatcher tests need the same scheduler as the test scope
 
 Moving a `StateFlow` transformation to `Dispatchers.Default` keeps production collection work off the UI context, but it also makes virtual-time tests depend on a real worker thread. Injecting the computation dispatcher preserves the production default while allowing tests to run the complete flow on their controlled scheduler, preventing a green pull-request run from becoming a flaky post-merge build.
+
+## Challenge charts describe recorded quantities over elapsed time
+
+A challenge chart must keep the elapsed interval visible even when recording began late. Zero-filled past buckets expose the inactive months, while stopping at today or the challenge end avoids presenting future days as missed activity. Weekly and monthly points are sums, so the UI labels the grouping and the exact clipped interval rather than implying that a weekly value was recorded in one day.
+
+Chart aggregation stays in a deterministic presentation function over existing entries; it needs no storage or backup changes. Filters and point selection are temporary viewing state and intentionally do not create Activity events. Existing progress mutations retain their Activity logging.
+
+The chart, summary calculations, and progress-entry defaults now share the ViewModel's observable date. Using a separate system-date call in Compose would otherwise let a fixed test clock or midnight update disagree with the data shown on the same screen. Horizontal chart gestures are separate from vertical scrolling, and accessibility actions provide the same point-by-point inspection without requiring precise touch.
+
+The plot and date labels now share a column so the value axis only reserves room for its actual labels. One elapsed day is a single observation: show the value immediately and omit filters that would all display the same date. Completing a longer challenge early leaves its history readable through today or the scheduled end. Seed chart examples alongside chart changes so a fresh demo dataset exercises same-day totals, sparse history, and every time grouping without manual setup.
+
+## Android CI must select CPU emulation explicitly
+
+The persistence job installs the current stable emulator, so fixing the Android API level does not fix the emulator binary version. Emulator 37.3.10 rejects the action's `-accel off` fallback unless software CPU emulation is explicitly enabled. Give the job user access to KVM when the device exists, and opt into TCG with a longer boot allowance otherwise. If boot times out, check the emulator's first startup error before investigating test code or increasing the wait.

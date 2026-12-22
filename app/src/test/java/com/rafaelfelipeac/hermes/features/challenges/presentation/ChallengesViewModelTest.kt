@@ -60,6 +60,34 @@ class ChallengesViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     @Test
+    fun midnight_updatesSharedTodayAndChallengeCalculations() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val dates = MutableStateFlow(TODAY)
+            val dateProvider =
+                object : CurrentDateProvider(FIXED_CLOCK) {
+                    override fun today(): LocalDate = dates.value
+
+                    override fun observeToday(): Flow<LocalDate> = dates
+                }
+            val challenge = sampleChallenge(targetQuantity = 10L)
+            val repository = FakeChallengeRepository(listOf(challenge))
+            val viewModel = createViewModel(repository, currentDateProvider = dateProvider)
+            val stateJob = backgroundScope.launch { viewModel.state.collect { } }
+            val dateJob = backgroundScope.launch { viewModel.today.collect { } }
+            viewModel.selectChallenge(challenge.id)
+            runCurrent()
+            val previousExpected = requireNotNull(viewModel.state.value.calculation).expectedTotal
+
+            dates.value = TODAY.plusDays(1L)
+            runCurrent()
+
+            assertEquals(TODAY.plusDays(1L), viewModel.today.value)
+            assertEquals(previousExpected + 10L, viewModel.state.value.calculation?.expectedTotal)
+            stateJob.cancel()
+            dateJob.cancel()
+        }
+
+    @Test
     fun recreatedViewModel_restoresSelectedChallengeAndEditorDraft() =
         runTest(mainDispatcherRule.testDispatcher) {
             val challenge = sampleChallenge()

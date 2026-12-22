@@ -845,6 +845,10 @@
     <string name="mock_workout_type_mobility">Mobilidade</string>
     <string name="mock_workout_type_long_run">Corrida longa</string>
     <string name="mock_workout_type_core">Força básica</string>
+    <string name="mock_challenge_one_day">Desafio de um dia</string>
+    <string name="mock_challenge_early_finish">Concluído no primeiro dia</string>
+    <string name="mock_challenge_future">Próximo desafio</string>
+    <string name="mock_challenge_multi_year">Desafio de vários anos</string>
     <string name="mock_workout_description_strength">Corpo inteiro, 45 min</string>
     <string name="mock_workout_description_upper">Circuito de core, 30 min</string>
     <string name="mock_workout_description_cardio">Intervalado, 5 x 800 m</string>
@@ -860,4 +864,21 @@
     <string name="mock_personal_record_push_ups">Flexões</string>
     <string name="mock_personal_record_weekly_consistency">Consistência semanal</string>
     <string name="mock_personal_record_sessions_unit">sessões</string>
+    <string name="challenges_chart_title">Evolução</string>
+    <string name="challenges_chart_total">Total no período</string>
+    <string name="challenges_chart_daily">Quantidade por dia</string>
+    <string name="challenges_chart_weekly">Quantidade por semana</string>
+    <string name="challenges_chart_monthly">Quantidade por mês</string>
+    <string name="challenges_chart_range_week">7D</string>
+    <string name="challenges_chart_range_month">1M</string>
+    <string name="challenges_chart_range_three_months">3M</string>
+    <string name="challenges_chart_range_six_months">6M</string>
+    <string name="challenges_chart_range_all">Todo</string>
+    <string name="challenges_chart_not_started">Este desafio ainda não começou.</string>
+    <string name="challenges_chart_empty">Nenhum progresso registrado neste período.</string>
+    <string name="challenges_chart_touch_hint">Toque ou arraste para explorar o gráfico.</string>
+    <string name="challenges_chart_date_range">%1$s – %2$s</string>
+    <string name="challenges_chart_point">%1$s: %2$s registrados</string>
+    <string name="challenges_chart_previous">Ponto anterior</string>
+    <string name="challenges_chart_next">Próximo ponto</string>
 </resources>

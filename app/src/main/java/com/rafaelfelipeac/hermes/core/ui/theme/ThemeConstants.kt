@@ -10,6 +10,7 @@ const val LIGHTER_TONE_BLEND_LIGHT = 0.1f
 const val INDICATOR_EXTRA_BLEND_DARK = 0.12f
 const val INDICATOR_EXTRA_BLEND_LIGHT = 0.16f
 const val CHALLENGE_FRAME_ALPHA = 0.18f
+const val CHALLENGE_CHART_FILL_ALPHA = 0.28f
 
 fun isDarkBackground(background: Color): Boolean {
     return background.luminance() < DARK_THEME_LUMINANCE_THRESHOLD

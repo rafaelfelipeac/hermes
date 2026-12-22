@@ -73,12 +73,29 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
 
+      - name: Configure Android emulator acceleration
+        shell: bash
+        run: |
+          if [[ -c /dev/kvm && ( ! -r /dev/kvm || ! -w /dev/kvm ) ]]; then
+            if ! (sudo chown "$(id -u)" /dev/kvm && sudo chmod u+rw /dev/kvm); then
+              echo "::warning::Could not grant the runner access to /dev/kvm."
+            fi
+          fi
+
+          if [[ -c /dev/kvm && -r /dev/kvm && -w /dev/kvm ]]; then
+            echo "KVM is available to the runner."
+          else
+            echo "::warning::KVM is unavailable; using software CPU emulation."
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
+
       - name: Run migration tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 32
           target: google_apis
           arch: x86_64
+          emulator-boot-timeout: 1200
           script: >
             ./gradlew :app:connectedDebugAndroidTest
             -Pandroid.testInstrumentationRunnerArguments.class=com.rafaelfelipeac.hermes.core.database.HermesMigrationDataTest,com.rafaelfelipeac.hermes.features.challenges.data.ChallengesMigrationTest,com.rafaelfelipeac.hermes.features.personalrecords.data.PersonalRecordsMigrationTest
