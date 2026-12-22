@@ -30,6 +30,7 @@ import com.rafaelfelipeac.hermes.core.AppConstants.EMPTY
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingMd
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingSm
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.Workout
+import com.rafaelfelipeac.hermes.features.knowledge.data.local.KnowledgeNoteEntity
 import com.rafaelfelipeac.hermes.features.weeklytraining.presentation.KnowledgeBaseViewModel
 import com.rafaelfelipeac.hermes.features.weeklytraining.presentation.WeeklyTrainingViewModel
 
@@ -49,6 +50,7 @@ internal fun KnowledgeBaseScreen(
     var adding by remember { mutableStateOf(false) }
     var newTitle by remember { mutableStateOf(EMPTY) }
     var newBody by remember { mutableStateOf(EMPTY) }
+    var selectedStandalone by remember { mutableStateOf<KnowledgeNoteEntity?>(null) }
     val notes = workouts.filter {
         !it.note.isNullOrBlank() &&
             (query.isBlank() || it.type.contains(query, true) || it.note.orEmpty().contains(query, true))
@@ -68,7 +70,11 @@ internal fun KnowledgeBaseScreen(
         Button(onClick = { adding = true }) { Text(stringResource(R.string.personal_records_entry_note)) }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
             items(standaloneNotes, key = { "note-${it.id}" }) { note ->
-                KnowledgeNoteRow(note.title, note.body) { }
+                KnowledgeNoteRow(note.title, note.body) {
+                    selectedStandalone = note
+                    newTitle = note.title
+                    newBody = note.body
+                }
             }
             items(notes, key = { it.id }) { workout ->
                 KnowledgeNoteRow(workout.type, workout.note.orEmpty()) {
@@ -79,9 +85,9 @@ internal fun KnowledgeBaseScreen(
         }
     }
 
-    if (adding) {
+    if (adding || selectedStandalone != null) {
         AlertDialog(
-            onDismissRequest = { adding = false },
+            onDismissRequest = { adding = false; selectedStandalone = null },
             title = { Text(stringResource(R.string.personal_records_entry_note)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
@@ -89,8 +95,15 @@ internal fun KnowledgeBaseScreen(
                     OutlinedTextField(newBody, { newBody = it }, label = { Text(stringResource(R.string.personal_records_entry_note)) }, minLines = 4)
                 }
             },
-            confirmButton = { TextButton(onClick = { viewModel.addNote(newTitle, newBody); adding = false }) { Text(stringResource(android.R.string.ok)) } },
-            dismissButton = { TextButton(onClick = { adding = false }) { Text(stringResource(android.R.string.cancel)) } },
+            confirmButton = {
+                TextButton(onClick = {
+                    selectedStandalone?.let { viewModel.updateNote(it, newTitle, newBody) }
+                        ?: viewModel.addNote(newTitle, newBody)
+                    adding = false
+                    selectedStandalone = null
+                }) { Text(stringResource(android.R.string.ok)) }
+            },
+            dismissButton = { TextButton(onClick = { adding = false; selectedStandalone = null }) { Text(stringResource(android.R.string.cancel)) } },
         )
     }
 

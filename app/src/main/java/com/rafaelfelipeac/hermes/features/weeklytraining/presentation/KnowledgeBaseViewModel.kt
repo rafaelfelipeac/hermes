@@ -27,4 +27,10 @@ class KnowledgeBaseViewModel @Inject constructor(
             noteDao.insert(KnowledgeNoteEntity(title = title.trim(), body = body.trim(), createdAt = now, updatedAt = now))
         }
     }
+
+    fun updateNote(note: KnowledgeNoteEntity, title: String, body: String) {
+        viewModelScope.launch {
+            noteDao.update(note.copy(title = title.trim(), body = body.trim(), updatedAt = System.currentTimeMillis()))
+        }
+    }
 }
