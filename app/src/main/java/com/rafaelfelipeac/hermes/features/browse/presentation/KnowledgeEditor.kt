@@ -85,7 +85,7 @@ internal fun KnowledgeEditor(
                     deleting -> Text(stringResource(R.string.knowledge_delete_body))
                     session && entry != null -> {
                         EntryHeading(entry)
-                        SessionNoteField(body, singleLine = false) { body = it }
+                        SessionNoteField(body) { body = it }
                     }
                     else -> {
                         StandaloneFields(title, { title = it }, body, { body = it })

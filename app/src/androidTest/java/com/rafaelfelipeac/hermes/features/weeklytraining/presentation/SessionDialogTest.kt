@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -22,6 +23,8 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelfelipeac.hermes.R
+import com.rafaelfelipeac.hermes.core.AppConstants.EMPTY
+import com.rafaelfelipeac.hermes.core.AppConstants.NEW_LINE
 import com.rafaelfelipeac.hermes.core.ui.components.ADD_WORKOUT_DIALOG_DESCRIPTION_FIELD_TAG
 import com.rafaelfelipeac.hermes.core.ui.components.RACE_EVENT_DIALOG_DESCRIPTION_FIELD_TAG
 import com.rafaelfelipeac.hermes.core.ui.components.SESSION_NOTE_FIELD_TAG
@@ -119,9 +122,43 @@ class SessionDialogTest {
         rule.onAllNodes(isDialog()).assertCountEquals(1)
         verifyFieldLayout(type)
         rule.onNodeWithText(session.description).assertIsDisplayed()
-        rule.onNodeWithTag(SESSION_NOTE_FIELD_TAG).assertTextContains("Cold day").performTextReplacement("Windy")
-        rule.onNodeWithTag(SESSION_NOTE_FIELD_TAG).assertTextContains("Windy")
-        rule.onNodeWithText(session.description).assertExists()
+        val note = rule.onNodeWithTag(SESSION_NOTE_FIELD_TAG)
+        note.assertTextContains("Cold day").performClick().assertIsFocused()
+
+        fun noteHeight() = note.getUnclippedBoundsInRoot().run { bottom - top }
+
+        val oneLine = noteHeight()
+        note.performTextReplacement(EMPTY)
+        assertEquals(oneLine, noteHeight())
+        assertPickersAndActionsVisible()
+
+        val lines = listOf("Steady", "Windy", "Strong finish", "Rest tomorrow")
+        note.performTextReplacement(lines.take(2).joinToString(NEW_LINE))
+        val twoLines = noteHeight()
+        note.performTextReplacement(lines.take(3).joinToString(NEW_LINE))
+        val threeLines = noteHeight()
+        assertTrue(oneLine < twoLines && twoLines < threeLines)
+
+        val fullText = lines.joinToString(NEW_LINE)
+        note.performTextReplacement(fullText)
+        note.assertIsFocused().assertIsDisplayed().assertTextContains(fullText)
+        assertEquals(threeLines, noteHeight())
+        assertPickersAndActionsVisible()
+        note.performTextReplacement("Windy")
+        assertEquals(oneLine, noteHeight())
+        rule.onNodeWithText(session.description).assertIsDisplayed()
+    }
+
+    private fun assertPickersAndActionsVisible() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        listOf(
+            R.string.race_event_dialog_date,
+            R.string.workout_dialog_add_workout_category,
+            R.string.add_workout_cancel,
+            R.string.save_changes,
+        ).forEach {
+            rule.onNodeWithText(context.getString(it), useUnmergedTree = true).assertIsDisplayed()
+        }
     }
 
     private fun verifyFieldLayout(type: EventType) {

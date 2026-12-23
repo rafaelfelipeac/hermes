@@ -95,6 +95,7 @@ object Dimens {
     val DatePickerDialogMaxWidth = 360.dp
     val KeyboardVisibleDialogContentMaxHeight = 220.dp
     val PlannedItemDialogContentMaxHeight = 420.dp
+    val SessionPinnedPickersMinHeight = 192.dp
     val SessionPickersTestViewportWidth = 264.dp
     val TrophyShelfArtworkSize = 88.dp
     val TrophyGridArtworkSize = 80.dp

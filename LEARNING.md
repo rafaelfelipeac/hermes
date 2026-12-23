@@ -807,8 +807,10 @@ The retired label never stored a reminder rule. Reading standalone rows as gener
 
 ## Keeping session editors compact
 
-Placing date and category first groups the two pickers together. The keyboard can then scroll the text fields into view as a group. A single-line note keeps both forms compact while the Knowledge Base still offers multiline editing of the same text.
+Placing date and category first groups the two pickers together. The session note starts at one line and grows to three in both the session editor and Knowledge Base. Scrolling inside the field keeps longer reflections editable without pushing the rest of the form farther away.
 
 The note indicator shares the category row across the planner, its drag preview and Events. Giving the chip the remaining width reserves space for the icon even when a category name needs to be shortened.
 
 Date and category can share a row because each has a way to show more detail. The date switches to the locale’s short format when the medium format exceeds the available text width. The category menu uses the full form width so users can distinguish names that start with the same words, even when their chips look identical.
+
+The shared keyboard height cap hid the picker row even with room above the dialog. Workout and event forms can use the space Material leaves after keyboard insets, title and actions. The pickers stay above the scrolling fields while there is room for the row and a three-line note. On shorter viewports the whole form scrolls so a pinned row cannot crowd out the cursor.

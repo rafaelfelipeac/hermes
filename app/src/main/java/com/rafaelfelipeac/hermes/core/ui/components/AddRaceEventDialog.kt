@@ -2,7 +2,6 @@
 
 package com.rafaelfelipeac.hermes.core.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.AlertDialog
@@ -27,7 +26,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.rafaelfelipeac.hermes.R
 import com.rafaelfelipeac.hermes.core.AppConstants.EMPTY
 import com.rafaelfelipeac.hermes.core.ui.currentLocale
-import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingLg
 import com.rafaelfelipeac.hermes.features.categories.domain.CategoryDefaults.UNCATEGORIZED_ID
 import com.rafaelfelipeac.hermes.features.categories.presentation.model.CategoryUi
 import com.rafaelfelipeac.hermes.features.settings.domain.model.WeekStartDay
@@ -81,16 +79,19 @@ fun AddRaceEventDialog(
             )
         },
         text = {
-            KeyboardAwareDialogForm(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SpacingLg)) {
-                SessionPickers(
-                    date = eventDate,
-                    categories = categories,
-                    selectedCategoryId = currentCategoryId,
-                    onDateClick = { showDatePicker = true },
-                    onCategorySelected = { currentCategoryId = it },
-                    onManageCategories = { onManageCategories(title, description, currentCategoryId, eventDate) },
-                )
-
+            SessionDialogForm(
+                modifier = modifier,
+                pickers = {
+                    SessionPickers(
+                        date = eventDate,
+                        categories = categories,
+                        selectedCategoryId = currentCategoryId,
+                        onDateClick = { showDatePicker = true },
+                        onCategorySelected = { currentCategoryId = it },
+                        onManageCategories = { onManageCategories(title, description, currentCategoryId, eventDate) },
+                    )
+                },
+            ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it.capitalizedFirstCharacter() },

@@ -2,7 +2,6 @@
 
 package com.rafaelfelipeac.hermes.core.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.AlertDialog
@@ -35,7 +34,6 @@ import com.rafaelfelipeac.hermes.core.AppConstants.EMPTY
 import com.rafaelfelipeac.hermes.core.ui.currentLocale
 import com.rafaelfelipeac.hermes.core.ui.preview.AddWorkoutDialogPreviewData
 import com.rafaelfelipeac.hermes.core.ui.preview.AddWorkoutDialogPreviewProvider
-import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingLg
 import com.rafaelfelipeac.hermes.features.categories.domain.CategoryDefaults.UNCATEGORIZED_ID
 import com.rafaelfelipeac.hermes.features.categories.presentation.model.CategoryUi
 import com.rafaelfelipeac.hermes.features.settings.domain.model.WeekStartDay
@@ -90,17 +88,20 @@ fun AddWorkoutDialog(
             )
         },
         text = {
-            KeyboardAwareDialogForm(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SpacingLg)) {
-                SessionPickers(
-                    date = workoutDate,
-                    categories = categories,
-                    selectedCategoryId = currentCategoryId,
-                    onDateClick = { showDatePicker = true },
-                    onCategorySelected = { currentCategoryId = it },
-                    onManageCategories = { onManageCategories(type, description, currentCategoryId, workoutDate) },
-                    colors = textFieldColors,
-                )
-
+            SessionDialogForm(
+                modifier = modifier,
+                pickers = {
+                    SessionPickers(
+                        date = workoutDate,
+                        categories = categories,
+                        selectedCategoryId = currentCategoryId,
+                        onDateClick = { showDatePicker = true },
+                        onCategorySelected = { currentCategoryId = it },
+                        onManageCategories = { onManageCategories(type, description, currentCategoryId, workoutDate) },
+                        colors = textFieldColors,
+                    )
+                },
+            ) {
                 OutlinedTextField(
                     value = type,
                     onValueChange = { type = it.capitalizedFirstCharacter() },
