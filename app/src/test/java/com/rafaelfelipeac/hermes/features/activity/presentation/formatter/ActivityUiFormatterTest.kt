@@ -13,6 +13,34 @@ import java.util.Locale
 
 class ActivityUiFormatterTest : ActivityUiFormatterTestFixture() {
     @Test
+    fun noteActionsUseLocalizedTitlesAndShowOnlySessionContext() {
+        val actions =
+            mapOf(
+                UserActionType.CREATE_NOTE to R.string.activity_action_create_note,
+                UserActionType.UPDATE_NOTE to R.string.activity_action_update_note,
+                UserActionType.DELETE_NOTE to R.string.activity_action_delete_note,
+            )
+        actions.forEach { (action, label) ->
+            val record =
+                UserActionRecord(
+                    id = 1L,
+                    actionType = action.name,
+                    entityType = UserActionEntityType.NOTE.name,
+                    entityId = 42L,
+                    metadata = null,
+                    timestamp = 0L,
+                )
+            val kind = mapOf(UserActionMetadataKeys.NEW_VALUE to "IMPORTANT")
+            assertEquals(label.toString(), formatter.buildTitle(record, kind))
+            assertEquals(null, formatter.buildSubtitle(record, kind, Locale.US))
+            val workout = record.copy(entityType = UserActionEntityType.WORKOUT.name)
+            val metadata = mapOf(UserActionMetadataKeys.NEW_TYPE to "Run")
+            assertEquals(label.toString(), formatter.buildTitle(workout, metadata))
+            assertEquals("Run", formatter.buildSubtitle(workout, metadata, Locale.US))
+        }
+    }
+
+    @Test
     fun buildTitle_raceEventCreate_usesEventNameWithoutCrashing() {
         val record =
             UserActionRecord(

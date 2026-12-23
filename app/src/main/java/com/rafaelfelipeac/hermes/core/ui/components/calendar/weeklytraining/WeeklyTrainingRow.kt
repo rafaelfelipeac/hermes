@@ -55,8 +55,8 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import com.rafaelfelipeac.hermes.R
+import com.rafaelfelipeac.hermes.core.ui.components.SessionTitle
 import com.rafaelfelipeac.hermes.core.ui.components.TitleChip
 import com.rafaelfelipeac.hermes.core.ui.components.calendar.baseCategoryColor
 import com.rafaelfelipeac.hermes.core.ui.components.calendar.completedCategoryColor
@@ -315,13 +315,12 @@ internal fun WorkoutRow(
                                 )
                             }
 
-                            Column(modifier = Modifier.padding(start = SpacingXs)) {
-                                Text(
-                                    text = workout.type,
-                                    style = typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = colors.content,
-                                )
-                            }
+                            SessionTitle(
+                                title = workout.type,
+                                note = workout.note,
+                                color = colors.content,
+                                modifier = Modifier.padding(start = SpacingXs),
+                            )
                         }
                     }
 
@@ -431,13 +430,12 @@ internal fun GhostWorkoutRow(
                                     )
                                 }
 
-                                Column(modifier = Modifier.padding(start = SpacingXs)) {
-                                    Text(
-                                        text = workout.type,
-                                        style = typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = colors.content,
-                                    )
-                                }
+                                SessionTitle(
+                                    title = workout.type,
+                                    note = workout.note,
+                                    color = colors.content,
+                                    modifier = Modifier.padding(start = SpacingXs),
+                                )
                             }
                         }
 

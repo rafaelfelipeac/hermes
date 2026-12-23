@@ -11,4 +11,6 @@ data class WorkoutDetailsCommand(
     val categoryId: Long?,
     val displayWeekStart: LocalDate,
     val targetDate: LocalDate? = null,
+    // Null leaves the note untouched. An explicit blank clears it.
+    val noteDraft: String? = null,
 )

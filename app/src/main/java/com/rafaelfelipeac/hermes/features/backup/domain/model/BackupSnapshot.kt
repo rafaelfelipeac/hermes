@@ -1,5 +1,7 @@
 package com.rafaelfelipeac.hermes.features.backup.domain.model
 
+import com.rafaelfelipeac.hermes.features.knowledge.domain.KnowledgeNote
+
 data class BackupSnapshot(
     val schemaVersion: Int,
     val exportedAt: String,
@@ -12,4 +14,5 @@ data class BackupSnapshot(
     val personalRecordEntries: List<BackupPersonalRecordEntryRecord>,
     val userActions: List<BackupUserActionRecord>,
     val settings: BackupSettingsRecord? = null,
+    val knowledgeNotes: List<KnowledgeNote> = emptyList(),
 )

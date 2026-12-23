@@ -882,4 +882,35 @@
     <string name="challenges_chart_point">%1$s: %2$s erfasst</string>
     <string name="challenges_chart_previous">Vorheriger Punkt</string>
     <string name="challenges_chart_next">Nächster Punkt</string>
+
+    <string name="knowledge_title">Wissensdatenbank</string>
+    <string name="knowledge_subtitle">Finde Notizen zu Trainings und Wettkämpfen und sammle wichtige Ideen.</string>
+    <string name="knowledge_reflection">Wie lief es?</string>
+    <string name="knowledge_filter_sessions">Einheiten</string>
+    <string name="knowledge_filter_general">Allgemein</string>
+    <string name="knowledge_filter_important">Wichtig</string>
+    <string name="knowledge_session">Einheitsnotiz</string>
+    <string name="knowledge_regular">Notiz</string>
+    <string name="knowledge_important">Wichtige Notiz</string>
+    <string name="knowledge_add">Notiz hinzufügen</string>
+    <string name="knowledge_add_important">Wichtige Notiz hinzufügen</string>
+    <string name="knowledge_edit">Notiz bearbeiten</string>
+    <string name="knowledge_delete">Notiz löschen</string>
+    <string name="knowledge_delete_title">Notiz löschen?</string>
+    <string name="knowledge_delete_body">Diese Notiz wird endgültig gelöscht.</string>
+    <string name="knowledge_choose">Einheit auswählen</string>
+    <string name="knowledge_search">Notizen suchen</string>
+    <string name="knowledge_find_session">Trainings und Wettkämpfe suchen</string>
+    <string name="knowledge_clear">Suche löschen</string>
+    <string name="knowledge_workout">Training</string>
+    <string name="knowledge_week">Woche ab %1$s</string>
+    <string name="knowledge_no_matches">Keine Treffer</string>
+    <string name="knowledge_no_sessions">Noch keine Einheiten</string>
+    <string name="knowledge_no_sessions_body">Füge zuerst ein Training oder einen Wettkampf hinzu.</string>
+    <string name="knowledge_empty">Noch keine Notizen</string>
+    <string name="knowledge_empty_body">Erstelle eine Notiz über + oder beim Bearbeiten eines Trainings oder Wettkampfs.</string>
+    <string name="activity_action_create_note">Du hast eine Notiz hinzugefügt.</string>
+    <string name="activity_action_update_note">Du hast eine Notiz bearbeitet.</string>
+    <string name="activity_action_delete_note">Du hast eine Notiz gelöscht.</string>
+    <string name="knowledge_metadata">%1$s · %2$s</string>
 </resources>

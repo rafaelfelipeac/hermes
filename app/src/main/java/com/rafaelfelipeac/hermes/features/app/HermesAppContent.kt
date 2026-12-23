@@ -370,7 +370,8 @@ internal fun trophySnackbarNeedsFabClearance(
         (
             currentDestination == BROWSE &&
                 (
-                    currentBrowseDestination == BrowseDestination.CATEGORIES ||
+                    currentBrowseDestination == BrowseDestination.KNOWLEDGE_BASE ||
+                        currentBrowseDestination == BrowseDestination.CATEGORIES ||
                         currentBrowseDestination == BrowseDestination.PERSONAL_RECORDS ||
                         currentBrowseDestination == BrowseDestination.CHALLENGES
                 )

@@ -9,6 +9,7 @@ data class EventDialogDraft(
     val description: String,
     val categoryId: Long?,
     val eventDate: LocalDate?,
+    val noteDraft: String? = null,
 ) {
     companion object {
         val Saver =
@@ -24,6 +25,7 @@ data class EventDialogDraft(
                                 draft.description,
                                 draft.categoryId,
                                 draft.eventDate?.toEpochDay(),
+                                draft.noteDraft,
                             )
                         }
                     },
@@ -38,6 +40,7 @@ data class EventDialogDraft(
                                 description = restored[2] as String,
                                 categoryId = restored[3] as Long?,
                                 eventDate = (restored[4] as Long?)?.let(LocalDate::ofEpochDay),
+                                noteDraft = restored.getOrNull(5) as String?,
                             )
                         }
                     },

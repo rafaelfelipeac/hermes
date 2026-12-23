@@ -15,6 +15,8 @@ import com.rafaelfelipeac.hermes.features.categories.data.local.CategoryEntity
 import com.rafaelfelipeac.hermes.features.challenges.data.local.ChallengeDao
 import com.rafaelfelipeac.hermes.features.challenges.data.local.ChallengeEntity
 import com.rafaelfelipeac.hermes.features.challenges.data.local.ChallengeProgressEntryEntity
+import com.rafaelfelipeac.hermes.features.knowledge.data.toDomain
+import com.rafaelfelipeac.hermes.features.knowledge.domain.KnowledgeNote
 import com.rafaelfelipeac.hermes.features.personalrecords.data.local.PersonalRecordDao
 import com.rafaelfelipeac.hermes.features.personalrecords.data.local.PersonalRecordEntryEntity
 import com.rafaelfelipeac.hermes.features.personalrecords.data.local.PersonalRecordFamilyEntity
@@ -40,6 +42,7 @@ internal class BackupSnapshotExporter(
                     challenges = challengeDao.getAllChallenges(),
                     challengeProgressEntries = challengeDao.getAllProgressEntries(),
                     workouts = workoutDao.getAll(),
+                    knowledgeNotes = database.knowledgeNoteDao().getAll().map { it.toDomain() },
                     categories = categoryDao.getCategories(),
                     personalRecordFamilies = personalRecordDao.getFamilies(),
                     personalRecordEntries = personalRecordDao.getEntries(),
@@ -55,6 +58,7 @@ internal class BackupSnapshotExporter(
             challenges = roomSnapshot.challenges.map { it.toBackupRecord() },
             challengeProgressEntries = roomSnapshot.challengeProgressEntries.map { it.toBackupRecord() },
             workouts = roomSnapshot.workouts.map { it.toBackupRecord() },
+            knowledgeNotes = roomSnapshot.knowledgeNotes,
             categories = roomSnapshot.categories.map { it.toBackupRecord() },
             personalRecordFamilies = roomSnapshot.personalRecordFamilies.map { it.toBackupRecord() },
             personalRecordEntries = roomSnapshot.personalRecordEntries.map { it.toBackupRecord() },
@@ -68,6 +72,7 @@ private data class BackupRoomSnapshot(
     val challenges: List<ChallengeEntity>,
     val challengeProgressEntries: List<ChallengeProgressEntryEntity>,
     val workouts: List<WorkoutEntity>,
+    val knowledgeNotes: List<KnowledgeNote>,
     val categories: List<CategoryEntity>,
     val personalRecordFamilies: List<PersonalRecordFamilyEntity>,
     val personalRecordEntries: List<PersonalRecordEntryEntity>,

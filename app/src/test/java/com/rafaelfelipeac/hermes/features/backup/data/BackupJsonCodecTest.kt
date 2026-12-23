@@ -11,11 +11,39 @@ import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupSettingsReco
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupSnapshot
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupUserActionRecord
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupWorkoutRecord
+import com.rafaelfelipeac.hermes.features.knowledge.domain.KnowledgeNote
+import com.rafaelfelipeac.hermes.features.knowledge.domain.KnowledgeNoteKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BackupJsonCodecTest {
+    @Test
+    fun v8_requiresValidStandaloneNotesAndPreservesBothKinds() {
+        val old = challengeSnapshot(BackupJsonCodec.SCHEMA_VERSION_V7, categoryId = null)
+        val regular = KnowledgeNote(1, "Shoes", "Go easy", KnowledgeNoteKind.NOTE, 100L, 200L)
+        val important = regular.copy(id = 2, kind = KnowledgeNoteKind.IMPORTANT)
+        val snapshot =
+            old.copy(schemaVersion = BackupJsonCodec.SCHEMA_VERSION_V8, knowledgeNotes = listOf(regular, important))
+        val raw = BackupJsonCodec.encode(snapshot)
+        val decoded = BackupJsonCodec.decode(raw) as BackupDecodeResult.Success
+        assertEquals(snapshot.knowledgeNotes, decoded.snapshot.knowledgeNotes)
+        assertEquals(snapshot.schemaVersion, decoded.snapshot.schemaVersion)
+        val legacy = BackupJsonCodec.decode(BackupJsonCodec.encode(old)) as BackupDecodeResult.Success
+        assertTrue(legacy.snapshot.knowledgeNotes.isEmpty())
+        val invalid = BackupDecodeResult.Failure(BackupDecodeError.INVALID_FIELD_VALUE)
+        assertEquals(invalid, BackupJsonCodec.decode(raw.replace("IMPORTANT", "SESSION")))
+        assertEquals(invalid, BackupJsonCodec.decode(raw.replace("\"Go easy\"", "false")))
+        val titleOnly = BackupJsonCodec.decode(raw.replace("Go easy", "")) as BackupDecodeResult.Success
+        assertEquals(regular.copy(body = ""), titleOnly.snapshot.knowledgeNotes.first())
+        val duplicates = snapshot.copy(knowledgeNotes = listOf(regular, regular))
+        assertEquals(invalid, BackupJsonCodec.decode(BackupJsonCodec.encode(duplicates)))
+        assertEquals(
+            BackupDecodeResult.Failure(BackupDecodeError.MISSING_REQUIRED_SECTION),
+            BackupJsonCodec.decode(raw.replace("knowledgeNotes", "unknown")),
+        )
+    }
+
     @Test
     fun encodeDecode_v5RoundTrip_preservesUncategorizedChallenge() {
         val restored = roundTripChallengeSnapshot(schemaVersion = BackupJsonCodec.SCHEMA_VERSION_V5, categoryId = null)
@@ -263,6 +291,16 @@ class BackupJsonCodecTest {
 
         assertTrue(decoded is BackupDecodeResult.Success)
         val restored = (decoded as BackupDecodeResult.Success).snapshot
+        val current = snapshot.copy(schemaVersion = BackupJsonCodec.SCHEMA_VERSION_V8)
+        val raw = BackupJsonCodec.encode(current)
+        assertEquals(snapshot.workouts, (BackupJsonCodec.decode(raw) as BackupDecodeResult.Success).snapshot.workouts)
+        assertEquals(
+            BackupDecodeResult.Failure(BackupDecodeError.INVALID_FIELD_VALUE),
+            BackupJsonCodec.decode(raw.replace("1772013600000", "false")),
+        )
+        val v4 = snapshot.copy(schemaVersion = BackupJsonCodec.SCHEMA_VERSION_V4)
+        val legacy = BackupJsonCodec.decode(BackupJsonCodec.encode(v4)) as BackupDecodeResult.Success
+        assertEquals(v4.personalRecordEntries, legacy.snapshot.personalRecordEntries)
         assertEquals(snapshot.schemaVersion, restored.schemaVersion)
         assertEquals(snapshot.exportedAt, restored.exportedAt)
         assertEquals(snapshot.appVersion, restored.appVersion)
@@ -462,7 +500,7 @@ class BackupJsonCodecTest {
         val raw =
             """
             {
-              "schemaVersion": 8,
+              "schemaVersion": 9,
               "exportedAt": "2026-02-25T10:00:00Z",
               "workouts": [],
               "categories": [],

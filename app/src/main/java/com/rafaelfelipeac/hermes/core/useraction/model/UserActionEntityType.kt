@@ -1,6 +1,7 @@
 package com.rafaelfelipeac.hermes.core.useraction.model
 
 enum class UserActionEntityType {
+    NOTE,
     WORKOUT,
     REST,
     REST_DAY,

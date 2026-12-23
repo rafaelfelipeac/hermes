@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
@@ -38,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.window.DialogProperties
 import com.rafaelfelipeac.hermes.R
 import com.rafaelfelipeac.hermes.core.AppConstants.EMPTY
 import com.rafaelfelipeac.hermes.core.ui.currentLocale
@@ -68,6 +70,7 @@ fun AddWorkoutDialog(
     selectedDate: LocalDate? = null,
     initialType: String = EMPTY,
     initialDescription: String = EMPTY,
+    noteField: (@Composable () -> Unit)? = null,
 ) {
     val currentLocale = currentLocale()
     var type by rememberSaveable(initialType) { mutableStateOf(initialType.capitalizedFirstCharacter()) }
@@ -92,6 +95,8 @@ fun AddWorkoutDialog(
     }
 
     AlertDialog(
+        modifier = Modifier.imePadding(),
+        properties = DialogProperties(decorFitsSystemWindows = false),
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -130,6 +135,11 @@ fun AddWorkoutDialog(
                             .fillMaxWidth()
                             .testTag(ADD_WORKOUT_DIALOG_DESCRIPTION_FIELD_TAG),
                 )
+
+                if (isEdit && noteField != null) {
+                    Spacer(modifier = Modifier.height(SpacingLg))
+                    noteField()
+                }
 
                 Spacer(modifier = Modifier.height(SpacingLg))
 

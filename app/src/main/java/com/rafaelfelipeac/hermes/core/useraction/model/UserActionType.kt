@@ -1,6 +1,9 @@
 package com.rafaelfelipeac.hermes.core.useraction.model
 
 enum class UserActionType {
+    CREATE_NOTE,
+    UPDATE_NOTE,
+    DELETE_NOTE,
     CREATE_WORKOUT,
     UPDATE_WORKOUT,
     DELETE_WORKOUT,

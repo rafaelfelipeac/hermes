@@ -22,8 +22,29 @@ class HermesMigrationDataTest {
         )
 
     @Test
-    fun migration_1_7_preservesWorkoutAndActivityHistoryData() {
-        val database = helper.createDatabase("hermes-migration-data-1-7", 1)
+    fun migration_9_10_preservesStandaloneNotesAsRegular() {
+        val name = "hermes-migration-notes"
+        val db = helper.createDatabase(name, 9)
+        db.execSql(
+            "INSERT INTO knowledge_notes (title, body, createdAt, updatedAt) VALUES (?, ?, ?, ?)",
+            "Race",
+            "Bring water",
+            123L,
+            456L,
+        )
+        db.close()
+        val migrated = helper.runMigrationsAndValidate(name, 10, true, *ALL_MIGRATIONS.toTypedArray())
+        migrated.query("SELECT * FROM knowledge_notes").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("NOTE", cursor.getString("kind"))
+            assertEquals("Bring water", cursor.getString("body"))
+        }
+        migrated.close()
+    }
+
+    @Test
+    fun migration_1_10_preservesWorkoutAndActivityHistoryData() {
+        val database = helper.createDatabase("hermes-migration-data-1-10", 1)
         database.execSql(
             "INSERT INTO workouts (id, weekStartDate, dayOfWeek, type, description, isCompleted, isRestDay, sort_order) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -62,8 +83,8 @@ class HermesMigrationDataTest {
 
         val migrated =
             helper.runMigrationsAndValidate(
-                "hermes-migration-data-1-7",
-                7,
+                "hermes-migration-data-1-10",
+                10,
                 true,
                 *ALL_MIGRATIONS.toTypedArray(),
             )
@@ -78,6 +99,8 @@ class HermesMigrationDataTest {
             assertEquals(0, cursor.getInt("isRestDay"))
             assertEquals("WORKOUT", cursor.getString("eventType"))
             assertNull(cursor.getNullableString("timeSlot"))
+            assertNull(cursor.getNullableString("note"))
+            assertNull(cursor.getNullableString("noteUpdatedAt"))
             assertNull(cursor.getNullableLong("categoryId"))
             assertEquals(3, cursor.getInt("sort_order"))
         }

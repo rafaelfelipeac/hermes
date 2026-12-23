@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -22,9 +21,6 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -75,6 +71,7 @@ fun WeeklyTrainingScreen(
     var isAddDialogVisible by rememberSaveable { mutableStateOf(false) }
     var isAddMenuVisible by rememberSaveable { mutableStateOf(false) }
     var editingWorkout by remember { mutableStateOf<WorkoutUi?>(null) }
+    var pendingNote by rememberSaveable { mutableStateOf<String?>(null) }
     var deletingWorkout by remember { mutableStateOf<WorkoutUi?>(null) }
     var isCopyReplaceDialogVisible by rememberSaveable { mutableStateOf(false) }
     var draftType by rememberSaveable { mutableStateOf(EMPTY) }
@@ -220,6 +217,7 @@ fun WeeklyTrainingScreen(
             val category = state.categories.firstOrNull { it.id == pendingWorkoutDraft.categoryId }
 
             if (workout != null) {
+                pendingNote = pendingWorkoutDraft.noteDraft
                 editingWorkout =
                     workout.copy(
                         type = pendingWorkoutDraft.type,
@@ -472,10 +470,14 @@ fun WeeklyTrainingScreen(
     )
 
     editingWorkout?.let { workout ->
+        var noteDraft by rememberSaveable(workout.id) { mutableStateOf(pendingNote) }
+        LaunchedEffect(workout.id) { pendingNote = null }
         WeeklyTrainingWorkoutDialog(
             visible = true,
             isEdit = true,
             workout = workout,
+            noteDraft = noteDraft,
+            onNoteChange = { noteDraft = it },
             categories = state.categories,
             weekStartDay = state.weekStartDay,
             selectedDate = draftEventDate ?: workout.workoutDateOrNull(),
@@ -488,6 +490,7 @@ fun WeeklyTrainingScreen(
                     val targetDate = workoutDate ?: draftEventDate ?: state.selectedDate
                     viewModel.updateRaceEvent(
                         workoutId = workout.id,
+                        noteDraft = noteDraft,
                         type = type,
                         description = description,
                         categoryId = categoryId,
@@ -496,6 +499,7 @@ fun WeeklyTrainingScreen(
                 } else {
                     viewModel.updateWorkoutDetails(
                         workoutId = workout.id,
+                        noteDraft = noteDraft,
                         type = type,
                         description = description,
                         eventType = workout.eventType,
@@ -512,6 +516,7 @@ fun WeeklyTrainingScreen(
                 onManageCategories(
                     draft.copy(
                         workoutId = workout.id,
+                        noteDraft = noteDraft,
                         isRaceEvent = workout.eventType == RACE_EVENT,
                     ),
                 )
@@ -539,5 +544,4 @@ fun WeeklyTrainingScreen(
             },
         )
     }
-
 }

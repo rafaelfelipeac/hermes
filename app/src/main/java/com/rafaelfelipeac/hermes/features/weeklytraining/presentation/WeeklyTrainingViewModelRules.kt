@@ -29,6 +29,8 @@ internal fun copyWorkoutToNextWeek(workout: Workout): Workout {
         id = 0L,
         weekStartDate = nextWeekStart,
         isCompleted = false,
+        note = null,
+        noteUpdatedAt = null,
     )
 }
 

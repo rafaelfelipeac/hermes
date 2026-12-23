@@ -12,9 +12,24 @@ interface KnowledgeNoteDao {
     @Query("SELECT * FROM knowledge_notes ORDER BY updatedAt DESC")
     fun observeAll(): Flow<List<KnowledgeNoteEntity>>
 
-    @Insert suspend fun insert(note: KnowledgeNoteEntity): Long
+    @Query("SELECT * FROM knowledge_notes WHERE id = :id")
+    suspend fun get(id: Long): KnowledgeNoteEntity?
 
-    @Update suspend fun update(note: KnowledgeNoteEntity)
+    @Query("SELECT * FROM knowledge_notes ORDER BY id")
+    suspend fun getAll(): List<KnowledgeNoteEntity>
 
-    @Delete suspend fun delete(note: KnowledgeNoteEntity)
+    @Query("DELETE FROM knowledge_notes")
+    suspend fun deleteAll()
+
+    @Insert
+    suspend fun insertAll(notes: List<KnowledgeNoteEntity>)
+
+    @Insert
+    suspend fun insert(note: KnowledgeNoteEntity): Long
+
+    @Update
+    suspend fun update(note: KnowledgeNoteEntity)
+
+    @Delete
+    suspend fun delete(note: KnowledgeNoteEntity)
 }

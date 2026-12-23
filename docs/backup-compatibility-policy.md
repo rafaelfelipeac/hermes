@@ -11,7 +11,7 @@ Keep backup import stable across app releases by versioning the JSON schema expl
 - Replace-mode import commits Room data transactionally before applying settings. If the settings restore fails after the Room commit, the import result is a partial success: core data remains imported and preferences keep their previous values.
 
 ## Current policy
-- Current supported schema(s): `1`, `2`, `3`, `4`, `5`, `6`, `7`
+- Current supported schema(s): `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`
 - Decoder routing:
   - `schemaVersion = 1` -> `BackupV1Decoder`
   - `schemaVersion = 2` -> `BackupV2Decoder`
@@ -20,6 +20,7 @@ Keep backup import stable across app releases by versioning the JSON schema expl
   - `schemaVersion = 5` -> `BackupV5Decoder`
   - `schemaVersion = 6` -> `BackupV6Decoder`
   - `schemaVersion = 7` -> `BackupV7Decoder`
+  - `schemaVersion = 8` -> `BackupV8Decoder`
   - Any other value -> unsupported schema error
 
 ## Current schema notes
@@ -40,6 +41,11 @@ Keep backup import stable across app releases by versioning the JSON schema expl
 - `schemaVersion = 7` requires `settings.useDynamicColor` when the optional settings object is present; missing or non-boolean values fail as invalid fields.
 - `schemaVersion = 1`, `2`, `3`, `4`, `5`, and `6` backups continue to import with `useDynamicColor = false`.
 
+- Version 8 requires a `knowledgeNotes` array. Each standalone note has a unique positive integer ID, title and body strings, kind (`NOTE` or `IMPORTANT`) and integer creation and update times in milliseconds.
+- New standalone notes require a nonblank body in the editor. The decoder accepts empty strings to preserve notes saved by early builds, including title-only entries.
+- Session notes stay on their workout or race. Optional `note` must contain text and optional `noteUpdatedAt` requires a note and integer milliseconds. Early version 7 exports with session notes remain readable.
+- Versions 1–7 restore an empty standalone collection. Restore replaces both collections in the same Room transaction.
+
 ## Rules for future schema changes
 1. Add a new decoder (`BackupV2Decoder`, etc.) instead of rewriting old decoders.
 2. Keep old decoders for all schemas we still support.
@@ -57,6 +63,7 @@ Keep backup import stable across app releases by versioning the JSON schema expl
   - `v5` round-trip coverage for challenges and challenge progress entries
   - `v6` round-trip coverage for challenge category assignments
   - `v7` round-trip coverage for Material You color preference
+  - `v8` round-trip and malformed note coverage, including duplicate IDs and unsupported kinds
 
 ## Notes
 - Replace-mode import remains transactional for Room data in the repository layer.

@@ -11,13 +11,13 @@ import com.rafaelfelipeac.hermes.features.categories.data.local.CategoryEntity
 import com.rafaelfelipeac.hermes.features.challenges.data.local.ChallengeDao
 import com.rafaelfelipeac.hermes.features.challenges.data.local.ChallengeEntity
 import com.rafaelfelipeac.hermes.features.challenges.data.local.ChallengeProgressEntryEntity
+import com.rafaelfelipeac.hermes.features.knowledge.data.local.KnowledgeNoteDao
+import com.rafaelfelipeac.hermes.features.knowledge.data.local.KnowledgeNoteEntity
 import com.rafaelfelipeac.hermes.features.personalrecords.data.local.PersonalRecordDao
 import com.rafaelfelipeac.hermes.features.personalrecords.data.local.PersonalRecordEntryEntity
 import com.rafaelfelipeac.hermes.features.personalrecords.data.local.PersonalRecordFamilyEntity
 import com.rafaelfelipeac.hermes.features.weeklytraining.data.local.WorkoutDao
 import com.rafaelfelipeac.hermes.features.weeklytraining.data.local.WorkoutEntity
-import com.rafaelfelipeac.hermes.features.knowledge.data.local.KnowledgeNoteEntity
-import com.rafaelfelipeac.hermes.features.knowledge.data.local.KnowledgeNoteDao
 
 @Database(
     entities = [
@@ -47,6 +47,6 @@ abstract class HermesDatabase : RoomDatabase() {
     abstract fun knowledgeNoteDao(): KnowledgeNoteDao
 
     companion object {
-    private const val DATABASE_VERSION = 10
+        private const val DATABASE_VERSION = 10
     }
 }

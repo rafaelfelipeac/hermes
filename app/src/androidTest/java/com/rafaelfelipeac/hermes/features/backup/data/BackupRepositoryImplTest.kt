@@ -20,6 +20,7 @@ import com.rafaelfelipeac.hermes.features.challenges.data.local.ChallengeEntity
 import com.rafaelfelipeac.hermes.features.challenges.data.local.ChallengeProgressEntryEntity
 import com.rafaelfelipeac.hermes.features.challenges.domain.model.ChallengeLifecycle
 import com.rafaelfelipeac.hermes.features.challenges.domain.model.ChallengeTargetType
+import com.rafaelfelipeac.hermes.features.knowledge.data.local.KnowledgeNoteEntity
 import com.rafaelfelipeac.hermes.features.personalrecords.data.local.PersonalRecordEntryEntity
 import com.rafaelfelipeac.hermes.features.personalrecords.data.local.PersonalRecordFamilyEntity
 import com.rafaelfelipeac.hermes.features.personalrecords.domain.model.PersonalRecordComparisonRule
@@ -117,6 +118,8 @@ class BackupRepositoryImplTest {
                 ),
             )
 
+            val note = KnowledgeNoteEntity(44L, "Shoes", "Race day", "IMPORTANT", 1L, 2L)
+            database.knowledgeNoteDao().insert(note)
             val exportResult = repository.exportBackupJson(TEST_APP_VERSION)
 
             assertTrue(exportResult.isSuccess)
@@ -124,7 +127,11 @@ class BackupRepositoryImplTest {
             assertTrue(decoded is com.rafaelfelipeac.hermes.features.backup.domain.model.BackupDecodeResult.Success)
             val snapshot =
                 (decoded as com.rafaelfelipeac.hermes.features.backup.domain.model.BackupDecodeResult.Success).snapshot
-            assertEquals(BackupJsonCodec.SCHEMA_VERSION_V7, snapshot.schemaVersion)
+            assertEquals(BackupJsonCodec.SCHEMA_VERSION_V8, snapshot.schemaVersion)
+            assertEquals(note.body, snapshot.knowledgeNotes.single().body)
+            database.knowledgeNoteDao().insert(note.copy(id = 55L))
+            repository.importBackupJson(checkNotNull(exportResult.getOrNull()))
+            assertEquals(listOf(note), database.knowledgeNoteDao().getAll())
             assertEquals(1, snapshot.personalRecordFamilies.size)
             assertEquals(1, snapshot.personalRecordEntries.size)
             assertEquals(WeekStartDay.WEDNESDAY.name, snapshot.settings?.weekStartDay)

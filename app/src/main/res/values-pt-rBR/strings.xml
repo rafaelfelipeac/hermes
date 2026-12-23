@@ -882,4 +882,35 @@
     <string name="challenges_chart_point">%1$s: %2$s registrados</string>
     <string name="challenges_chart_previous">Ponto anterior</string>
     <string name="challenges_chart_next">Próximo ponto</string>
+
+    <string name="knowledge_title">Base de conhecimento</string>
+    <string name="knowledge_subtitle">Encontre notas de treinos e eventos e guarde ideias importantes.</string>
+    <string name="knowledge_reflection">Como foi?</string>
+    <string name="knowledge_filter_sessions">Sessões</string>
+    <string name="knowledge_filter_general">Gerais</string>
+    <string name="knowledge_filter_important">Importantes</string>
+    <string name="knowledge_session">Nota da sessão</string>
+    <string name="knowledge_regular">Nota</string>
+    <string name="knowledge_important">Nota importante</string>
+    <string name="knowledge_add">Adicionar nota</string>
+    <string name="knowledge_add_important">Adicionar nota importante</string>
+    <string name="knowledge_edit">Editar nota</string>
+    <string name="knowledge_delete">Excluir nota</string>
+    <string name="knowledge_delete_title">Excluir nota?</string>
+    <string name="knowledge_delete_body">Esta nota será excluída permanentemente.</string>
+    <string name="knowledge_choose">Escolher sessão</string>
+    <string name="knowledge_search">Pesquisar notas</string>
+    <string name="knowledge_find_session">Pesquisar treinos e eventos</string>
+    <string name="knowledge_clear">Limpar pesquisa</string>
+    <string name="knowledge_workout">Treino</string>
+    <string name="knowledge_week">Semana de %1$s</string>
+    <string name="knowledge_no_matches">Nenhum resultado</string>
+    <string name="knowledge_no_sessions">Nenhuma sessão ainda</string>
+    <string name="knowledge_no_sessions_body">Adicione um treino ou evento primeiro.</string>
+    <string name="knowledge_empty">Nenhuma nota ainda</string>
+    <string name="knowledge_empty_body">Use + para adicionar uma nota ou escreva ao editar um treino ou evento.</string>
+    <string name="activity_action_create_note">Você adicionou uma nota.</string>
+    <string name="activity_action_update_note">Você editou uma nota.</string>
+    <string name="activity_action_delete_note">Você excluiu uma nota.</string>
+    <string name="knowledge_metadata">%1$s · %2$s</string>
 </resources>

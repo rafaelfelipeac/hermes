@@ -1,6 +1,8 @@
 package com.rafaelfelipeac.hermes.features.activity.presentation.formatter
 
+import com.rafaelfelipeac.hermes.R
 import com.rafaelfelipeac.hermes.core.strings.StringProvider
+import com.rafaelfelipeac.hermes.core.useraction.metadata.UserActionMetadataKeys.NEW_TYPE
 import com.rafaelfelipeac.hermes.core.useraction.metadata.UserActionMetadataSerializer
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionEntityType
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionRecord
@@ -37,6 +39,14 @@ class ActivityUiFormatter(
     ): String {
         val actionType = runCatching { UserActionType.valueOf(record.actionType) }.getOrNull()
         val entityType = runCatching { UserActionEntityType.valueOf(record.entityType) }.getOrNull()
+        val noteTitle =
+            when (actionType) {
+                UserActionType.CREATE_NOTE -> R.string.activity_action_create_note
+                UserActionType.UPDATE_NOTE -> R.string.activity_action_update_note
+                UserActionType.DELETE_NOTE -> R.string.activity_action_delete_note
+                else -> null
+            }
+        if (noteTitle != null) return stringProvider.get(noteTitle)
         val quotedWorkoutLabel = workoutFormatter.buildQuotedWorkoutLabel(metadata)
 
         val title =
@@ -105,6 +115,11 @@ class ActivityUiFormatter(
             UserActionType.UPDATE_CATEGORY_NAME,
             UserActionType.UPDATE_CATEGORY_VISIBILITY,
             -> globalFormatter.buildActionSubtitle(actionType, metadata)
+
+            UserActionType.CREATE_NOTE,
+            UserActionType.UPDATE_NOTE,
+            UserActionType.DELETE_NOTE,
+            -> metadata[NEW_TYPE]
 
             UserActionType.CREATE_WORKOUT ->
                 categoryFormatter.buildWorkoutCategorySubtitle(metadata)

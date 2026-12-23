@@ -54,7 +54,7 @@ class WeeklyTrainingViewModelUndoAndCopyTest {
                     weekStart = weekStart,
                     day = TUESDAY,
                     order = 0,
-                )
+                ).copy(note = "Felt easy", noteUpdatedAt = 123L)
 
             viewModel.onWeekChanged(selectedDate)
             workoutsFlow.value = listOf(deletedWorkout)
@@ -69,6 +69,8 @@ class WeeklyTrainingViewModelUndoAndCopyTest {
             val commandSlot = slot<UndoDeleteCommand>()
             coVerify(exactly = 1) { commandRepository.undoDelete(capture(commandSlot)) }
             assertEquals(deletedWorkout.id, commandSlot.captured.workout.id)
+            assertEquals(deletedWorkout.note, commandSlot.captured.workout.note)
+            assertEquals(deletedWorkout.noteUpdatedAt, commandSlot.captured.workout.noteUpdatedAt)
             assertEquals(weekStart, commandSlot.captured.workout.weekStartDate)
             assertEquals(deletedWorkout.dayOfWeek, commandSlot.captured.workout.dayOfWeek)
             assertEquals(deletedWorkout.order, commandSlot.captured.workout.order)

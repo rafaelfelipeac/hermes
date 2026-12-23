@@ -792,3 +792,11 @@ The selected tab identifies the screen, so repeating its label in the content sp
 The Knowledge Base makes notes from different weeks visible together. A shared list can read session notes from their source rows and later combine them with standalone notes. Editing through either entry point should update one record, so the list follows changes to the session and its undo lifecycle.
 
 Session notes are persisted as nullable fields on the shared workout row. This keeps notes attached to both workouts and race events, preserves the existing one-tap completion path, and allows older backups and databases to restore with empty notes. The note command normalizes blank text to null and records its own edit timestamp.
+
+## Notes need one owner and two ways to reach it
+
+The Knowledge Base uses the original workout or race ID for session edits across weeks. Standalone notes have their own IDs, so list keys must include the source to avoid collisions. A legacy standalone row labeled SESSION has no link to recover. Treating it as a general note keeps it editable without guessing which workout it describes.
+
+A missing draft leaves a note alone. A deliberately blank draft clears it. Keeping that distinction across the category picker protects edits, and sharing the save transaction prevents a partially updated workout. Activity records the action and source without copying private note text.
+
+A compact-screen check with the keyboard open caught obscured dialog actions even after Compose tests passed. The form needs visible keyboard insets so its body can scroll while Save and Cancel stay reachable. A note indicator on the specific session also avoids competing with the calendar completion check.

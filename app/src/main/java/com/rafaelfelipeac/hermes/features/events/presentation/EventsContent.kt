@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelfelipeac.hermes.R
 import com.rafaelfelipeac.hermes.core.ui.components.EmptyStateCard
+import com.rafaelfelipeac.hermes.core.ui.components.SessionTitle
 import com.rafaelfelipeac.hermes.core.ui.components.TitleChip
 import com.rafaelfelipeac.hermes.core.ui.components.calendar.baseCategoryColor
 import com.rafaelfelipeac.hermes.core.ui.components.formatWorkoutDate
@@ -365,12 +366,11 @@ private fun EventCard(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(SpacingXs),
                         ) {
-                            Text(
-                                text = event.type,
-                                style = typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                            SessionTitle(
+                                title = event.type,
+                                note = event.note,
                                 color = colorScheme.onSurface,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                             )
 
                             if (event.description.isNotBlank()) {

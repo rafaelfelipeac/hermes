@@ -6,6 +6,7 @@ import com.rafaelfelipeac.hermes.core.useraction.data.local.UserActionDao
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupSnapshot
 import com.rafaelfelipeac.hermes.features.categories.data.local.CategoryDao
 import com.rafaelfelipeac.hermes.features.challenges.data.local.ChallengeDao
+import com.rafaelfelipeac.hermes.features.knowledge.data.toEntity
 import com.rafaelfelipeac.hermes.features.personalrecords.data.local.PersonalRecordDao
 import com.rafaelfelipeac.hermes.features.weeklytraining.data.local.WorkoutDao
 
@@ -22,6 +23,9 @@ internal class BackupDatabaseWriter(
             challengeDao.deleteAllProgressEntries()
             challengeDao.deleteAllChallenges()
             workoutDao.deleteAll()
+            val notes = database.knowledgeNoteDao()
+            notes.deleteAll()
+            notes.insertAll(snapshot.knowledgeNotes.map { it.toEntity() })
             categoryDao.deleteAll()
             userActionDao.deleteAll()
             personalRecordDao.deleteAllEntries()
