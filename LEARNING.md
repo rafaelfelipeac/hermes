@@ -810,3 +810,5 @@ The retired label never stored a reminder rule. Reading standalone rows as gener
 Placing date and category first groups the two pickers together. The keyboard can then scroll the text fields into view as a group. A single-line note keeps both forms compact while the Knowledge Base still offers multiline editing of the same text.
 
 The note indicator shares the category row across the planner, its drag preview and Events. Giving the chip the remaining width reserves space for the icon even when a category name needs to be shortened.
+
+Date and category can share a row because each has a way to show more detail. The date switches to the locale’s short format when the medium format exceeds the available text width. The category menu uses the full form width so users can distinguish names that start with the same words, even when their chips look identical.
