@@ -824,3 +824,5 @@ The note editor owns its draft while the linked session preview is visible. Swap
 Session-note category filters apply only within Sessions and keep their selection separate from the session picker. Switching to All or General clears the note category so a hidden filter cannot remove unrelated notes. The shared session heading displays the category badge in both the library and picker.
 
 Empty-state explanations need their own sentence resources instead of reusing control labels. Keeping metadata above the title-and-category row also makes a badge belong visually to the session title in both lists.
+
+Center empty states in the remaining content area, following Personal records, instead of placing them as the first list item. Keeping the note delete icon in the fixed action row makes it reachable while editing longer text, and the existing confirmation still protects against an accidental tap.

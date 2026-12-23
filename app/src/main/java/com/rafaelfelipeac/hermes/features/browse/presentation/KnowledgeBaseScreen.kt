@@ -252,32 +252,38 @@ private fun KnowledgeList(
                 onClearFilters = { selectCategory(null) },
             )
         }
-        LazyColumn(
-            state = if (picking) pickerState else notesState,
-            contentPadding = PaddingValues(bottom = FloatingActionContentBottomPadding),
-            verticalArrangement = Arrangement.spacedBy(SpacingMd),
-        ) {
-            if (rows.isEmpty()) {
-                val filtered = if (picking) selectedCategory != null else filter != null
-                item { EmptyLibrary(picking, search.isNotBlank() || filtered) }
+        if (rows.isEmpty()) {
+            val filtered = if (picking) selectedCategory != null else filter != null
+            Box(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentAlignment = Alignment.Center,
+            ) {
+                EmptyLibrary(picking, search.isNotBlank() || filtered)
             }
-            items(rows, key = { it.key }) { entry ->
-                Surface(
-                    onClick = { onSelect(entry) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = shapes.medium,
-                    tonalElevation = ElevationSm,
-                ) {
-                    Column(Modifier.padding(SpacingLg), verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
-                        if (entry.session != null) SessionEntryHeading(entry) else EntryHeading(entry)
-                        if (entry.body.isNotBlank()) {
-                            Text(
-                                entry.body,
-                                style = typography.bodyMedium,
-                                color = colorScheme.onSurfaceVariant,
-                                maxLines = EXCERPT_LINES,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+        } else {
+            LazyColumn(
+                state = if (picking) pickerState else notesState,
+                contentPadding = PaddingValues(bottom = FloatingActionContentBottomPadding),
+                verticalArrangement = Arrangement.spacedBy(SpacingMd),
+            ) {
+                items(rows, key = { it.key }) { entry ->
+                    Surface(
+                        onClick = { onSelect(entry) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = shapes.medium,
+                        tonalElevation = ElevationSm,
+                    ) {
+                        Column(Modifier.padding(SpacingLg), verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
+                            if (entry.session != null) SessionEntryHeading(entry) else EntryHeading(entry)
+                            if (entry.body.isNotBlank()) {
+                                Text(
+                                    entry.body,
+                                    style = typography.bodyMedium,
+                                    color = colorScheme.onSurfaceVariant,
+                                    maxLines = EXCERPT_LINES,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
