@@ -804,3 +804,9 @@ A compact-screen check with the keyboard open caught obscured dialog actions eve
 ## Retiring the Important label
 
 The retired label never stored a reminder rule. Reading standalone rows as general notes keeps existing text, dates and IDs intact without rewriting the database or generating misleading Activity edits. The version 8 decoder still accepts the old label. Edits, restores and new exports use the general kind. Future [contextual reminders](docs/plans/contextual-note-reminders.md) can be an optional behavior on either type of note.
+
+## Keeping session editors compact
+
+Placing date and category first groups the two pickers together. The keyboard can then scroll the text fields into view as a group. A single-line note keeps both forms compact while the Knowledge Base still offers multiline editing of the same text.
+
+The note indicator shares the category row across the planner, its drag preview and Events. Giving the chip the remaining width reserves space for the icon even when a category name needs to be shortened.

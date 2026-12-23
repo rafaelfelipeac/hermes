@@ -50,8 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelfelipeac.hermes.R
 import com.rafaelfelipeac.hermes.core.ui.components.EmptyStateCard
-import com.rafaelfelipeac.hermes.core.ui.components.SessionTitle
-import com.rafaelfelipeac.hermes.core.ui.components.TitleChip
+import com.rafaelfelipeac.hermes.core.ui.components.SessionCategoryChip
 import com.rafaelfelipeac.hermes.core.ui.components.calendar.baseCategoryColor
 import com.rafaelfelipeac.hermes.core.ui.components.formatWorkoutDate
 import com.rafaelfelipeac.hermes.core.ui.currentLocale
@@ -256,7 +255,6 @@ private fun EventCard(
     val frameColor = colorScheme.onSurface.copy(alpha = EVENT_CARD_FRAME_ALPHA)
     val countdown = countdownLabel(eventDate = eventDate, today = eventToday)
     val dateLabel = formatWorkoutDate(eventDate, currentLocale)
-    val categoryLabel = event.categoryName ?: stringResource(R.string.category_uncategorized)
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
 
     LaunchedEffect(focusRequested) {
@@ -335,13 +333,14 @@ private fun EventCard(
                         )
                     }
 
-                    TitleChip(
-                        label = categoryLabel,
+                    SessionCategoryChip(
+                        label = event.categoryName ?: stringResource(R.string.category_uncategorized),
                         containerColor = categoryChipBackground ?: colorScheme.primary.copy(alpha = TYPE_CHIP_ALPHA),
                         contentColor = categoryChipContent,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        note = event.note,
+                        iconTint = colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
+                        fillChip = true,
                     )
                 }
 
@@ -366,11 +365,12 @@ private fun EventCard(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(SpacingXs),
                         ) {
-                            SessionTitle(
-                                title = event.type,
-                                note = event.note,
+                            Text(
+                                text = event.type,
+                                style = typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                                 color = colorScheme.onSurface,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
 
                             if (event.description.isNotBlank()) {

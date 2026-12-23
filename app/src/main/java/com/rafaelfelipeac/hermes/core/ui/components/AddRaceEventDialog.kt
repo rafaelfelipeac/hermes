@@ -3,10 +3,9 @@
 package com.rafaelfelipeac.hermes.core.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -103,38 +102,7 @@ fun AddRaceEventDialog(
             )
         },
         text = {
-            KeyboardAwareDialogForm(modifier = modifier) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it.capitalizedFirstCharacter() },
-                    label = { Text(text = stringResource(R.string.workout_dialog_add_workout_title)) },
-                    keyboardOptions = DefaultTextFieldKeyboardOptions,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .testTag(RACE_EVENT_DIALOG_TITLE_FIELD_TAG),
-                )
-
-                Spacer(modifier = Modifier.height(SpacingLg))
-
-                OutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it.capitalizedFirstCharacter() },
-                    label = { Text(text = stringResource(R.string.workout_dialog_add_workout_description)) },
-                    keyboardOptions = DefaultTextFieldKeyboardOptions,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .testTag(RACE_EVENT_DIALOG_DESCRIPTION_FIELD_TAG),
-                )
-
-                if (isEdit && noteField != null) {
-                    Spacer(modifier = Modifier.height(SpacingLg))
-                    noteField()
-                }
-
-                Spacer(modifier = Modifier.height(SpacingLg))
-
+            KeyboardAwareDialogForm(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SpacingLg)) {
                 Box(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
                         value = dateLabel,
@@ -151,8 +119,6 @@ fun AddRaceEventDialog(
                                 .clickable { showDatePicker = true },
                     )
                 }
-
-                Spacer(modifier = Modifier.height(SpacingLg))
 
                 ExposedDropdownMenuBox(
                     expanded = expanded,
@@ -226,6 +192,32 @@ fun AddRaceEventDialog(
                             },
                         )
                     }
+                }
+
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it.capitalizedFirstCharacter() },
+                    label = { Text(text = stringResource(R.string.workout_dialog_add_workout_title)) },
+                    keyboardOptions = DefaultTextFieldKeyboardOptions,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .testTag(RACE_EVENT_DIALOG_TITLE_FIELD_TAG),
+                )
+
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it.capitalizedFirstCharacter() },
+                    label = { Text(text = stringResource(R.string.workout_dialog_add_workout_description)) },
+                    keyboardOptions = DefaultTextFieldKeyboardOptions,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .testTag(RACE_EVENT_DIALOG_DESCRIPTION_FIELD_TAG),
+                )
+
+                if (isEdit && noteField != null) {
+                    noteField()
                 }
             }
         },

@@ -7,15 +7,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelfelipeac.hermes.R
+import com.rafaelfelipeac.hermes.core.ui.components.ADD_WORKOUT_DIALOG_DESCRIPTION_FIELD_TAG
+import com.rafaelfelipeac.hermes.core.ui.components.RACE_EVENT_DIALOG_DESCRIPTION_FIELD_TAG
 import com.rafaelfelipeac.hermes.core.ui.components.SESSION_NOTE_FIELD_TAG
 import com.rafaelfelipeac.hermes.features.settings.domain.model.WeekStartDay
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.EventType
 import com.rafaelfelipeac.hermes.features.weeklytraining.presentation.model.WorkoutUi
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.time.DayOfWeek
@@ -64,9 +71,36 @@ class SessionDialogTest {
             )
         }
         rule.onAllNodes(isDialog()).assertCountEquals(1)
+        verifyFieldLayout(type)
         rule.onNodeWithText(session.description).assertIsDisplayed()
         rule.onNodeWithTag(SESSION_NOTE_FIELD_TAG).assertTextContains("Cold day").performTextReplacement("Windy")
         rule.onNodeWithTag(SESSION_NOTE_FIELD_TAG).assertTextContains("Windy")
         rule.onNodeWithText(session.description).assertExists()
+    }
+
+    private fun verifyFieldLayout(type: EventType) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val labels =
+            listOf(
+                R.string.race_event_dialog_date,
+                R.string.workout_dialog_add_workout_category,
+                R.string.workout_dialog_add_workout_title,
+                R.string.workout_dialog_add_workout_description,
+                R.string.knowledge_reflection,
+            )
+        val positions =
+            labels.map {
+                rule.onNodeWithText(context.getString(it), useUnmergedTree = true).getUnclippedBoundsInRoot().top
+            }
+        assertTrue(positions.zipWithNext().all { (first, second) -> first < second })
+        val description =
+            if (type == EventType.WORKOUT) {
+                ADD_WORKOUT_DIALOG_DESCRIPTION_FIELD_TAG
+            } else {
+                RACE_EVENT_DIALOG_DESCRIPTION_FIELD_TAG
+            }
+        val descriptionBounds = rule.onNodeWithTag(description).getUnclippedBoundsInRoot()
+        val noteBounds = rule.onNodeWithTag(SESSION_NOTE_FIELD_TAG).getUnclippedBoundsInRoot()
+        assertEquals(descriptionBounds.bottom - descriptionBounds.top, noteBounds.bottom - noteBounds.top)
     }
 }

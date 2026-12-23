@@ -6,8 +6,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelfelipeac.hermes.R
 import com.rafaelfelipeac.hermes.core.ui.components.formatWorkoutDate
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.EventsTestViewportHeight
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.EventsTestViewportWidth
@@ -27,6 +30,28 @@ class EventsContentTest {
     val composeRule = createComposeRule()
 
     private val testLocale = Locale.getDefault()
+
+    @Test
+    fun noteIndicatorSitsBesideCategoryAndAboveTitle() {
+        val race = event(id = 1L, title = "City race", date = LocalDate.now()).copy(note = "Warm day")
+        composeRule.setContent {
+            EventsContent(
+                state = EventsUiState(events = listOf(race), categories = listOf(category())),
+                onEditEvent = {},
+                onToggleCompleted = { _, _ -> },
+                onDeleteEvent = {},
+            )
+        }
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val label = context.getString(R.string.knowledge_session)
+        val icon = composeRule.onNodeWithContentDescription(label, useUnmergedTree = true).getBoundsInRoot()
+        val chip = composeRule.onNodeWithText(category().name, useUnmergedTree = true).getBoundsInRoot()
+        val title = composeRule.onNodeWithText(race.type, useUnmergedTree = true).getBoundsInRoot()
+        assertTrue(icon.left >= chip.right || icon.right <= chip.left)
+        assertTrue(icon.top < chip.bottom && icon.bottom > chip.top)
+        assertTrue(icon.bottom <= title.top)
+    }
 
     @Test
     fun eventsContent_placesEventsInRowMajorChronologicalOrder() {

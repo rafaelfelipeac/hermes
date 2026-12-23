@@ -51,7 +51,7 @@ internal fun WeeklyTrainingWorkoutDialog(
             .sortedBy { it.sortOrder }
 
     val noteField: @Composable () -> Unit = {
-        SessionNoteField(noteDraft ?: workout?.note.orEmpty(), onNoteChange)
+        SessionNoteField(noteDraft ?: workout?.note.orEmpty(), onValueChange = onNoteChange)
     }
 
     if (renderRaceEvent) {
