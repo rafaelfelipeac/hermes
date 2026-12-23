@@ -58,16 +58,23 @@ internal fun entryMetadata(entry: KnowledgeEntry): String {
 
 @Composable
 internal fun SessionEntryHeading(entry: KnowledgeEntry) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(SpacingMd),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(2f), verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
-            EntryHeading(entry)
-        }
-        entry.session?.let {
-            SessionBadge(it, modifier = Modifier.weight(1f).wrapContentWidth(Alignment.End), compact = true)
+    Column(verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
+        Text(entryMetadata(entry), color = colorScheme.primary, style = typography.labelMedium)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(SpacingMd),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                entry.title,
+                modifier = Modifier.weight(2f),
+                style = typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            entry.session?.let {
+                SessionBadge(it, modifier = Modifier.weight(1f).wrapContentWidth(Alignment.End), compact = true)
+            }
         }
     }
 }

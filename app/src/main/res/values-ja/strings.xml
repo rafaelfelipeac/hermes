@@ -897,10 +897,11 @@
     <string name="knowledge_clear">検索をクリア</string>
     <string name="knowledge_workout">トレーニング</string>
     <string name="knowledge_week">%1$s の週</string>
-    <string name="knowledge_no_matches">該当する項目がありません</string>
-    <string name="knowledge_no_sessions">セッションがありません</string>
+    <string name="knowledge_no_matches">該当する項目がありません。</string>
+    <string name="knowledge_no_matches_body">検索条件やフィルターをクリアすると、より多くの結果を表示できます。</string>
+    <string name="knowledge_no_sessions">セッションがありません。</string>
     <string name="knowledge_no_sessions_body">先にトレーニングかイベントを追加してください。</string>
-    <string name="knowledge_empty">まだメモがありません</string>
+    <string name="knowledge_empty">まだメモがありません。</string>
     <string name="knowledge_empty_body">＋からメモを追加するか、トレーニングやイベントの編集時にメモを入力できます。</string>
     <string name="activity_action_create_note">メモを追加しました。</string>
     <string name="activity_action_update_note">メモを編集しました。</string>

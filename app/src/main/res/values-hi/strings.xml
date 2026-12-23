@@ -901,10 +901,11 @@
     <string name="knowledge_clear">खोज साफ़ करें</string>
     <string name="knowledge_workout">वर्कआउट</string>
     <string name="knowledge_week">%1$s वाला हफ़्ता</string>
-    <string name="knowledge_no_matches">कोई नतीजा नहीं मिला</string>
-    <string name="knowledge_no_sessions">अभी कोई सत्र नहीं है</string>
+    <string name="knowledge_no_matches">कोई नतीजा नहीं मिला।</string>
+    <string name="knowledge_no_matches_body">ज़्यादा नतीजे देखने के लिए खोज या फ़िल्टर साफ़ करें।</string>
+    <string name="knowledge_no_sessions">अभी कोई सत्र नहीं है।</string>
     <string name="knowledge_no_sessions_body">पहले वर्कआउट या इवेंट जोड़ें।</string>
-    <string name="knowledge_empty">अभी कोई नोट नहीं है</string>
+    <string name="knowledge_empty">अभी कोई नोट नहीं है।</string>
     <string name="knowledge_empty_body">नोट जोड़ने के लिए + दबाएँ या वर्कआउट या इवेंट में बदलाव करते समय लिखें।</string>
     <string name="activity_action_create_note">आपने नोट जोड़ा।</string>
     <string name="activity_action_update_note">आपने नोट बदला।</string>

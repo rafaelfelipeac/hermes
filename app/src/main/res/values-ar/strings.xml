@@ -933,10 +933,11 @@
     <string name="knowledge_clear">مسح البحث</string>
     <string name="knowledge_workout">تمرين</string>
     <string name="knowledge_week">أسبوع %1$s</string>
-    <string name="knowledge_no_matches">لا توجد نتائج</string>
-    <string name="knowledge_no_sessions">لا توجد جلسات بعد</string>
+    <string name="knowledge_no_matches">لا توجد نتائج.</string>
+    <string name="knowledge_no_matches_body">امسح البحث أو الفلاتر لرؤية المزيد من النتائج.</string>
+    <string name="knowledge_no_sessions">لا توجد جلسات بعد.</string>
     <string name="knowledge_no_sessions_body">أضف تمرينًا أو فعالية أولًا.</string>
-    <string name="knowledge_empty">لا توجد ملاحظات بعد</string>
+    <string name="knowledge_empty">لا توجد ملاحظات بعد.</string>
     <string name="knowledge_empty_body">استخدم + لإضافة ملاحظة أو اكتبها عند تعديل تمرين أو فعالية.</string>
     <string name="activity_action_create_note">أضفت ملاحظة.</string>
     <string name="activity_action_update_note">عدّلت ملاحظة.</string>

@@ -822,3 +822,5 @@ Descriptions and session notes share a three-line display limit. Compose scrolls
 The note editor owns its draft while the linked session preview is visible. Swapping the dialog content keeps Back local to the Knowledge Base and avoids two active editors for the same note. The picker filters by category ID so renaming a category or giving two sessions the same title cannot change which session is selected. Its search includes training descriptions, while note search stays focused on titles and reflections.
 
 Session-note category filters apply only within Sessions and keep their selection separate from the session picker. Switching to All or General clears the note category so a hidden filter cannot remove unrelated notes. The shared session heading displays the category badge in both the library and picker.
+
+Empty-state explanations need their own sentence resources instead of reusing control labels. Keeping metadata above the title-and-category row also makes a badge belong visually to the session title in both lists.

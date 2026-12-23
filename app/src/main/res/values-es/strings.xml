@@ -901,10 +901,11 @@
     <string name="knowledge_clear">Borrar búsqueda</string>
     <string name="knowledge_workout">Entrenamiento</string>
     <string name="knowledge_week">Semana del %1$s</string>
-    <string name="knowledge_no_matches">Sin resultados</string>
-    <string name="knowledge_no_sessions">Aún no hay sesiones</string>
+    <string name="knowledge_no_matches">Sin resultados.</string>
+    <string name="knowledge_no_matches_body">Borra la búsqueda o los filtros para ver más resultados.</string>
+    <string name="knowledge_no_sessions">Aún no hay sesiones.</string>
     <string name="knowledge_no_sessions_body">Primero añade un entrenamiento o evento.</string>
-    <string name="knowledge_empty">Aún no hay notas</string>
+    <string name="knowledge_empty">Aún no hay notas.</string>
     <string name="knowledge_empty_body">Usa + para añadir una nota o escribe una al editar un entrenamiento o evento.</string>
     <string name="activity_action_create_note">Añadiste una nota.</string>
     <string name="activity_action_update_note">Editaste una nota.</string>

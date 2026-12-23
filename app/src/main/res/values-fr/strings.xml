@@ -901,10 +901,11 @@
     <string name="knowledge_clear">Effacer la recherche</string>
     <string name="knowledge_workout">Entraînement</string>
     <string name="knowledge_week">Semaine du %1$s</string>
-    <string name="knowledge_no_matches">Aucun résultat</string>
-    <string name="knowledge_no_sessions">Aucune séance</string>
+    <string name="knowledge_no_matches">Aucun résultat.</string>
+    <string name="knowledge_no_matches_body">Effacez la recherche ou les filtres pour voir plus de résultats.</string>
+    <string name="knowledge_no_sessions">Aucune séance.</string>
     <string name="knowledge_no_sessions_body">Ajoutez d’abord un entraînement ou une course.</string>
-    <string name="knowledge_empty">Aucune note</string>
+    <string name="knowledge_empty">Aucune note.</string>
     <string name="knowledge_empty_body">Utilisez + pour ajouter une note ou écrivez-en une en modifiant un entraînement ou une course.</string>
     <string name="activity_action_create_note">Vous avez ajouté une note.</string>
     <string name="activity_action_update_note">Vous avez modifié une note.</string>

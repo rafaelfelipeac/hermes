@@ -299,7 +299,7 @@ private fun EmptyLibrary(
         }
     val body =
         when {
-            filtered -> R.string.filters_clear
+            filtered -> R.string.knowledge_no_matches_body
             picking -> R.string.knowledge_no_sessions_body
             else -> R.string.knowledge_empty_body
         }
