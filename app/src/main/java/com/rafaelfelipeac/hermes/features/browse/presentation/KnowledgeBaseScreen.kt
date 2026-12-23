@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -35,6 +37,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -55,6 +58,7 @@ import com.rafaelfelipeac.hermes.core.AppConstants.EMPTY
 import com.rafaelfelipeac.hermes.core.ui.components.EmptyStateCard
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.ElevationSm
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.FloatingActionContentBottomPadding
+import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SmallIconSize
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingLg
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingMd
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingSm
@@ -94,6 +98,7 @@ internal fun KnowledgeBaseContent(
     var menu by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var editingKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var deletingKey by rememberSaveable { mutableStateOf<String?>(null) }
     var creating by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val back = {
@@ -129,10 +134,18 @@ internal fun KnowledgeBaseContent(
                     stringResource(if (picking) R.string.knowledge_choose else R.string.knowledge_title),
                     back,
                 )
-                KnowledgeList(library, picking) {
-                    focus.clearFocus()
-                    editingKey = it.key
-                }
+                KnowledgeList(
+                    library = library,
+                    picking = picking,
+                    onDelete = {
+                        focus.clearFocus()
+                        deletingKey = it.key
+                    },
+                    onSelect = {
+                        focus.clearFocus()
+                        editingKey = it.key
+                    },
+                )
             }
         }
         if (menu) {
@@ -162,6 +175,29 @@ internal fun KnowledgeBaseContent(
         editingKey?.let { key ->
             library.sessions.firstOrNull { it.key == key } ?: library.entries.firstOrNull { it.key == key }
         }
+    val deleting = library.entries.firstOrNull { it.key == deletingKey && it.session == null }
+    if (deleting != null) {
+        AlertDialog(
+            onDismissRequest = { deletingKey = null },
+            title = { Text(stringResource(R.string.knowledge_delete_title)) },
+            text = { Text(stringResource(R.string.knowledge_delete_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDelete(deleting)
+                        deletingKey = null
+                    },
+                ) {
+                    Text(stringResource(R.string.knowledge_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingKey = null }) {
+                    Text(stringResource(R.string.add_workout_cancel))
+                }
+            },
+        )
+    }
     if (entry != null || creating) {
         KnowledgeEditor(
             entry = entry,
@@ -175,10 +211,6 @@ internal fun KnowledgeBaseContent(
                 creating = false
                 picking = false
             },
-            onDelete = {
-                entry?.let(onDelete)
-                editingKey = null
-            },
         )
     }
 }
@@ -188,6 +220,7 @@ private fun KnowledgeList(
     library: KnowledgeLibrary,
     picking: Boolean,
     onSelect: (KnowledgeEntry) -> Unit,
+    onDelete: (KnowledgeEntry) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf(EMPTY) }
     var sessionQuery by rememberSaveable(picking) { mutableStateOf(EMPTY) }
@@ -273,15 +306,35 @@ private fun KnowledgeList(
                         shape = shapes.medium,
                         tonalElevation = ElevationSm,
                     ) {
-                        Column(Modifier.padding(SpacingLg), verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
-                            if (entry.session != null) SessionEntryHeading(entry) else EntryHeading(entry)
-                            if (entry.body.isNotBlank()) {
-                                Text(
-                                    entry.body,
-                                    style = typography.bodyMedium,
-                                    color = colorScheme.onSurfaceVariant,
-                                    maxLines = EXCERPT_LINES,
-                                    overflow = TextOverflow.Ellipsis,
+                        Box {
+                            Column(Modifier.padding(SpacingLg), verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
+                                if (entry.session != null) {
+                                    SessionEntryHeading(entry)
+                                } else {
+                                    Column(Modifier.padding(end = SmallIconSize + SpacingMd)) {
+                                        EntryHeading(entry)
+                                    }
+                                }
+                                if (entry.body.isNotBlank()) {
+                                    Text(
+                                        entry.body,
+                                        style = typography.bodyMedium,
+                                        color = colorScheme.onSurfaceVariant,
+                                        maxLines = EXCERPT_LINES,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            if (entry.session == null) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Close,
+                                    contentDescription = stringResource(R.string.knowledge_delete),
+                                    tint = colorScheme.onSurfaceVariant,
+                                    modifier =
+                                        Modifier.align(Alignment.TopEnd)
+                                            .padding(top = SpacingMd, end = SpacingMd)
+                                            .size(SmallIconSize)
+                                            .clickable { onDelete(entry) },
                                 )
                             }
                         }
