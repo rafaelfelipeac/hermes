@@ -3,6 +3,7 @@ package com.rafaelfelipeac.hermes.features.knowledge.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelfelipeac.hermes.core.flow.stateInWhileSubscribed
+import com.rafaelfelipeac.hermes.features.categories.domain.repository.CategoryRepository
 import com.rafaelfelipeac.hermes.features.knowledge.data.KnowledgeNoteRepository
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WeeklyTrainingCommandRepository
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutNoteCommand
@@ -17,12 +18,17 @@ internal class KnowledgeBaseViewModel
     @Inject
     constructor(
         training: WeeklyTrainingRepository,
+        categories: CategoryRepository,
         private val commands: WeeklyTrainingCommandRepository,
         private val notes: KnowledgeNoteRepository,
     ) : ViewModel() {
         val library =
-            combine(training.observeAllWorkouts(), notes.observe()) { workouts, standalone ->
-                buildLibrary(workouts, standalone)
+            combine(
+                training.observeAllWorkouts(),
+                notes.observe(),
+                categories.observeCategories(),
+            ) { workouts, standalone, sessionCategories ->
+                buildLibrary(workouts, standalone, categories = sessionCategories)
             }.stateInWhileSubscribed(viewModelScope, KnowledgeLibrary())
 
         fun save(

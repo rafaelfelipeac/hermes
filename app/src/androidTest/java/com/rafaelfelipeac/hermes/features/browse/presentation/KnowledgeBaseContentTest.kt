@@ -9,6 +9,8 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -21,13 +23,18 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelfelipeac.hermes.R
 import com.rafaelfelipeac.hermes.core.ui.components.SESSION_NOTE_FIELD_TAG
 import com.rafaelfelipeac.hermes.core.ui.theme.HermesTheme
+import com.rafaelfelipeac.hermes.features.categories.domain.CategoryDefaults
+import com.rafaelfelipeac.hermes.features.categories.domain.model.Category
 import com.rafaelfelipeac.hermes.features.knowledge.domain.KnowledgeNoteKind
 import com.rafaelfelipeac.hermes.features.knowledge.presentation.KnowledgeEntry
 import com.rafaelfelipeac.hermes.features.knowledge.presentation.KnowledgeLibrary
+import com.rafaelfelipeac.hermes.features.knowledge.presentation.buildLibrary
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.EventType
+import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.Workout
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 class KnowledgeBaseContentTest {
@@ -36,10 +43,26 @@ class KnowledgeBaseContentTest {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val regular = KnowledgeEntry(1, KnowledgeNoteKind.NOTE, "Shoes", "Keep dry", LocalDate.of(2026, 1, 1), 1)
-    private val session =
-        regular.copy(kind = KnowledgeNoteKind.SESSION, title = "Run", body = "Hills", source = EventType.WORKOUT)
-    private val race = session.copy(id = 2, source = EventType.RACE_EVENT, title = "Half", body = "")
-    private val library = KnowledgeLibrary(listOf(regular, session), listOf(session, race))
+    private val running = Category(CategoryDefaults.RUN_ID, "Running", CategoryDefaults.COLOR_RUN, 0, false, true)
+    private val swimming = Category(CategoryDefaults.SWIM_ID, "Swimming", CategoryDefaults.COLOR_SWIM, 1, false, true)
+    private val workout =
+        Workout(
+            1, LocalDate.of(2026, 1, 5), DayOfWeek.MONDAY, "Run", "Hill repeats", true, false, running.id, 0,
+            note = "Hills",
+        )
+    private val event =
+        workout.copy(
+            id = 2,
+            eventType = EventType.RACE_EVENT,
+            type = "Half",
+            description = "Open water",
+            categoryId = swimming.id,
+            note = null,
+        )
+    private val sessions = buildLibrary(listOf(workout, event), emptyList(), categories = listOf(running, swimming))
+    private val session = sessions.entries.single()
+    private val race = sessions.sessions.single { it.id == event.id }
+    private val library = sessions.copy(entries = listOf(regular, session))
     private val saves = mutableListOf<Pair<Long?, String>>()
     private val deletes = mutableListOf<KnowledgeEntry>()
     private var backs = 0
@@ -117,6 +140,49 @@ class KnowledgeBaseContentTest {
         rule.onNodeWithText(context.getString(R.string.save_changes)).performClick()
         assertEquals(race.id to "Even pace", saves.single())
         rule.onNodeWithText(context.getString(R.string.knowledge_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun workoutTitlePreviewsDetailsAndReturnsToUnsavedNote() {
+        show()
+        rule.onNodeWithText(session.title).performClick()
+        rule.onNodeWithTag(SESSION_NOTE_FIELD_TAG).performTextReplacement("Keep this draft")
+        rule.onNode(hasText(session.title) and hasAnyAncestor(isDialog())).performClick()
+        rule.onAllNodes(isDialog()).assertCountEquals(1)
+        rule.onNodeWithText(workout.description).assertIsDisplayed()
+        rule.onNodeWithText(running.name).assertIsDisplayed()
+        rule.onNodeWithTag(SESSION_NOTE_FIELD_TAG).assertDoesNotExist()
+        rule.onNodeWithText(context.getString(R.string.trophies_back)).performClick()
+        rule.onNodeWithTag(SESSION_NOTE_FIELD_TAG).assertTextContains("Keep this draft")
+        assertEquals(0, backs)
+        assertEquals(0, saves.size)
+        rule.onNodeWithText(context.getString(R.string.save_changes)).performClick()
+        assertEquals(session.id to "Keep this draft", saves.single())
+    }
+
+    @Test
+    fun sessionPickerCombinesCategoryAndSearchAndKeepsSelectionAfterEventPreview() {
+        show()
+        add(R.string.knowledge_session)
+        rule.onNode(hasText(swimming.name) and isNotSelected()).performClick()
+        rule.onNodeWithText(session.title).assertDoesNotExist()
+        rule.onNodeWithTag(KNOWLEDGE_SEARCH_TAG).performTextReplacement("repeats")
+        rule.onNodeWithText(context.getString(R.string.knowledge_no_matches)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(context.getString(R.string.filters_clear)).performClick()
+        rule.onNodeWithText(session.title).assertIsDisplayed()
+        rule.onNodeWithTag(KNOWLEDGE_SEARCH_TAG).performTextReplacement("water")
+        rule.onNode(hasText(swimming.name) and isNotSelected()).performClick()
+        rule.onNodeWithText(race.title).performClick()
+        rule.onNode(
+            hasText(context.getString(R.string.race_event_label), substring = true) and hasAnyAncestor(isDialog()),
+        ).performClick()
+        rule.onNodeWithText(event.description).assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.trophies_back)).performClick()
+        rule.onNodeWithText(context.getString(R.string.add_workout_cancel)).performClick()
+        rule.onNodeWithTag(KNOWLEDGE_SEARCH_TAG).assertTextContains("water")
+        rule.onNodeWithContentDescription(context.getString(R.string.filters_clear)).assertIsDisplayed()
+        assertEquals(0, backs)
+        assertEquals(0, saves.size)
     }
 
     @Test

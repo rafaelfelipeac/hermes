@@ -816,3 +816,7 @@ Date and category can share a row because each has a way to show more detail. Th
 The shared keyboard height cap hid the picker row even with room above the dialog. Workout and event forms can use the space Material leaves after keyboard insets, title and actions. The pickers stay above the scrolling fields while there is room for the row and a three-line note. On shorter viewports the whole form scrolls so a pinned row cannot crowd out the cursor.
 
 Descriptions and session notes share a three-line display limit. Compose scrolls the remaining text inside each field, so a long training plan leaves room for the reflection. Checking the full description passed to Save catches accidental truncation that a height check alone would miss.
+
+## Looking up a session while writing a note
+
+The note editor owns its draft while the linked session preview is visible. Swapping the dialog content keeps Back local to the Knowledge Base and avoids two active editors for the same note. The picker filters by category ID so renaming a category or giving two sessions the same title cannot change which session is selected. Its search includes training descriptions, while note search stays focused on titles and reflections.

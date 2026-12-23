@@ -37,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,6 +65,7 @@ import com.rafaelfelipeac.hermes.features.knowledge.presentation.KnowledgeBaseVi
 import com.rafaelfelipeac.hermes.features.knowledge.presentation.KnowledgeEntry
 import com.rafaelfelipeac.hermes.features.knowledge.presentation.KnowledgeLibrary
 import com.rafaelfelipeac.hermes.features.personalrecords.presentation.AddActionPill
+import com.rafaelfelipeac.hermes.features.weeklytraining.presentation.WeeklyPlannerCategoryFilters
 
 internal const val KNOWLEDGE_ADD_TAG = "knowledge_add"
 internal const val KNOWLEDGE_MENU_TAG = "knowledge_menu"
@@ -190,12 +192,14 @@ private fun KnowledgeList(
     var query by rememberSaveable { mutableStateOf(EMPTY) }
     var sessionQuery by rememberSaveable(picking) { mutableStateOf(EMPTY) }
     var filter by rememberSaveable { mutableStateOf<KnowledgeNoteKind?>(null) }
+    var categoryId by rememberSaveable(picking) { mutableStateOf<Long?>(null) }
+    val selectedCategory = categoryId?.takeIf { id -> library.sessionCategories.any { it.id == id } }
     val search = if (picking) sessionQuery else query
     val notesState = rememberLazyListState()
-    val pickerState = rememberLazyListState()
+    val pickerState = key(sessionQuery, selectedCategory) { rememberLazyListState() }
     val rows =
-        remember(library, picking, search, filter) {
-            if (picking) library.sessions.filter { it.matches(search) } else library.search(search, filter)
+        remember(library, picking, search, filter, selectedCategory) {
+            if (picking) library.searchSessions(search, selectedCategory) else library.search(search, filter)
         }
     Column(
         Modifier.fillMaxSize().padding(horizontal = SpacingXl),
@@ -218,7 +222,14 @@ private fun KnowledgeList(
             },
             singleLine = true,
         )
-        if (!picking) {
+        if (picking && library.sessionCategories.isNotEmpty()) {
+            WeeklyPlannerCategoryFilters(
+                categories = library.sessionCategories,
+                focusedCategoryId = selectedCategory,
+                onCategorySelected = { categoryId = it },
+                onClearFilters = { categoryId = null },
+            )
+        } else if (!picking) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(SpacingSm)) {
                 items(listOf(null, KnowledgeNoteKind.SESSION, KnowledgeNoteKind.NOTE)) { type ->
                     FilterChip(
@@ -235,7 +246,8 @@ private fun KnowledgeList(
             verticalArrangement = Arrangement.spacedBy(SpacingMd),
         ) {
             if (rows.isEmpty()) {
-                item { EmptyLibrary(picking, search.isNotBlank() || (!picking && filter != null)) }
+                val filtered = if (picking) selectedCategory != null else filter != null
+                item { EmptyLibrary(picking, search.isNotBlank() || filtered) }
             }
             items(rows, key = { it.key }) { entry ->
                 Surface(
@@ -245,7 +257,7 @@ private fun KnowledgeList(
                     tonalElevation = ElevationSm,
                 ) {
                     Column(Modifier.padding(SpacingLg), verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
-                        EntryHeading(entry)
+                        if (picking) SessionPickerHeading(entry) else EntryHeading(entry)
                         if (entry.body.isNotBlank()) {
                             Text(
                                 entry.body,

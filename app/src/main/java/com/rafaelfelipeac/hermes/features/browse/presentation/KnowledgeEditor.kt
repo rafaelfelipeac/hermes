@@ -22,30 +22,15 @@ import androidx.compose.ui.window.DialogProperties
 import com.rafaelfelipeac.hermes.R
 import com.rafaelfelipeac.hermes.core.ui.components.KeyboardAwareDialogForm
 import com.rafaelfelipeac.hermes.core.ui.components.SessionNoteField
-import com.rafaelfelipeac.hermes.core.ui.components.formatWorkoutDate
-import com.rafaelfelipeac.hermes.core.ui.currentLocale
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingLg
 import com.rafaelfelipeac.hermes.features.knowledge.presentation.KnowledgeEntry
-import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.EventType
 
 internal const val KNOWLEDGE_BODY_TAG = "knowledge_body"
 
 @Composable
 internal fun EntryHeading(entry: KnowledgeEntry) {
-    val label =
-        when (entry.source) {
-            EventType.WORKOUT -> R.string.knowledge_workout
-            EventType.RACE_EVENT -> R.string.race_event_label
-            else -> R.string.knowledge_regular
-        }
-    val date =
-        if (entry.weekStart == null) {
-            formatWorkoutDate(entry.date, currentLocale())
-        } else {
-            stringResource(R.string.knowledge_week, formatWorkoutDate(entry.weekStart, currentLocale()))
-        }
     Text(
-        stringResource(R.string.knowledge_metadata, stringResource(label), date),
+        entryMetadata(entry),
         color = colorScheme.primary,
         style = typography.labelMedium,
     )
@@ -64,6 +49,11 @@ internal fun KnowledgeEditor(
     var title by rememberSaveable(entry?.key) { mutableStateOf(entry?.title.orEmpty()) }
     var body by rememberSaveable(entry?.key) { mutableStateOf(entry?.body.orEmpty()) }
     var deleting by rememberSaveable { mutableStateOf(false) }
+    var previewing by rememberSaveable(entry?.key) { mutableStateOf(false) }
+    if (previewing && entry?.session != null) {
+        SessionPreviewDialog(entry) { previewing = false }
+        return
+    }
     val session = entry?.source != null
     val heading =
         when {
@@ -84,7 +74,7 @@ internal fun KnowledgeEditor(
                 when {
                     deleting -> Text(stringResource(R.string.knowledge_delete_body))
                     session && entry != null -> {
-                        EntryHeading(entry)
+                        SessionPreviewLink(entry) { previewing = true }
                         SessionNoteField(body) { body = it }
                     }
                     else -> {
