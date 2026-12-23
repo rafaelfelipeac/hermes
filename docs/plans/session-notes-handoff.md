@@ -1,6 +1,6 @@
 # Hermes session notes handoff
 
-Continue on `codex/session-notes-knowledge-base`. Last implementation commit is `9a1b56a`. This summarizes the decisions from the chat and current code. No separate complete session-results spec was found in the checkout.
+Continue on `feat/session-notes-knowledge-base`. Last implementation commit is `9a1b56a`. This summarizes the decisions from the chat and current code. No separate complete session-results spec was found in the checkout.
 
 ## Delivered
 

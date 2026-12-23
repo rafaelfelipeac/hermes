@@ -45,6 +45,7 @@ Project-level conventions for Codex and similar agents.
 - Prefer fakes over mocks in unit tests.
 
 ## General
+- Never use the `codex/` branch prefix. Use descriptive branch names such as `feat/session-notes-knowledge-base`.
 - Keep changes minimal and consistent with existing patterns in the touched files.
 - For new screens and feature shells, follow the established Hermes base for navigation, spacing, layout, surfaces, cards, dialogs, icons, and back behavior. Reuse the patterns already used by nearby screens instead of creating a new visual system or custom shell unless the task explicitly requires one.
 - Avoid mass formatting changes unless explicitly requested.
