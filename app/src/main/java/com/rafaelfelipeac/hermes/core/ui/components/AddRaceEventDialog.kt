@@ -107,6 +107,8 @@ fun AddRaceEventDialog(
                     value = description,
                     onValueChange = { description = it.capitalizedFirstCharacter() },
                     label = { Text(text = stringResource(R.string.workout_dialog_add_workout_description)) },
+                    minLines = 1,
+                    maxLines = SESSION_TEXT_MAX_LINES,
                     keyboardOptions = DefaultTextFieldKeyboardOptions,
                     modifier =
                         Modifier

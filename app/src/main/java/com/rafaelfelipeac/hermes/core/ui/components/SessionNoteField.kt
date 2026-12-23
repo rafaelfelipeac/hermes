@@ -9,7 +9,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.rafaelfelipeac.hermes.R
 
-private const val SESSION_NOTE_MAX_LINES = 3
 internal const val SESSION_NOTE_FIELD_TAG = "session_note_field"
 
 @Composable
@@ -24,6 +23,6 @@ internal fun SessionNoteField(
         modifier = Modifier.fillMaxWidth().testTag(SESSION_NOTE_FIELD_TAG),
         keyboardOptions = DefaultTextFieldKeyboardOptions,
         minLines = 1,
-        maxLines = SESSION_NOTE_MAX_LINES,
+        maxLines = SESSION_TEXT_MAX_LINES,
     )
 }

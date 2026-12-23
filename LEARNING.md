@@ -814,3 +814,5 @@ The note indicator shares the category row across the planner, its drag preview 
 Date and category can share a row because each has a way to show more detail. The date switches to the locale’s short format when the medium format exceeds the available text width. The category menu uses the full form width so users can distinguish names that start with the same words, even when their chips look identical.
 
 The shared keyboard height cap hid the picker row even with room above the dialog. Workout and event forms can use the space Material leaves after keyboard insets, title and actions. The pickers stay above the scrolling fields while there is room for the row and a three-line note. On shorter viewports the whole form scrolls so a pinned row cannot crowd out the cursor.
+
+Descriptions and session notes share a three-line display limit. Compose scrolls the remaining text inside each field, so a long training plan leaves room for the reflection. Checking the full description passed to Save catches accidental truncation that a height check alone would miss.

@@ -103,6 +103,13 @@ class SessionDialogTest {
                 eventType = type,
                 note = "Cold day",
             )
+        val description =
+            if (type == EventType.WORKOUT) {
+                ADD_WORKOUT_DIALOG_DESCRIPTION_FIELD_TAG
+            } else {
+                RACE_EVENT_DIALOG_DESCRIPTION_FIELD_TAG
+            }
+        var savedDescription: String? = null
         rule.setContent {
             var draft by remember { mutableStateOf<String?>(null) }
             WeeklyTrainingWorkoutDialog(
@@ -115,38 +122,51 @@ class SessionDialogTest {
                 weekStartDay = WeekStartDay.MONDAY,
                 selectedDate = LocalDate.of(2026, 12, 21),
                 onDismiss = {},
-                onSave = { _, _, _, _ -> },
+                onSave = { _, text, _, _ -> savedDescription = text },
                 onManageCategories = {},
             )
         }
         rule.onAllNodes(isDialog()).assertCountEquals(1)
-        verifyFieldLayout(type)
+        verifyFieldLayout(description)
         rule.onNodeWithText(session.description).assertIsDisplayed()
         val note = rule.onNodeWithTag(SESSION_NOTE_FIELD_TAG)
-        note.assertTextContains("Cold day").performClick().assertIsFocused()
+        note.assertTextContains("Cold day")
+        verifyThreeLineLimit(SESSION_NOTE_FIELD_TAG)
+        note.performTextReplacement("Windy")
+        rule.onNodeWithText(session.description).assertIsDisplayed()
+        val fullDescription = verifyThreeLineLimit(description)
+        note.assertTextContains("Windy")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        rule.onNodeWithText(context.getString(R.string.save_changes)).performClick()
+        assertEquals(fullDescription, savedDescription)
+    }
 
-        fun noteHeight() = note.getUnclippedBoundsInRoot().run { bottom - top }
+    private fun verifyThreeLineLimit(tag: String): String {
+        val field = rule.onNodeWithTag(tag)
+        field.performClick().assertIsFocused()
 
-        val oneLine = noteHeight()
-        note.performTextReplacement(EMPTY)
-        assertEquals(oneLine, noteHeight())
+        fun fieldHeight() = field.getUnclippedBoundsInRoot().run { bottom - top }
+
+        val oneLine = fieldHeight()
+        field.performTextReplacement(EMPTY)
+        assertEquals(oneLine, fieldHeight())
         assertPickersAndActionsVisible()
 
         val lines = listOf("Steady", "Windy", "Strong finish", "Rest tomorrow")
-        note.performTextReplacement(lines.take(2).joinToString(NEW_LINE))
-        val twoLines = noteHeight()
-        note.performTextReplacement(lines.take(3).joinToString(NEW_LINE))
-        val threeLines = noteHeight()
+        field.performTextReplacement(lines.take(2).joinToString(NEW_LINE))
+        val twoLines = fieldHeight()
+        field.performTextReplacement(lines.take(3).joinToString(NEW_LINE))
+        val threeLines = fieldHeight()
         assertTrue(oneLine < twoLines && twoLines < threeLines)
 
+        field.performTextReplacement("Windy")
+        assertEquals(oneLine, fieldHeight())
         val fullText = lines.joinToString(NEW_LINE)
-        note.performTextReplacement(fullText)
-        note.assertIsFocused().assertIsDisplayed().assertTextContains(fullText)
-        assertEquals(threeLines, noteHeight())
+        field.performTextReplacement(fullText)
+        field.assertIsFocused().assertIsDisplayed().assertTextContains(fullText)
+        assertEquals(threeLines, fieldHeight())
         assertPickersAndActionsVisible()
-        note.performTextReplacement("Windy")
-        assertEquals(oneLine, noteHeight())
-        rule.onNodeWithText(session.description).assertIsDisplayed()
+        return fullText
     }
 
     private fun assertPickersAndActionsVisible() {
@@ -161,7 +181,7 @@ class SessionDialogTest {
         }
     }
 
-    private fun verifyFieldLayout(type: EventType) {
+    private fun verifyFieldLayout(description: String) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val labels =
             listOf(
@@ -179,12 +199,6 @@ class SessionDialogTest {
         assertEquals(date.top, category.top)
         assertTrue(date.right < category.left || category.right < date.left)
         assertTrue(bounds.drop(1).zipWithNext().all { (first, second) -> first.top < second.top })
-        val description =
-            if (type == EventType.WORKOUT) {
-                ADD_WORKOUT_DIALOG_DESCRIPTION_FIELD_TAG
-            } else {
-                RACE_EVENT_DIALOG_DESCRIPTION_FIELD_TAG
-            }
         val descriptionBounds = rule.onNodeWithTag(description).getUnclippedBoundsInRoot()
         val noteBounds = rule.onNodeWithTag(SESSION_NOTE_FIELD_TAG).getUnclippedBoundsInRoot()
         assertEquals(descriptionBounds.bottom - descriptionBounds.top, noteBounds.bottom - noteBounds.top)
