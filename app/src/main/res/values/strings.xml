@@ -884,16 +884,13 @@
     <string name="challenges_chart_next">Next point</string>
 
     <string name="knowledge_title">Knowledge Base</string>
-    <string name="knowledge_subtitle">Find notes from workouts and events, and keep important ideas together.</string>
+    <string name="knowledge_subtitle">Find workout, event, and general notes in one place.</string>
     <string name="knowledge_reflection">How did it go?</string>
     <string name="knowledge_filter_sessions">Sessions</string>
     <string name="knowledge_filter_general">General</string>
-    <string name="knowledge_filter_important">Important</string>
     <string name="knowledge_session">Session note</string>
     <string name="knowledge_regular">Note</string>
-    <string name="knowledge_important">Important note</string>
     <string name="knowledge_add">Add note</string>
-    <string name="knowledge_add_important">Add important note</string>
     <string name="knowledge_edit">Edit note</string>
     <string name="knowledge_delete">Delete note</string>
     <string name="knowledge_delete_title">Delete note?</string>

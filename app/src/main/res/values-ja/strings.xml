@@ -880,16 +880,13 @@
     <string name="challenges_chart_next">次のデータ点</string>
 
     <string name="knowledge_title">ナレッジベース</string>
-    <string name="knowledge_subtitle">トレーニングやイベントのメモを検索し、大切なアイデアを残せます。</string>
+    <string name="knowledge_subtitle">トレーニングやイベントのメモと一般のメモをまとめて検索できます。</string>
     <string name="knowledge_reflection">どうでしたか？</string>
     <string name="knowledge_filter_sessions">セッション</string>
     <string name="knowledge_filter_general">一般</string>
-    <string name="knowledge_filter_important">重要</string>
     <string name="knowledge_session">セッションメモ</string>
     <string name="knowledge_regular">メモ</string>
-    <string name="knowledge_important">重要なメモ</string>
     <string name="knowledge_add">メモを追加</string>
-    <string name="knowledge_add_important">重要なメモを追加</string>
     <string name="knowledge_edit">メモを編集</string>
     <string name="knowledge_delete">メモを削除</string>
     <string name="knowledge_delete_title">メモを削除しますか？</string>

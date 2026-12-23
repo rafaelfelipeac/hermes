@@ -131,7 +131,7 @@ class BackupRepositoryImplTest {
             assertEquals(note.body, snapshot.knowledgeNotes.single().body)
             database.knowledgeNoteDao().insert(note.copy(id = 55L))
             repository.importBackupJson(checkNotNull(exportResult.getOrNull()))
-            assertEquals(listOf(note), database.knowledgeNoteDao().getAll())
+            assertEquals(listOf(note.copy(kind = "NOTE")), database.knowledgeNoteDao().getAll())
             assertEquals(1, snapshot.personalRecordFamilies.size)
             assertEquals(1, snapshot.personalRecordEntries.size)
             assertEquals(WeekStartDay.WEDNESDAY.name, snapshot.settings?.weekStartDay)

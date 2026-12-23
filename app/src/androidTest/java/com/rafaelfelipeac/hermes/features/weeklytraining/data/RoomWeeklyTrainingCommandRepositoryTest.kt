@@ -57,6 +57,7 @@ import com.rafaelfelipeac.hermes.features.backup.data.BackupSettingsDataSource
 import com.rafaelfelipeac.hermes.features.backup.domain.repository.ImportBackupResult
 import com.rafaelfelipeac.hermes.features.categories.data.local.CategoryEntity
 import com.rafaelfelipeac.hermes.features.knowledge.data.KnowledgeNoteRepository
+import com.rafaelfelipeac.hermes.features.knowledge.data.local.KnowledgeNoteEntity
 import com.rafaelfelipeac.hermes.features.knowledge.domain.KnowledgeNoteKind
 import com.rafaelfelipeac.hermes.features.settings.domain.model.SettingsSnapshot
 import com.rafaelfelipeac.hermes.features.weeklytraining.data.local.WorkoutEntity
@@ -76,6 +77,7 @@ import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutS
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.EventType
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.TimeSlot
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.Workout
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -504,13 +506,17 @@ class RoomWeeklyTrainingCommandRepositoryTest {
             seedWorkout(workout)
             seedWorkout(race)
             val notes = KnowledgeNoteRepository(database, logger)
-            notes.save(null, "Fuel", "Try earlier", KnowledgeNoteKind.IMPORTANT)
-            val saved = database.knowledgeNoteDao().getAll()
+            val legacy = KnowledgeNoteEntity(7L, "Fuel", "Try earlier", "IMPORTANT", 4L, 9L)
+            database.knowledgeNoteDao().insert(legacy)
+            val saved = listOf(legacy.copy(kind = "NOTE"))
             val raw = backup.exportBackupJson("test").getOrThrow()
+            assertTrue("IMPORTANT" !in raw)
+            val oldExport = raw.replace("\"NOTE\"", "\"IMPORTANT\"")
+            assertTrue(oldExport != raw)
             database.workoutDao().deleteAll()
             database.knowledgeNoteDao().deleteAll()
-            notes.save(null, "Extra", "After backup", KnowledgeNoteKind.NOTE)
-            assertTrue(backup.importBackupJson(raw) is ImportBackupResult.Success)
+            notes.save(null, "Extra", "After backup")
+            assertTrue(backup.importBackupJson(oldExport) is ImportBackupResult.Success)
             assertEquals(workout, database.workoutDao().getWorkout(workout.id))
             assertEquals(race, database.workoutDao().getWorkout(race.id))
             assertEquals(saved, database.knowledgeNoteDao().getAll())
@@ -541,14 +547,38 @@ class RoomWeeklyTrainingCommandRepositoryTest {
         }
 
     @Test
+    fun retiredImportantNotesStayEditableAndKeepIdentityWithoutAnActivityEntry() =
+        runTest {
+            val legacy = KnowledgeNoteEntity(7L, "Shoes", "Use the blue pair", "IMPORTANT", 10L, 20L)
+            database.knowledgeNoteDao().insert(legacy)
+            val notes = KnowledgeNoteRepository(database, logger)
+            val current = notes.observe().first().single()
+            assertEquals(KnowledgeNoteKind.NOTE, current.kind)
+            assertEquals(legacy.id, current.id)
+            assertEquals(legacy.title, current.title)
+            assertEquals(legacy.body, current.body)
+            assertEquals(legacy.createdAt, current.createdAt)
+            assertEquals(legacy.updatedAt, current.updatedAt)
+            notes.save(current.id, current.title, current.body)
+            assertTrue(logger.actions.isEmpty())
+            notes.save(current.id, current.title, "Use the red pair")
+            val edited = database.knowledgeNoteDao().getAll().single()
+            assertEquals(legacy.id, edited.id)
+            assertEquals(legacy.createdAt, edited.createdAt)
+            assertEquals(KnowledgeNoteKind.NOTE.name, edited.kind)
+            assertEquals("Use the red pair", edited.body)
+            assertEquals(UserActionType.UPDATE_NOTE, logger.actions.single().actionType)
+        }
+
+    @Test
     fun standaloneNotesUpdateInPlaceAndNeverLogTitleOrBody() =
         runTest {
             val notes = KnowledgeNoteRepository(database, logger)
-            notes.save(null, "Private title", "Private text", KnowledgeNoteKind.NOTE)
+            notes.save(null, "Private title", "Private text")
             val saved = database.knowledgeNoteDao().getAll().single()
-            notes.save(saved.id, saved.title, saved.body, KnowledgeNoteKind.NOTE)
-            notes.save(saved.id, saved.title, saved.body, KnowledgeNoteKind.IMPORTANT)
-            assertEquals(KnowledgeNoteKind.IMPORTANT.name, database.knowledgeNoteDao().getAll().single().kind)
+            notes.save(saved.id, saved.title, saved.body)
+            notes.save(saved.id, saved.title, "Private update")
+            assertEquals(KnowledgeNoteKind.NOTE.name, database.knowledgeNoteDao().getAll().single().kind)
             notes.delete(saved.id)
             assertTrue(database.knowledgeNoteDao().getAll().isEmpty())
             assertEquals(

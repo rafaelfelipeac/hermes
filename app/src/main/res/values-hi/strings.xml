@@ -884,16 +884,13 @@
     <string name="challenges_chart_next">अगला बिंदु</string>
 
     <string name="knowledge_title">ज्ञान भंडार</string>
-    <string name="knowledge_subtitle">वर्कआउट और इवेंट के नोट खोजें और ज़रूरी विचार सहेजें।</string>
+    <string name="knowledge_subtitle">वर्कआउट, इवेंट और सामान्य नोट एक ही जगह खोजें।</string>
     <string name="knowledge_reflection">कैसा रहा?</string>
     <string name="knowledge_filter_sessions">सत्र</string>
     <string name="knowledge_filter_general">सामान्य</string>
-    <string name="knowledge_filter_important">महत्वपूर्ण</string>
     <string name="knowledge_session">सत्र का नोट</string>
     <string name="knowledge_regular">नोट</string>
-    <string name="knowledge_important">ज़रूरी नोट</string>
     <string name="knowledge_add">नोट जोड़ें</string>
-    <string name="knowledge_add_important">ज़रूरी नोट जोड़ें</string>
     <string name="knowledge_edit">नोट बदलें</string>
     <string name="knowledge_delete">नोट मिटाएँ</string>
     <string name="knowledge_delete_title">नोट मिटाएँ?</string>

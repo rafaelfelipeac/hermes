@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelfelipeac.hermes.core.flow.stateInWhileSubscribed
 import com.rafaelfelipeac.hermes.features.knowledge.data.KnowledgeNoteRepository
-import com.rafaelfelipeac.hermes.features.knowledge.domain.KnowledgeNoteKind
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WeeklyTrainingCommandRepository
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutNoteCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.repository.WeeklyTrainingRepository
@@ -30,13 +29,12 @@ internal class KnowledgeBaseViewModel
             entry: KnowledgeEntry?,
             title: String,
             body: String,
-            kind: KnowledgeNoteKind,
         ) {
             viewModelScope.launch {
                 if (entry?.source != null) {
                     commands.updateNote(WorkoutNoteCommand(entry.id, body, System.currentTimeMillis()))
                 } else {
-                    notes.save(entry?.id, title, body, kind)
+                    notes.save(entry?.id, title, body)
                 }
             }
         }

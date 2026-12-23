@@ -800,3 +800,7 @@ The Knowledge Base uses the original workout or race ID for session edits across
 A missing draft leaves a note alone. A deliberately blank draft clears it. Keeping that distinction across the category picker protects edits, and sharing the save transaction prevents a partially updated workout. Activity records the action and source without copying private note text.
 
 A compact-screen check with the keyboard open caught obscured dialog actions even after Compose tests passed. The form needs visible keyboard insets so its body can scroll while Save and Cancel stay reachable. A note indicator on the specific session also avoids competing with the calendar completion check.
+
+## Retiring the Important label
+
+The retired label never stored a reminder rule. Reading standalone rows as general notes keeps existing text, dates and IDs intact without rewriting the database or generating misleading Activity edits. The version 8 decoder still accepts the old label. Edits, restores and new exports use the general kind. Future [contextual reminders](docs/plans/contextual-note-reminders.md) can be an optional behavior on either type of note.

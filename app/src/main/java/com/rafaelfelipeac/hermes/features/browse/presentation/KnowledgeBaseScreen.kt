@@ -24,7 +24,6 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -86,14 +85,14 @@ internal fun KnowledgeBaseScreen(
 internal fun KnowledgeBaseContent(
     library: KnowledgeLibrary,
     onBack: () -> Unit,
-    onSave: (KnowledgeEntry?, String, String, KnowledgeNoteKind) -> Unit,
+    onSave: (KnowledgeEntry?, String, String) -> Unit,
     onDelete: (KnowledgeEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var menu by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var editingKey by rememberSaveable { mutableStateOf<String?>(null) }
-    var creating by rememberSaveable { mutableStateOf<KnowledgeNoteKind?>(null) }
+    var creating by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val back = {
         when {
@@ -151,11 +150,7 @@ internal fun KnowledgeBaseContent(
                 })
                 AddActionPill(Icons.AutoMirrored.Outlined.StickyNote2, stringResource(R.string.knowledge_regular), {
                     menu = false
-                    creating = KnowledgeNoteKind.NOTE
-                })
-                AddActionPill(Icons.Outlined.Star, stringResource(R.string.knowledge_important), {
-                    menu = false
-                    creating = KnowledgeNoteKind.IMPORTANT
+                    creating = true
                 })
             }
         }
@@ -165,19 +160,17 @@ internal fun KnowledgeBaseContent(
         editingKey?.let { key ->
             library.sessions.firstOrNull { it.key == key } ?: library.entries.firstOrNull { it.key == key }
         }
-    val kind = entry?.kind ?: creating
-    if (kind != null) {
+    if (entry != null || creating) {
         KnowledgeEditor(
             entry = entry,
-            kind = kind,
             onDismiss = {
                 editingKey = null
-                creating = null
+                creating = false
             },
-            onSave = { title, body, type ->
-                onSave(entry, title, body, type)
+            onSave = { title, body ->
+                onSave(entry, title, body)
                 editingKey = null
-                creating = null
+                creating = false
                 picking = false
             },
             onDelete = {
@@ -227,7 +220,7 @@ private fun KnowledgeList(
         )
         if (!picking) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(SpacingSm)) {
-                items(listOf(null) + KnowledgeNoteKind.entries) { type ->
+                items(listOf(null, KnowledgeNoteKind.SESSION, KnowledgeNoteKind.NOTE)) { type ->
                     FilterChip(
                         selected = filter == type,
                         onClick = { filter = type },
@@ -292,7 +285,6 @@ private fun EmptyLibrary(
 private fun KnowledgeNoteKind?.filterLabel(): Int =
     when (this) {
         KnowledgeNoteKind.SESSION -> R.string.knowledge_filter_sessions
-        KnowledgeNoteKind.IMPORTANT -> R.string.knowledge_filter_important
-        KnowledgeNoteKind.NOTE -> R.string.knowledge_filter_general
         null -> R.string.activity_filter_all
+        else -> R.string.knowledge_filter_general
     }

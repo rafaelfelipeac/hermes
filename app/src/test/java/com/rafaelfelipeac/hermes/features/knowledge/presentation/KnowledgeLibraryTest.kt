@@ -20,11 +20,11 @@ class KnowledgeLibraryTest {
     @Test
     fun searchSpansWeeksAndKeepsSessionAndStandaloneIdsDistinct() {
         val race = run.copy(id = 2, weekStartDate = monday.minusWeeks(1), eventType = EventType.RACE_EVENT)
-        val note = KnowledgeNote(1, "Shoes", "Hills", KnowledgeNoteKind.IMPORTANT, 1L, 2L)
+        val note = KnowledgeNote(1, "Shoes", "Hills", KnowledgeNoteKind.NOTE, 1L, 2L)
         val library = buildLibrary(listOf(race, run), listOf(note), ZoneOffset.UTC)
         assertEquals(3, library.search(" HILLS ", null).map { it.key }.distinct().size)
         assertEquals(listOf(1L, 2L), library.search("run", null).map { it.id })
-        assertEquals("Shoes", library.search("hill", KnowledgeNoteKind.IMPORTANT).single().title)
+        assertEquals("Shoes", library.search("hill", KnowledgeNoteKind.NOTE).single().title)
         assertEquals(monday.plusDays(4), library.entries.first().date)
     }
 

@@ -884,16 +884,13 @@
     <string name="challenges_chart_next">Point suivant</string>
 
     <string name="knowledge_title">Base de connaissances</string>
-    <string name="knowledge_subtitle">Retrouvez vos notes de séances et de courses et gardez vos idées importantes.</string>
+    <string name="knowledge_subtitle">Retrouvez vos notes de séances et de courses ainsi que vos notes générales au même endroit.</string>
     <string name="knowledge_reflection">Comment ça s’est passé ?</string>
     <string name="knowledge_filter_sessions">Séances</string>
     <string name="knowledge_filter_general">Générales</string>
-    <string name="knowledge_filter_important">Importantes</string>
     <string name="knowledge_session">Note de séance</string>
     <string name="knowledge_regular">Note libre</string>
-    <string name="knowledge_important">Note importante</string>
     <string name="knowledge_add">Ajouter une note</string>
-    <string name="knowledge_add_important">Ajouter une note importante</string>
     <string name="knowledge_edit">Modifier la note</string>
     <string name="knowledge_delete">Supprimer la note</string>
     <string name="knowledge_delete_title">Supprimer la note ?</string>

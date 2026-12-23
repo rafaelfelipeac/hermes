@@ -916,16 +916,13 @@
     <string name="challenges_chart_next">النقطة التالية</string>
 
     <string name="knowledge_title">قاعدة المعرفة</string>
-    <string name="knowledge_subtitle">ابحث في ملاحظات التمارين والفعاليات واحتفظ بالأفكار المهمة.</string>
+    <string name="knowledge_subtitle">اعثر على ملاحظات التمارين والفعاليات والملاحظات العامة في مكان واحد.</string>
     <string name="knowledge_reflection">كيف كانت الجلسة؟</string>
     <string name="knowledge_filter_sessions">الجلسات</string>
     <string name="knowledge_filter_general">عامة</string>
-    <string name="knowledge_filter_important">مهمة</string>
     <string name="knowledge_session">ملاحظة جلسة</string>
     <string name="knowledge_regular">ملاحظة</string>
-    <string name="knowledge_important">ملاحظة مهمة</string>
     <string name="knowledge_add">إضافة ملاحظة</string>
-    <string name="knowledge_add_important">إضافة ملاحظة مهمة</string>
     <string name="knowledge_edit">تعديل الملاحظة</string>
     <string name="knowledge_delete">حذف الملاحظة</string>
     <string name="knowledge_delete_title">هل تريد حذف الملاحظة؟</string>

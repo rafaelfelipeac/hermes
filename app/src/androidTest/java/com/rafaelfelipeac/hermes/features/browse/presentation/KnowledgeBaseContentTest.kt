@@ -2,9 +2,11 @@ package com.rafaelfelipeac.hermes.features.browse.presentation
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -38,7 +40,7 @@ class KnowledgeBaseContentTest {
         regular.copy(kind = KnowledgeNoteKind.SESSION, title = "Run", body = "Hills", source = EventType.WORKOUT)
     private val race = session.copy(id = 2, source = EventType.RACE_EVENT, title = "Half", body = "")
     private val library = KnowledgeLibrary(listOf(regular, session), listOf(session, race))
-    private val saves = mutableListOf<Triple<Long?, String, KnowledgeNoteKind>>()
+    private val saves = mutableListOf<Pair<Long?, String>>()
     private val deletes = mutableListOf<KnowledgeEntry>()
     private var backs = 0
 
@@ -54,7 +56,7 @@ class KnowledgeBaseContentTest {
                     KnowledgeBaseContent(
                         library = data,
                         onBack = { backs++ },
-                        onSave = { entry, _, body, kind -> saves.add(Triple(entry?.id, body, kind)) },
+                        onSave = { entry, _, body -> saves.add(entry?.id to body) },
                         onDelete = { deletes.add(it) },
                     )
                 }
@@ -64,6 +66,7 @@ class KnowledgeBaseContentTest {
 
     private fun add(label: Int) {
         rule.onNodeWithTag(KNOWLEDGE_ADD_TAG).performClick()
+        rule.onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag(KNOWLEDGE_MENU_TAG))).assertCountEquals(2)
         rule.onNode(hasText(context.getString(label)) and hasAnyAncestor(hasTestTag(KNOWLEDGE_MENU_TAG))).performClick()
     }
 
@@ -84,7 +87,7 @@ class KnowledgeBaseContentTest {
         rule.onNodeWithText(context.getString(R.string.knowledge_filter_sessions)).performClick()
         rule.onNodeWithText(regular.title).assertDoesNotExist()
         rule.onNodeWithText(session.title).assertIsDisplayed()
-        add(R.string.knowledge_important)
+        add(R.string.knowledge_regular)
         rule.onNodeWithTag(KNOWLEDGE_BODY_TAG).assertIsDisplayed()
         rule.onNodeWithText(context.getString(R.string.save_changes)).assertIsDisplayed()
     }
@@ -98,7 +101,7 @@ class KnowledgeBaseContentTest {
         rule.onNodeWithText(session.title).performClick()
         rule.onNodeWithTag(SESSION_NOTE_FIELD_TAG).assertTextContains(session.body).performTextReplacement("Uphill")
         rule.onNodeWithText(context.getString(R.string.save_changes)).performClick()
-        assertEquals(Triple(session.id, "Uphill", session.kind), saves.single())
+        assertEquals(session.id to "Uphill", saves.single())
         rule.onNodeWithTag(KNOWLEDGE_SEARCH_TAG).assertTextContains("hill")
         rule.onNodeWithContentDescription(context.getString(R.string.trophies_back)).performClick()
         assertEquals(1, backs)
@@ -112,20 +115,20 @@ class KnowledgeBaseContentTest {
         rule.onNodeWithText(race.title).performClick()
         rule.onNodeWithTag(SESSION_NOTE_FIELD_TAG).performTextInput("Even pace")
         rule.onNodeWithText(context.getString(R.string.save_changes)).performClick()
-        assertEquals(Triple(race.id, "Even pace", race.kind), saves.single())
+        assertEquals(race.id to "Even pace", saves.single())
         rule.onNodeWithText(context.getString(R.string.knowledge_title)).assertIsDisplayed()
     }
 
     @Test
-    fun standaloneActionsRespectCancelKindAndDeleteConfirmation() {
+    fun standaloneActionsRespectCancelAndDeleteConfirmation() {
         show()
         add(R.string.knowledge_regular)
         rule.onNodeWithTag(KNOWLEDGE_BODY_TAG).performTextInput("Discard this")
         rule.onNodeWithText(context.getString(R.string.add_workout_cancel)).performClick()
-        add(R.string.knowledge_important)
+        add(R.string.knowledge_regular)
         rule.onNodeWithTag(KNOWLEDGE_BODY_TAG).performTextInput("Check kit")
         rule.onNodeWithText(context.getString(R.string.save_changes)).performClick()
-        assertEquals(Triple(null, "Check kit", KnowledgeNoteKind.IMPORTANT), saves.single())
+        assertEquals(null to "Check kit", saves.single())
         rule.onNodeWithText(regular.title).performClick()
         rule.onNodeWithText(context.getString(R.string.knowledge_delete)).performClick()
         rule.onNodeWithText(context.getString(R.string.knowledge_delete_title)).assertIsDisplayed()

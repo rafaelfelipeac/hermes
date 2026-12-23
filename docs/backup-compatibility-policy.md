@@ -42,6 +42,7 @@ Keep backup import stable across app releases by versioning the JSON schema expl
 - `schemaVersion = 1`, `2`, `3`, `4`, `5`, and `6` backups continue to import with `useDynamicColor = false`.
 
 - Version 8 requires a `knowledgeNotes` array. Each standalone note has a unique positive integer ID, title and body strings, kind (`NOTE` or `IMPORTANT`) and integer creation and update times in milliseconds.
+- The version 8 decoder still accepts legacy `IMPORTANT` values. Restore writes them as `NOTE`, and exports use `NOTE` for all standalone rows. IDs, titles, bodies and timestamps survive this conversion.
 - New standalone notes require a nonblank body in the editor. The decoder accepts empty strings to preserve notes saved by early builds, including title-only entries.
 - Session notes stay on their workout or race. Optional `note` must contain text and optional `noteUpdatedAt` requires a note and integer milliseconds. Early version 7 exports with session notes remain readable.
 - Versions 1–7 restore an empty standalone collection. Restore replaces both collections in the same Room transaction.

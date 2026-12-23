@@ -9,7 +9,7 @@ import com.rafaelfelipeac.hermes.core.useraction.model.UserActionEntityType
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionType
 import com.rafaelfelipeac.hermes.features.knowledge.data.local.KnowledgeNoteEntity
 import com.rafaelfelipeac.hermes.features.knowledge.domain.KnowledgeNote
-import com.rafaelfelipeac.hermes.features.knowledge.domain.KnowledgeNoteKind
+import com.rafaelfelipeac.hermes.features.knowledge.domain.KnowledgeNoteKind.NOTE
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -28,9 +28,8 @@ internal class KnowledgeNoteRepository
             id: Long?,
             title: String,
             body: String,
-            kind: KnowledgeNoteKind,
         ) {
-            if (kind == KnowledgeNoteKind.SESSION || body.isBlank()) return
+            if (body.isBlank()) return
             database.withTransaction {
                 val current = id?.let { dao.get(it) ?: return@withTransaction }
                 val now = System.currentTimeMillis()
@@ -39,11 +38,11 @@ internal class KnowledgeNoteRepository
                         id = id ?: 0L,
                         title = title.trim(),
                         body = body.trim(),
-                        kind = kind.name,
+                        kind = NOTE.name,
                         createdAt = current?.createdAt ?: now,
                         updatedAt = current?.updatedAt ?: now,
                     )
-                if (current == note) return@withTransaction
+                if (current?.copy(kind = note.kind) == note) return@withTransaction
                 val savedId =
                     if (current == null) {
                         dao.insert(note)
@@ -55,7 +54,7 @@ internal class KnowledgeNoteRepository
                     actionType = if (current == null) UserActionType.CREATE_NOTE else UserActionType.UPDATE_NOTE,
                     entityType = UserActionEntityType.NOTE,
                     entityId = savedId,
-                    metadata = mapOf(NEW_VALUE to kind.name),
+                    metadata = mapOf(NEW_VALUE to note.kind),
                 )
             }
         }
@@ -68,16 +67,14 @@ internal class KnowledgeNoteRepository
                     actionType = UserActionType.DELETE_NOTE,
                     entityType = UserActionEntityType.NOTE,
                     entityId = id,
-                    metadata = mapOf(OLD_VALUE to current.kind),
+                    metadata = mapOf(OLD_VALUE to NOTE.name),
                 )
             }
         }
     }
 
-internal fun KnowledgeNoteEntity.toDomain(): KnowledgeNote {
-    // Early builds allowed SESSION without a source ID. Keep these editable as standalone notes.
-    val type = if (kind == KnowledgeNoteKind.IMPORTANT.name) KnowledgeNoteKind.IMPORTANT else KnowledgeNoteKind.NOTE
-    return KnowledgeNote(id, title, body, type, createdAt, updatedAt)
-}
+// Only workouts and races own session notes. Legacy standalone labels are read as general notes.
+internal fun KnowledgeNoteEntity.toDomain() = KnowledgeNote(id, title, body, NOTE, createdAt, updatedAt)
 
-internal fun KnowledgeNote.toEntity() = KnowledgeNoteEntity(id, title, body, kind.name, createdAt, updatedAt)
+// Version 8 backups may still contain the retired IMPORTANT kind.
+internal fun KnowledgeNote.toEntity() = KnowledgeNoteEntity(id, title, body, NOTE.name, createdAt, updatedAt)

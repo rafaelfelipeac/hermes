@@ -884,16 +884,13 @@
     <string name="challenges_chart_next">Punto successivo</string>
 
     <string name="knowledge_title">Base di conoscenza</string>
-    <string name="knowledge_subtitle">Trova le note di allenamenti ed eventi e conserva le idee importanti.</string>
+    <string name="knowledge_subtitle">Trova le note di allenamenti ed eventi e quelle generali in un unico posto.</string>
     <string name="knowledge_reflection">Com’è andata?</string>
     <string name="knowledge_filter_sessions">Sessioni</string>
     <string name="knowledge_filter_general">Generali</string>
-    <string name="knowledge_filter_important">Importanti</string>
     <string name="knowledge_session">Nota di sessione</string>
     <string name="knowledge_regular">Nota</string>
-    <string name="knowledge_important">Nota importante</string>
     <string name="knowledge_add">Aggiungi nota</string>
-    <string name="knowledge_add_important">Aggiungi nota importante</string>
     <string name="knowledge_edit">Modifica nota</string>
     <string name="knowledge_delete">Elimina nota</string>
     <string name="knowledge_delete_title">Eliminare la nota?</string>
