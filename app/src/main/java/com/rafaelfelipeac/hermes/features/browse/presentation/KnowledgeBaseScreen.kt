@@ -192,14 +192,25 @@ private fun KnowledgeList(
     var query by rememberSaveable { mutableStateOf(EMPTY) }
     var sessionQuery by rememberSaveable(picking) { mutableStateOf(EMPTY) }
     var filter by rememberSaveable { mutableStateOf<KnowledgeNoteKind?>(null) }
-    var categoryId by rememberSaveable(picking) { mutableStateOf<Long?>(null) }
-    val selectedCategory = categoryId?.takeIf { id -> library.sessionCategories.any { it.id == id } }
+    var pickerCategoryId by rememberSaveable(picking) { mutableStateOf<Long?>(null) }
+    var noteCategoryId by rememberSaveable(filter) { mutableStateOf<Long?>(null) }
+    val categoryId = if (picking) pickerCategoryId else noteCategoryId
+    val showCategories = picking || filter == KnowledgeNoteKind.SESSION
+    val selectedCategory =
+        categoryId?.takeIf { id -> showCategories && library.sessionCategories.any { it.id == id } }
+    val selectCategory: (Long?) -> Unit = { if (picking) pickerCategoryId = it else noteCategoryId = it }
     val search = if (picking) sessionQuery else query
-    val notesState = rememberLazyListState()
+    val notesState = key(query, filter, selectedCategory) { rememberLazyListState() }
     val pickerState = key(sessionQuery, selectedCategory) { rememberLazyListState() }
     val rows =
         remember(library, picking, search, filter, selectedCategory) {
-            if (picking) library.searchSessions(search, selectedCategory) else library.search(search, filter)
+            if (picking) {
+                library.searchSessions(search, selectedCategory)
+            } else {
+                library.search(search, filter).filter {
+                    selectedCategory == null || it.session?.categoryId == selectedCategory
+                }
+            }
         }
     Column(
         Modifier.fillMaxSize().padding(horizontal = SpacingXl),
@@ -222,14 +233,7 @@ private fun KnowledgeList(
             },
             singleLine = true,
         )
-        if (picking && library.sessionCategories.isNotEmpty()) {
-            WeeklyPlannerCategoryFilters(
-                categories = library.sessionCategories,
-                focusedCategoryId = selectedCategory,
-                onCategorySelected = { categoryId = it },
-                onClearFilters = { categoryId = null },
-            )
-        } else if (!picking) {
+        if (!picking) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(SpacingSm)) {
                 items(listOf(null, KnowledgeNoteKind.SESSION, KnowledgeNoteKind.NOTE)) { type ->
                     FilterChip(
@@ -239,6 +243,14 @@ private fun KnowledgeList(
                     )
                 }
             }
+        }
+        if (showCategories && library.sessionCategories.isNotEmpty()) {
+            WeeklyPlannerCategoryFilters(
+                categories = library.sessionCategories,
+                focusedCategoryId = selectedCategory,
+                onCategorySelected = selectCategory,
+                onClearFilters = { selectCategory(null) },
+            )
         }
         LazyColumn(
             state = if (picking) pickerState else notesState,
@@ -257,7 +269,7 @@ private fun KnowledgeList(
                     tonalElevation = ElevationSm,
                 ) {
                     Column(Modifier.padding(SpacingLg), verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
-                        if (picking) SessionPickerHeading(entry) else EntryHeading(entry)
+                        if (entry.session != null) SessionEntryHeading(entry) else EntryHeading(entry)
                         if (entry.body.isNotBlank()) {
                             Text(
                                 entry.body,

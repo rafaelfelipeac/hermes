@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelfelipeac.hermes.R
+import com.rafaelfelipeac.hermes.core.AppConstants.EMPTY
 import com.rafaelfelipeac.hermes.core.ui.components.SESSION_NOTE_FIELD_TAG
 import com.rafaelfelipeac.hermes.core.ui.theme.HermesTheme
 import com.rafaelfelipeac.hermes.features.categories.domain.CategoryDefaults
@@ -150,7 +151,7 @@ class KnowledgeBaseContentTest {
         rule.onNode(hasText(session.title) and hasAnyAncestor(isDialog())).performClick()
         rule.onAllNodes(isDialog()).assertCountEquals(1)
         rule.onNodeWithText(workout.description).assertIsDisplayed()
-        rule.onNodeWithText(running.name).assertIsDisplayed()
+        rule.onNode(hasText(running.name) and hasAnyAncestor(isDialog())).assertIsDisplayed()
         rule.onNodeWithTag(SESSION_NOTE_FIELD_TAG).assertDoesNotExist()
         rule.onNodeWithText(context.getString(R.string.trophies_back)).performClick()
         rule.onNodeWithTag(SESSION_NOTE_FIELD_TAG).assertTextContains("Keep this draft")
@@ -183,6 +184,33 @@ class KnowledgeBaseContentTest {
         rule.onNodeWithContentDescription(context.getString(R.string.filters_clear)).assertIsDisplayed()
         assertEquals(0, backs)
         assertEquals(0, saves.size)
+    }
+
+    @Test
+    fun sessionNotesCombineCategoryAndSearchWithoutFilteringGeneralNotesOrThePicker() {
+        val annotatedRace = race.copy(body = "Even pace")
+        show(data = library.copy(entries = library.entries + annotatedRace))
+        rule.onNodeWithText(running.name, useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText(swimming.name, useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.knowledge_filter_sessions)).performClick()
+        rule.onNode(hasText(running.name) and isNotSelected()).performClick()
+        rule.onNodeWithText(race.title).assertDoesNotExist()
+        rule.onNodeWithTag(KNOWLEDGE_SEARCH_TAG).performTextReplacement("Even")
+        rule.onNodeWithText(context.getString(R.string.knowledge_no_matches)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(context.getString(R.string.filters_clear)).performClick()
+        rule.onNodeWithText(race.title).assertIsDisplayed()
+        rule.onNodeWithTag(KNOWLEDGE_SEARCH_TAG).performTextReplacement(EMPTY)
+        rule.onNode(hasText(running.name) and isNotSelected()).performClick()
+        add(R.string.knowledge_session)
+        rule.onNodeWithText(race.title).assertIsDisplayed()
+        rule.onNodeWithContentDescription(context.getString(R.string.trophies_back)).performClick()
+        rule.onNodeWithText(race.title).assertDoesNotExist()
+        rule.onNodeWithText(context.getString(R.string.knowledge_filter_general)).performClick()
+        rule.onNodeWithText(regular.title).assertIsDisplayed()
+        rule.onNode(hasText(running.name) and isNotSelected()).assertDoesNotExist()
+        rule.onNodeWithText(context.getString(R.string.activity_filter_all)).performClick()
+        rule.onNodeWithText(race.title).assertIsDisplayed()
+        rule.onNodeWithText(session.title).assertIsDisplayed()
     }
 
     @Test

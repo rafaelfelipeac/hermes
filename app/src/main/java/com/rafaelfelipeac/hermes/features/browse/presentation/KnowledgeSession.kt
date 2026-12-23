@@ -57,7 +57,7 @@ internal fun entryMetadata(entry: KnowledgeEntry): String {
 }
 
 @Composable
-internal fun SessionPickerHeading(entry: KnowledgeEntry) {
+internal fun SessionEntryHeading(entry: KnowledgeEntry) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(SpacingMd),
