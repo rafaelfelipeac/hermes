@@ -219,11 +219,6 @@ private fun BrowseHome(
                 .padding(SpacingXl),
         verticalArrangement = Arrangement.spacedBy(SpacingMd),
     ) {
-        Text(
-            text = stringResource(R.string.browse_title),
-            style = typography.titleLarge,
-        )
-
         BrowseSectionTitle(text = stringResource(R.string.browse_section_training))
 
         BrowseDestinationCard(
