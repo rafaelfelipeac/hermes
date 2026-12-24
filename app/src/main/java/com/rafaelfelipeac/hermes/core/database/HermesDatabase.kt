@@ -47,6 +47,6 @@ abstract class HermesDatabase : RoomDatabase() {
     abstract fun knowledgeNoteDao(): KnowledgeNoteDao
 
     companion object {
-        private const val DATABASE_VERSION = 10
+        private const val DATABASE_VERSION = 8
     }
 }
