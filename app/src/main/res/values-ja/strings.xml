@@ -907,4 +907,11 @@
     <string name="activity_action_update_note">メモを編集しました。</string>
     <string name="activity_action_delete_note">メモを削除しました。</string>
     <string name="knowledge_metadata">%1$s · %2$s</string>
+    <string name="trophies_family_notes">メモ</string>
+    <string name="trophies_name_first_note">初めてのメモ</string>
+    <string name="trophies_name_field_notes">フィールドノート</string>
+    <string name="trophies_name_training_journal">トレーニング日誌</string>
+    <string name="trophies_desc_note_creations_locked">獲得に必要なメモ数：%1$d件</string>
+    <string name="trophies_desc_note_creations_unlocked">作成したメモ：%1$d件</string>
+    <string name="trophies_share_desc_note_creations">メモを%1$d件書きました。</string>
 </resources>

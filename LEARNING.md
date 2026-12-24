@@ -828,3 +828,5 @@ Empty-state explanations need their own sentence resources instead of reusing co
 Center empty states in the remaining content area, following Personal records, instead of placing them as the first list item. General notes use the same top-right X as workout and event cards. Deletion starts from the card and requires confirmation, while tapping the card body opens the editor.
 
 Room versions track upgrade paths users actually need. Consolidating the unreleased notes schemas lets version 7 install the final tables directly. An emulator with an intermediate build still needs separate handling. Only the final development schema shared the new version 8 identity, so earlier development databases cannot safely be relabeled by version alone.
+
+Notes trophies count creation events in Activity history. This preserves earned milestones across edits and deletions without reading private text. Restoring notes without their history cannot reconstruct earlier milestones.

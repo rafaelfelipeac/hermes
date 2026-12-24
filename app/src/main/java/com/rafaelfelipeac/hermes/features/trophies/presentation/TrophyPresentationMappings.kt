@@ -5,6 +5,7 @@ package com.rafaelfelipeac.hermes.features.trophies.presentation
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.outlined.AddTask
@@ -41,6 +42,7 @@ internal fun TrophyFamily.toUi(): TrophyFamilyUi {
         TrophyFamily.MOMENTUM -> TrophyFamilyUi.MOMENTUM
         TrophyFamily.BUILDER -> TrophyFamilyUi.BUILDER
         TrophyFamily.RACE_EVENTS -> TrophyFamilyUi.RACE_EVENTS
+        TrophyFamily.NOTES -> TrophyFamilyUi.NOTES
         TrophyFamily.PERSONAL_RECORDS -> TrophyFamilyUi.PERSONAL_RECORDS
         TrophyFamily.CATEGORIES -> TrophyFamilyUi.CATEGORIES
     }
@@ -98,6 +100,10 @@ internal fun trophyIcon(trophyId: TrophyId): androidx.compose.ui.graphics.vector
         TrophyId.RACE_SHARP,
         TrophyId.RACE_FINISH,
         -> Icons.Outlined.SportsScore
+        TrophyId.FIRST_NOTE,
+        TrophyId.FIELD_NOTES,
+        TrophyId.TRAINING_JOURNAL,
+        -> Icons.AutoMirrored.Outlined.MenuBook
         TrophyId.FIRST_BENCHMARK,
         TrophyId.BENCHMARK_BUILDER,
         TrophyId.RECORD_LIBRARY,
@@ -161,6 +167,9 @@ fun trophyNameRes(trophyId: TrophyId): Int {
         TrophyId.RACE_READY -> R.string.trophies_name_race_ready
         TrophyId.RACE_SHARP -> R.string.trophies_name_race_sharp
         TrophyId.RACE_FINISH -> R.string.trophies_name_race_finish
+        TrophyId.FIRST_NOTE -> R.string.trophies_name_first_note
+        TrophyId.FIELD_NOTES -> R.string.trophies_name_field_notes
+        TrophyId.TRAINING_JOURNAL -> R.string.trophies_name_training_journal
         TrophyId.FIRST_BENCHMARK -> R.string.trophies_name_first_benchmark
         TrophyId.BENCHMARK_BUILDER -> R.string.trophies_name_benchmark_builder
         TrophyId.RECORD_LIBRARY -> R.string.trophies_name_record_library
@@ -312,6 +321,15 @@ internal fun trophyDescriptionRes(
             } else {
                 R.string.trophies_desc_race_event_completions_locked
             }
+        TrophyId.FIRST_NOTE,
+        TrophyId.FIELD_NOTES,
+        TrophyId.TRAINING_JOURNAL,
+        ->
+            if (isUnlocked) {
+                R.string.trophies_desc_note_creations_unlocked
+            } else {
+                R.string.trophies_desc_note_creations_locked
+            }
         TrophyId.FIRST_BENCHMARK,
         TrophyId.BENCHMARK_BUILDER,
         TrophyId.RECORD_LIBRARY,
@@ -415,6 +433,10 @@ internal fun trophyShareDescriptionRes(trophyId: TrophyId): Int {
         TrophyId.RACE_SHARP,
         TrophyId.RACE_FINISH,
         -> R.string.trophies_share_desc_race_event_completions
+        TrophyId.FIRST_NOTE,
+        TrophyId.FIELD_NOTES,
+        TrophyId.TRAINING_JOURNAL,
+        -> R.string.trophies_share_desc_note_creations
         TrophyId.FIRST_BENCHMARK,
         TrophyId.BENCHMARK_BUILDER,
         TrophyId.RECORD_LIBRARY,
@@ -449,6 +471,7 @@ internal fun familyTitleRes(family: TrophyFamilyUi): Int {
         TrophyFamilyUi.MOMENTUM -> R.string.trophies_family_momentum
         TrophyFamilyUi.BUILDER -> R.string.trophies_family_builder
         TrophyFamilyUi.RACE_EVENTS -> R.string.trophies_family_race_events
+        TrophyFamilyUi.NOTES -> R.string.trophies_family_notes
         TrophyFamilyUi.PERSONAL_RECORDS -> R.string.trophies_family_personal_records
         TrophyFamilyUi.CATEGORIES -> R.string.trophies_family_categories
     }
@@ -467,6 +490,7 @@ private fun trophyFamilyAccentColor(family: TrophyFamilyUi): Color {
         TrophyFamilyUi.MOMENTUM -> Color(0xFF7B63C8)
         TrophyFamilyUi.BUILDER -> Color(0xFF6F7E4A)
         TrophyFamilyUi.RACE_EVENTS -> Color(0xFFB44F3E)
+        TrophyFamilyUi.NOTES -> Color(0xFF546BA2)
         TrophyFamilyUi.PERSONAL_RECORDS -> Color(0xFF3F7C74)
         TrophyFamilyUi.CATEGORIES -> Color(0xFF8A5E3A)
     }

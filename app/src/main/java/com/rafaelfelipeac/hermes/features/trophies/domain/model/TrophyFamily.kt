@@ -8,6 +8,7 @@ enum class TrophyFamily {
     MOMENTUM,
     BUILDER,
     RACE_EVENTS,
+    NOTES,
     PERSONAL_RECORDS,
     CATEGORIES,
 }

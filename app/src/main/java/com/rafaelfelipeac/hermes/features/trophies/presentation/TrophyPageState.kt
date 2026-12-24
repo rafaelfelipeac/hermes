@@ -36,6 +36,7 @@ enum class TrophyFamilyUi {
     MOMENTUM,
     BUILDER,
     RACE_EVENTS,
+    NOTES,
     PERSONAL_RECORDS,
     CATEGORIES,
 }

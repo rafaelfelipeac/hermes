@@ -169,6 +169,7 @@ class TrophyEngine(
         val teamSheetMilestones: List<Long>,
         val kitBagMilestones: List<Long>,
         val kickoffMilestones: List<Long>,
+        val noteCreationMilestones: List<Long>,
         val personalRecordFamilyCreationMilestones: List<Long>,
         val personalRecordEntryCreationMilestones: List<Long>,
         val paceCalculationMilestones: List<Long>,
@@ -197,6 +198,7 @@ class TrophyEngine(
                 TrophyMetric.CATEGORY_ACTIONS -> teamSheetMilestones
                 TrophyMetric.BACKUP_SUCCESSES -> kitBagMilestones
                 TrophyMetric.WORKOUT_CREATIONS -> kickoffMilestones
+                TrophyMetric.NOTE_CREATIONS -> noteCreationMilestones
                 TrophyMetric.PERSONAL_RECORD_FAMILY_CREATIONS -> personalRecordFamilyCreationMilestones
                 TrophyMetric.PERSONAL_RECORD_ENTRY_CREATIONS -> personalRecordEntryCreationMilestones
                 TrophyMetric.PACE_CALCULATIONS -> paceCalculationMilestones
@@ -259,6 +261,7 @@ class TrophyEngine(
                 val categoryActionTimestamps = mutableListOf<Long>()
                 val backupSuccessTimestamps = mutableListOf<Long>()
                 val workoutCreationTimestamps = mutableListOf<Long>()
+                val noteCreationTimestamps = mutableListOf<Long>()
                 val personalRecordFamilyCreationTimestamps = mutableListOf<Long>()
                 val personalRecordEntryCreationTimestamps = mutableListOf<Long>()
                 val paceCalculationTimestamps = mutableListOf<Long>()
@@ -681,6 +684,8 @@ class TrophyEngine(
 
                         UserActionType.CREATE_WORKOUT -> workoutCreationTimestamps += action.record.timestamp
 
+                        UserActionType.CREATE_NOTE -> noteCreationTimestamps += action.record.timestamp
+
                         UserActionType.CREATE_PERSONAL_RECORD_FAMILY ->
                             personalRecordFamilyCreationTimestamps += action.record.timestamp
 
@@ -840,6 +845,7 @@ class TrophyEngine(
                     teamSheetMilestones = categoryActionTimestamps.sorted(),
                     kitBagMilestones = backupSuccessTimestamps.sorted(),
                     kickoffMilestones = workoutCreationTimestamps.sorted(),
+                    noteCreationMilestones = noteCreationTimestamps.sorted(),
                     personalRecordFamilyCreationMilestones = personalRecordFamilyCreationTimestamps.sorted(),
                     personalRecordEntryCreationMilestones = personalRecordEntryCreationTimestamps.sorted(),
                     paceCalculationMilestones = paceCalculationTimestamps.sorted(),

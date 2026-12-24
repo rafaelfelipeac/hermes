@@ -943,4 +943,11 @@
     <string name="activity_action_update_note">عدّلت ملاحظة.</string>
     <string name="activity_action_delete_note">حذفت ملاحظة.</string>
     <string name="knowledge_metadata">%1$s · %2$s</string>
+    <string name="trophies_family_notes">الملاحظات</string>
+    <string name="trophies_name_first_note">أول ملاحظة</string>
+    <string name="trophies_name_field_notes">ملاحظات ميدانية</string>
+    <string name="trophies_name_training_journal">يوميات التدريب</string>
+    <string name="trophies_desc_note_creations_locked">عدد الملاحظات المطلوبة لفتح الكأس: %1$d</string>
+    <string name="trophies_desc_note_creations_unlocked">عدد الملاحظات المكتوبة: %1$d</string>
+    <string name="trophies_share_desc_note_creations">عدد الملاحظات التي كتبتها: %1$d</string>
 </resources>
