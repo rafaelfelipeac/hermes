@@ -260,6 +260,8 @@ internal object BackupV5Decoder {
             description = obj.stringOrNull(KEY_DESCRIPTION) ?: return null,
             isCompleted = obj.booleanOrNull(KEY_IS_COMPLETED) ?: return null,
             categoryId = obj.longOrNull(KEY_CATEGORY_ID),
+            note = obj.stringOrNull(KEY_NOTE),
+            noteUpdatedAt = obj.longOrNull(KEY_NOTE_UPDATED_AT),
         )
     }
 

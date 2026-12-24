@@ -35,6 +35,7 @@ import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WeeklyTr
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutCompletionCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutDeleteCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutDetailsCommand
+import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutNoteCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutScheduleCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.AddWorkoutRequest
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.EventType
@@ -472,7 +473,7 @@ class EventsViewModelTest {
                     eventType = RACE_EVENT,
                     type = EVENT_TITLE,
                     description = EVENT_DESCRIPTION,
-                )
+                ).copy(note = "Even splits", noteUpdatedAt = 456L)
             val repository =
                 FakeWeeklyTrainingRepository(
                     initialWorkouts = listOf(deletedEvent),
@@ -594,6 +595,8 @@ class EventsViewModelTest {
         private val categoryRepository: FakeCategoryRepository,
         private val logger: RecordingUserActionLogger,
     ) : WeeklyTrainingCommandRepository {
+        override suspend fun updateNote(request: WorkoutNoteCommand) = WeeklyTrainingCommandResult.NoChange
+
         override suspend fun createItem(request: CreateWeeklyItemCommand): WeeklyTrainingCommandResult {
             val nextOrder =
                 repository.getWorkoutsForWeek(request.storageWeekStart).count { workout ->

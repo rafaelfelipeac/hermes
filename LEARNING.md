@@ -766,3 +766,51 @@ The release workflow used an awk range whose end pattern also matched its openin
 The selected tab identifies the screen, so repeating its label in the content spends vertical space before the first calendar, card, or section. Removing the title and its spacing recovers that space on Home, Progress, Events, and Browse. Events starts directly with its event sections after removing the introductory subtitle and its grid item. Browse detail screens still need their own titles because the tab navigation is hidden there.
 
 Screen headings and navigation labels have separate resource keys even when their text matches. Removing a heading requires checking each key's callers, then removing its unused translations across every locale. Home shares its heading key with navigation, so that resource still serves the tab label.
+
+## Session notes and the Knowledge Base
+
+The Knowledge Base makes notes from different weeks visible together. A shared list can read session notes from their source rows and later combine them with standalone notes. Editing through either entry point should update one record, so the list follows changes to the session and its undo lifecycle.
+
+Session notes are persisted as nullable fields on the shared workout row. This keeps notes attached to both workouts and race events, preserves the existing one-tap completion path, and allows older backups and databases to restore with empty notes. The note command normalizes blank text to null and records its own edit timestamp.
+
+## Notes need one owner and two ways to reach it
+
+The Knowledge Base uses the original workout or race ID for session edits across weeks. Standalone notes have their own IDs, so list keys must include the source to avoid collisions. A legacy standalone row labeled SESSION has no link to recover. Treating it as a general note keeps it editable without guessing which workout it describes.
+
+A missing draft leaves a note alone. A deliberately blank draft clears it. Keeping that distinction across the category picker protects edits, and sharing the save transaction prevents a partially updated workout. Activity records the action and source without copying private note text.
+
+A compact-screen check with the keyboard open caught obscured dialog actions even after Compose tests passed. The form needs visible keyboard insets so its body can scroll while Save and Cancel stay reachable. A note indicator on the specific session also avoids competing with the calendar completion check.
+
+## Retiring the Important label
+
+The retired label never stored a reminder rule. Reading standalone rows as general notes keeps existing text, dates and IDs intact without rewriting the database or generating misleading Activity edits. The version 8 decoder still accepts the old label. Edits, restores and new exports use the general kind.
+
+## Keeping session editors compact
+
+Placing date and category first groups the two pickers together. The session note starts at one line and grows to three in both the session editor and Knowledge Base. Scrolling inside the field keeps longer reflections editable without pushing the rest of the form farther away.
+
+The note indicator shares the category row across the planner, its drag preview and Events. Giving the chip the remaining width reserves space for the icon even when a category name needs to be shortened.
+
+Date and category can share a row because each has a way to show more detail. The date switches to the locale’s short format when the medium format exceeds the available text width. The category menu uses the full form width so users can distinguish names that start with the same words, even when their chips look identical.
+
+The shared keyboard height cap hid the picker row even with room above the dialog. Workout and event forms can use the space Material leaves after keyboard insets, title and actions. The pickers stay above the scrolling fields while there is room for the row and a three-line note. On shorter viewports the whole form scrolls so a pinned row cannot crowd out the cursor.
+
+Descriptions and session notes share a three-line display limit. Compose scrolls the remaining text inside each field, so a long training plan leaves room for the reflection. Checking the full description passed to Save catches accidental truncation that a height check alone would miss.
+
+## Looking up a session while writing a note
+
+The note editor owns its draft while the linked session preview is visible. Swapping the dialog content keeps Back local to the Knowledge Base and avoids two active editors for the same note. The picker filters by category ID so renaming a category or giving two sessions the same title cannot change which session is selected. Its search includes training descriptions, while note search stays focused on titles and reflections.
+
+Session-note category filters apply only within Sessions and keep their selection separate from the session picker. Switching to All or General clears the note category so a hidden filter cannot remove unrelated notes. The shared session heading displays the category badge in both the library and picker.
+
+Empty-state explanations need their own sentence resources instead of reusing control labels. Keeping metadata above the title-and-category row also makes a badge belong visually to the session title in both lists.
+
+Center empty states in the remaining content area, following Personal records, instead of placing them as the first list item. General notes use the same top-right X as workout and event cards. Deletion starts from the card and requires confirmation, while tapping the card body opens the editor.
+
+Room versions track upgrade paths users actually need. Consolidating the unreleased notes schemas lets version 7 install the final tables directly. An emulator with an intermediate build still needs separate handling. Only the final development schema shared the new version 8 identity, so earlier development databases cannot safely be relabeled by version alone.
+
+Notes trophies count creation events in Activity history. This preserves earned milestones across edits and deletions without reading private text. Restoring notes without their history cannot reconstruct earlier milestones.
+
+Keyboard capitalization is a hint that pasted text can bypass. Applying the shared first-character helper during edits keeps note fields consistent with workout titles while leaving existing notes untouched when opened.
+
+The Knowledge Base can offer the same confirmed delete action for every saved note because the entry key distinguishes general notes from sessions with the same numeric ID. Linked deletion clears only the reflection and its timestamp. The session picker stays selection-only.

@@ -31,6 +31,7 @@ import com.rafaelfelipeac.hermes.R
 import com.rafaelfelipeac.hermes.core.AppConstants.EMPTY
 import com.rafaelfelipeac.hermes.core.ui.components.AddRaceEventDialog
 import com.rafaelfelipeac.hermes.core.ui.components.HermesSnackbar
+import com.rafaelfelipeac.hermes.core.ui.components.SessionNoteField
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.Zero
 import com.rafaelfelipeac.hermes.features.events.presentation.model.EventDialogDraft
 import com.rafaelfelipeac.hermes.features.settings.domain.model.WeekStartDay
@@ -57,6 +58,7 @@ fun EventsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var isDialogVisible by rememberSaveable { mutableStateOf(false) }
     var editingEventId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var noteDraft by rememberSaveable { mutableStateOf<String?>(null) }
     var draftTitle by rememberSaveable { mutableStateOf(EMPTY) }
     var draftDescription by rememberSaveable { mutableStateOf(EMPTY) }
     var draftCategoryId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -158,6 +160,7 @@ fun EventsScreen(
 
         if (draftConsumedLocally) return@LaunchedEffect
 
+        noteDraft = pendingEventDraft.noteDraft
         if (pendingEventDraft.eventId == null) {
             draftTitle = pendingEventDraft.title
             draftDescription = pendingEventDraft.description
@@ -184,6 +187,7 @@ fun EventsScreen(
     }
 
     fun openEditDialog(event: WorkoutUi) {
+        noteDraft = null
         editingEventId = event.id
         draftTitle = event.type
         draftDescription = event.description
@@ -243,6 +247,9 @@ fun EventsScreen(
 
     if (isDialogVisible) {
         AddRaceEventDialog(
+            noteField = {
+                SessionNoteField(noteDraft ?: editingEvent?.note.orEmpty()) { noteDraft = it }
+            },
             onDismiss = {
                 isDialogVisible = false
                 editingEventId = null
@@ -260,6 +267,7 @@ fun EventsScreen(
                 } else {
                     viewModel.updateRaceEvent(
                         eventId = currentEditingEventId,
+                        noteDraft = noteDraft,
                         title = title,
                         description = description,
                         categoryId = categoryId,
@@ -275,6 +283,7 @@ fun EventsScreen(
                 onManageCategories(
                     EventDialogDraft(
                         eventId = editingEventId,
+                        noteDraft = noteDraft,
                         title = title,
                         description = description,
                         categoryId = categoryId,

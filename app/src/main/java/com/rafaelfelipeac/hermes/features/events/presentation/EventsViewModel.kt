@@ -133,6 +133,7 @@ class EventsViewModel
             description: String,
             categoryId: Long?,
             eventDate: LocalDate,
+            noteDraft: String? = null,
         ) {
             val original = state.value.events.firstOrNull { it.id == eventId } ?: return
             val currentCategories = state.value.categories
@@ -153,6 +154,7 @@ class EventsViewModel
                 val result =
                     weeklyTrainingCommandRepository.updateDetails(
                         WorkoutDetailsCommand(
+                            noteDraft = noteDraft,
                             workoutId = eventId,
                             type = title,
                             description = description,
@@ -326,6 +328,8 @@ private fun WorkoutUi.toDomain(): Workout {
         isRestDay = isRestDay,
         categoryId = categoryId,
         order = order,
+        note = note,
+        noteUpdatedAt = noteUpdatedAt,
         eventType = eventType,
         timeSlot = timeSlot,
     )

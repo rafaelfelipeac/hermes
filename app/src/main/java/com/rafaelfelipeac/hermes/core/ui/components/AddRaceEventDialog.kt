@@ -2,22 +2,12 @@
 
 package com.rafaelfelipeac.hermes.core.ui.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerState
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
@@ -30,18 +20,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.window.DialogProperties
 import com.rafaelfelipeac.hermes.R
 import com.rafaelfelipeac.hermes.core.AppConstants.EMPTY
 import com.rafaelfelipeac.hermes.core.ui.currentLocale
-import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingLg
-import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingSm
-import com.rafaelfelipeac.hermes.core.ui.theme.categoryAccentColor
-import com.rafaelfelipeac.hermes.core.ui.theme.contentColorForBackground
 import com.rafaelfelipeac.hermes.features.categories.domain.CategoryDefaults.UNCATEGORIZED_ID
 import com.rafaelfelipeac.hermes.features.categories.presentation.model.CategoryUi
 import com.rafaelfelipeac.hermes.features.settings.domain.model.WeekStartDay
@@ -63,21 +47,16 @@ fun AddRaceEventDialog(
     selectedDate: LocalDate? = null,
     initialTitle: String = EMPTY,
     initialDescription: String = EMPTY,
+    noteField: (@Composable () -> Unit)? = null,
 ) {
     val currentLocale = currentLocale()
     var title by rememberSaveable(initialTitle) { mutableStateOf(initialTitle.capitalizedFirstCharacter()) }
     var description by rememberSaveable(initialDescription) {
         mutableStateOf(initialDescription.capitalizedFirstCharacter())
     }
-    var expanded by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var currentCategoryId by rememberSaveable(selectedCategoryId) { mutableStateOf(selectedCategoryId) }
     var eventDate by remember(selectedDate) { mutableStateOf(selectedDate) }
-    val currentCategory = categories.firstOrNull { it.id == currentCategoryId }
-    val currentCategoryAccent = currentCategory?.colorId?.let(::categoryAccentColor)
-    val categoryLabel =
-        currentCategory?.name ?: stringResource(R.string.category_uncategorized)
-    val dateLabel = eventDate?.let { formatWorkoutDate(it, currentLocale) }.orEmpty()
 
     LaunchedEffect(categories, currentCategoryId) {
         if (currentCategoryId != null && categories.none { it.id == currentCategoryId }) {
@@ -86,6 +65,8 @@ fun AddRaceEventDialog(
     }
 
     AlertDialog(
+        modifier = Modifier.imePadding(),
+        properties = DialogProperties(decorFitsSystemWindows = false),
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -98,7 +79,19 @@ fun AddRaceEventDialog(
             )
         },
         text = {
-            KeyboardAwareDialogForm(modifier = modifier) {
+            SessionDialogForm(
+                modifier = modifier,
+                pickers = {
+                    SessionPickers(
+                        date = eventDate,
+                        categories = categories,
+                        selectedCategoryId = currentCategoryId,
+                        onDateClick = { showDatePicker = true },
+                        onCategorySelected = { currentCategoryId = it },
+                        onManageCategories = { onManageCategories(title, description, currentCategoryId, eventDate) },
+                    )
+                },
+            ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it.capitalizedFirstCharacter() },
@@ -110,12 +103,12 @@ fun AddRaceEventDialog(
                             .testTag(RACE_EVENT_DIALOG_TITLE_FIELD_TAG),
                 )
 
-                Spacer(modifier = Modifier.height(SpacingLg))
-
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it.capitalizedFirstCharacter() },
                     label = { Text(text = stringResource(R.string.workout_dialog_add_workout_description)) },
+                    minLines = 1,
+                    maxLines = SESSION_TEXT_MAX_LINES,
                     keyboardOptions = DefaultTextFieldKeyboardOptions,
                     modifier =
                         Modifier
@@ -123,99 +116,8 @@ fun AddRaceEventDialog(
                             .testTag(RACE_EVENT_DIALOG_DESCRIPTION_FIELD_TAG),
                 )
 
-                Spacer(modifier = Modifier.height(SpacingLg))
-
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = dateLabel,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(text = stringResource(R.string.race_event_dialog_date)) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-
-                    Box(
-                        modifier =
-                            Modifier
-                                .matchParentSize()
-                                .clickable { showDatePicker = true },
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(SpacingLg))
-
-                ExposedDropdownMenuBox(
-                    expanded = expanded,
-                    onExpandedChange = { expanded = !expanded },
-                ) {
-                    OutlinedTextField(
-                        readOnly = true,
-                        value = categoryLabel,
-                        onValueChange = {},
-                        label = { Text(text = stringResource(R.string.workout_dialog_add_workout_category)) },
-                        textStyle = TextStyle(color = Color.Transparent),
-                        prefix = {
-                            TitleChip(
-                                label = categoryLabel,
-                                containerColor =
-                                    currentCategoryAccent ?: colorScheme.surfaceVariant,
-                                contentColor =
-                                    if (currentCategoryAccent == null) {
-                                        colorScheme.onSurfaceVariant
-                                    } else {
-                                        contentColorForBackground(currentCategoryAccent)
-                                    },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-                        },
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-                    )
-
-                    ExposedDropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = { expanded = false },
-                    ) {
-                        categories.forEach { category ->
-                            val accent = categoryAccentColor(category.colorId)
-                            DropdownMenuItem(
-                                text = {
-                                    TitleChip(
-                                        label = category.name,
-                                        containerColor = accent,
-                                        contentColor = contentColorForBackground(accent),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                },
-                                onClick = {
-                                    currentCategoryId = category.id
-                                    expanded = false
-                                },
-                            )
-                        }
-
-                        HorizontalDivider(modifier = Modifier.padding(vertical = SpacingSm))
-
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = stringResource(R.string.workout_dialog_manage_categories),
-                                    color = colorScheme.primary,
-                                )
-                            },
-                            onClick = {
-                                expanded = false
-                                onManageCategories(title, description, currentCategoryId, eventDate)
-                            },
-                        )
-                    }
+                if (isEdit && noteField != null) {
+                    noteField()
                 }
             }
         },

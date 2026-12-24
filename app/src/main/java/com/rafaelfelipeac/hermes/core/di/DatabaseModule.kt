@@ -7,6 +7,7 @@ import com.rafaelfelipeac.hermes.core.database.HermesDatabase
 import com.rafaelfelipeac.hermes.core.useraction.data.local.UserActionDao
 import com.rafaelfelipeac.hermes.features.categories.data.local.CategoryDao
 import com.rafaelfelipeac.hermes.features.challenges.data.local.ChallengeDao
+import com.rafaelfelipeac.hermes.features.knowledge.data.local.KnowledgeNoteDao
 import com.rafaelfelipeac.hermes.features.personalrecords.data.local.PersonalRecordDao
 import com.rafaelfelipeac.hermes.features.weeklytraining.data.local.WorkoutDao
 import dagger.Module
@@ -42,6 +43,9 @@ object DatabaseModule {
     fun provideWorkoutDao(database: HermesDatabase): WorkoutDao {
         return database.workoutDao()
     }
+
+    @Provides
+    fun provideKnowledgeNoteDao(database: HermesDatabase): KnowledgeNoteDao = database.knowledgeNoteDao()
 
     @Provides
     fun provideUserActionDao(database: HermesDatabase): UserActionDao {

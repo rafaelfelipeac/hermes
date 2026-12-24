@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Leaderboard
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material3.AlertDialog
@@ -90,6 +91,7 @@ import com.rafaelfelipeac.hermes.features.trophies.presentation.TrophiesScreen
 import kotlinx.coroutines.launch
 
 private const val BROWSE_CARD_TAG_PREFIX = "browse_card_"
+private const val BROWSE_CARD_KNOWLEDGE_TAG = BROWSE_CARD_TAG_PREFIX + "knowledge_base"
 private const val BROWSE_CARD_CATEGORIES_TAG = BROWSE_CARD_TAG_PREFIX + "categories"
 private const val BROWSE_CARD_PERSONAL_RECORDS_TAG = BROWSE_CARD_TAG_PREFIX + "personal_records"
 private const val BROWSE_CARD_CHALLENGES_TAG = BROWSE_CARD_TAG_PREFIX + "challenges"
@@ -128,6 +130,9 @@ internal fun BrowseScreen(
                 modifier = modifier,
                 onNavigateTo = onNavigateTo,
             )
+
+        BrowseDestination.KNOWLEDGE_BASE ->
+            KnowledgeBaseScreen(modifier = modifier, onBack = onBack)
 
         BrowseDestination.CATEGORIES ->
             CategoriesScreen(
@@ -235,6 +240,14 @@ private fun BrowseHome(
             icon = Icons.Outlined.Leaderboard,
             onClick = { onNavigateTo(BrowseDestination.PERSONAL_RECORDS) },
             modifier = Modifier.testTag(BROWSE_CARD_PERSONAL_RECORDS_TAG),
+        )
+
+        BrowseDestinationCard(
+            title = stringResource(R.string.knowledge_title),
+            subtitle = stringResource(R.string.knowledge_subtitle),
+            icon = Icons.Outlined.MenuBook,
+            onClick = { onNavigateTo(BrowseDestination.KNOWLEDGE_BASE) },
+            modifier = Modifier.testTag(BROWSE_CARD_KNOWLEDGE_TAG),
         )
 
         BrowseDestinationCard(

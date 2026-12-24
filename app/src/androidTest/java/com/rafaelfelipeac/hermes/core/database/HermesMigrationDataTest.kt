@@ -22,8 +22,40 @@ class HermesMigrationDataTest {
         )
 
     @Test
-    fun migration_1_7_preservesWorkoutAndActivityHistoryData() {
-        val database = helper.createDatabase("hermes-migration-data-1-7", 1)
+    fun migration_7_8_preservesWorkoutsAndDefaultsStandaloneNotesToRegular() {
+        val name = "hermes-migration-notes"
+        val db = helper.createDatabase(name, 7)
+        db.execSQL(
+            "INSERT INTO workouts (weekStartDate, type, description, isCompleted, isRestDay, eventType, sort_order) " +
+                "VALUES ('2026-09-07', 'Run', 'Intervals', 1, 0, 'WORKOUT', 0)",
+        )
+        db.close()
+        val migrated = helper.runMigrationsAndValidate(name, 8, true, MIGRATION_7_8)
+        migrated.query("SELECT * FROM workouts").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("Intervals", cursor.getString("description"))
+            assertEquals(1, cursor.getInt("isCompleted"))
+            assertNull(cursor.getNullableString("note"))
+            assertNull(cursor.getNullableString("noteUpdatedAt"))
+        }
+        migrated.execSql(
+            "INSERT INTO knowledge_notes (title, body, createdAt, updatedAt) VALUES (?, ?, ?, ?)",
+            "Race",
+            "Bring water",
+            123L,
+            456L,
+        )
+        migrated.query("SELECT * FROM knowledge_notes").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("NOTE", cursor.getString("kind"))
+            assertEquals("Bring water", cursor.getString("body"))
+        }
+        migrated.close()
+    }
+
+    @Test
+    fun migration_1_8_preservesWorkoutAndActivityHistoryData() {
+        val database = helper.createDatabase("hermes-migration-data-1-8", 1)
         database.execSql(
             "INSERT INTO workouts (id, weekStartDate, dayOfWeek, type, description, isCompleted, isRestDay, sort_order) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -62,8 +94,8 @@ class HermesMigrationDataTest {
 
         val migrated =
             helper.runMigrationsAndValidate(
-                "hermes-migration-data-1-7",
-                7,
+                "hermes-migration-data-1-8",
+                8,
                 true,
                 *ALL_MIGRATIONS.toTypedArray(),
             )
@@ -78,6 +110,8 @@ class HermesMigrationDataTest {
             assertEquals(0, cursor.getInt("isRestDay"))
             assertEquals("WORKOUT", cursor.getString("eventType"))
             assertNull(cursor.getNullableString("timeSlot"))
+            assertNull(cursor.getNullableString("note"))
+            assertNull(cursor.getNullableString("noteUpdatedAt"))
             assertNull(cursor.getNullableLong("categoryId"))
             assertEquals(3, cursor.getInt("sort_order"))
         }

@@ -57,6 +57,13 @@ interface WorkoutDao {
         isCompleted: Boolean,
     )
 
+    @Query("UPDATE workouts SET note = :note, noteUpdatedAt = :updatedAt WHERE id = :id")
+    suspend fun updateNote(
+        id: Long,
+        note: String?,
+        updatedAt: Long?,
+    )
+
     @Query("UPDATE workouts SET dayOfWeek = :dayOfWeek, timeSlot = :timeSlot, sort_order = :order WHERE id = :id")
     suspend fun updateDayAndOrder(
         id: Long,

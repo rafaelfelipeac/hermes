@@ -179,6 +179,7 @@ class BackupRepositoryImpl
         override suspend fun hasAnyData(): Boolean {
             return database.withTransaction {
                 workoutDao.getAll().isNotEmpty() ||
+                    database.knowledgeNoteDao().getAll().isNotEmpty() ||
                     categoryDao.getCategories().isNotEmpty() ||
                     userActionDao.getAll().isNotEmpty() ||
                     personalRecordDao.getFamilies().isNotEmpty() ||

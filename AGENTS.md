@@ -24,12 +24,14 @@ Project-level conventions for Codex and similar agents.
 - Keep bindings in `core/di` or feature `di` packages.
 
 ## Persistence
+- Use one Room version bump and one migration from the last released schema for all unreleased changes. Update that migration, its target schema and migration tests in place. Preserve released schemas and migration paths. Back up affected development databases before consolidating intermediate versions and verify the data afterward.
 - Room is the source of truth for entities and DAOs; map `*Entity` ↔ domain models in the data layer.
 - DataStore (Preferences) is only for settings (theme/language).
 - Backup JSON compatibility is schema-driven: use `schemaVersion` as the import gate, keep versioned decoders (`BackupV1Decoder`, `BackupV2Decoder`, ...), and do not use `appVersion` to decide compatibility.
 - For any backup export/import contract change (schema, decode, migration, validation), you must follow `docs/backup-compatibility-policy.md` and keep it updated in the same task.
 
 ## UI & resources
+- Default new free-text fields (titles, descriptions and notes) to sentence capitalization. Use `DefaultTextFieldKeyboardOptions` and `capitalizedFirstCharacter()` on edits so pasted text also starts uppercase. Preserve the remaining casing and leave search queries and case-sensitive input unchanged.
 - Compose + Material 3 only; no XML layouts.
 - No hardcoded strings; use `StringProvider` for non-UI formatting/strings.
 - When adding a string to `app/src/main/res/values/strings.xml`, add equivalent entries to all localized `values-*/strings.xml` files.
@@ -45,6 +47,7 @@ Project-level conventions for Codex and similar agents.
 - Prefer fakes over mocks in unit tests.
 
 ## General
+- Never use the `codex/` branch prefix. Use descriptive branch names such as `feat/session-notes-knowledge-base`.
 - Keep changes minimal and consistent with existing patterns in the touched files.
 - For new screens and feature shells, follow the established Hermes base for navigation, spacing, layout, surfaces, cards, dialogs, icons, and back behavior. Reuse the patterns already used by nearby screens instead of creating a new visual system or custom shell unless the task explicitly requires one.
 - Avoid mass formatting changes unless explicitly requested.

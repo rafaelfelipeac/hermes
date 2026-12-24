@@ -33,7 +33,8 @@ internal object BackupJsonCodec {
     internal const val SCHEMA_VERSION_V5 = 5
     internal const val SCHEMA_VERSION_V6 = 6
     internal const val SCHEMA_VERSION_V7 = 7
-    internal const val SUPPORTED_SCHEMA_VERSION = SCHEMA_VERSION_V7
+    internal const val SCHEMA_VERSION_V8 = 8
+    internal const val SUPPORTED_SCHEMA_VERSION = SCHEMA_VERSION_V8
 
     private val json =
         Json {
@@ -58,6 +59,23 @@ internal object BackupJsonCodec {
 
             putJsonArray(KEY_WORKOUTS) {
                 snapshot.workouts.forEach { addWorkout(it) }
+            }
+
+            if (snapshot.schemaVersion >= SCHEMA_VERSION_V8) {
+                putJsonArray(KEY_KNOWLEDGE_NOTES) {
+                    snapshot.knowledgeNotes.forEach { note ->
+                        add(
+                            buildJsonObject {
+                                put(KEY_ID, note.id)
+                                put(KEY_KIND, note.kind.name)
+                                put(KEY_TITLE, note.title)
+                                put(KEY_BODY, note.body)
+                                put(KEY_CREATED_AT, note.createdAt)
+                                put(KEY_UPDATED_AT, note.updatedAt)
+                            },
+                        )
+                    }
+                }
             }
 
             putJsonArray(KEY_CATEGORIES) {
@@ -108,6 +126,7 @@ internal object BackupJsonCodec {
             SCHEMA_VERSION_V5 -> BackupV5Decoder.decode(root)
             SCHEMA_VERSION_V6 -> BackupV6Decoder.decode(root)
             SCHEMA_VERSION_V7 -> BackupV7Decoder.decode(root)
+            SCHEMA_VERSION_V8 -> BackupV8Decoder.decode(root)
             else -> Failure(UNSUPPORTED_SCHEMA_VERSION)
         }
     }
@@ -167,6 +186,8 @@ internal object BackupJsonCodec {
                 put(KEY_DESCRIPTION, record.description)
                 put(KEY_IS_COMPLETED, record.isCompleted)
                 record.categoryId?.let { put(KEY_CATEGORY_ID, it) }
+                record.note?.let { put(KEY_NOTE, it) }
+                record.noteUpdatedAt?.let { put(KEY_NOTE_UPDATED_AT, it) }
             },
         )
     }

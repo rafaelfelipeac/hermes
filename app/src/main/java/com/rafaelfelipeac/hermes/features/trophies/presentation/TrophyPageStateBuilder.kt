@@ -11,6 +11,7 @@ internal val trophyFamilyOrder =
         TrophyFamilyUi.BUILDER,
         TrophyFamilyUi.RACE_EVENTS,
         TrophyFamilyUi.CHALLENGES,
+        TrophyFamilyUi.NOTES,
         TrophyFamilyUi.PERSONAL_RECORDS,
         TrophyFamilyUi.CATEGORIES,
     )

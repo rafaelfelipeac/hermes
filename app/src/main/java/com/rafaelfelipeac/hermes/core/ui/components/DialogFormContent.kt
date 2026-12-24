@@ -7,6 +7,7 @@ package com.rafaelfelipeac.hermes.core.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -31,6 +32,8 @@ import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.DatePickerDialogMaxHeight
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.DatePickerDialogMaxWidth
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.KeyboardVisibleDialogContentMaxHeight
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.PlannedItemDialogContentMaxHeight
+import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SessionPinnedPickersMinHeight
+import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingLg
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingMd
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingSm
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingXs
@@ -59,6 +62,32 @@ internal fun KeyboardAwareDialogForm(
         verticalArrangement = verticalArrangement,
         content = content,
     )
+}
+
+@Composable
+internal fun SessionDialogForm(
+    modifier: Modifier = Modifier,
+    pickers: @Composable () -> Unit,
+    fields: @Composable ColumnScope.() -> Unit,
+) {
+    // The session dialogs already reserve the IME and action row before measuring the form.
+    BoxWithConstraints(modifier = modifier.fillMaxWidth().heightIn(max = PlannedItemDialogContentMaxHeight)) {
+        val spacing = if (WindowInsets.isImeVisible) SpacingMd else SpacingLg
+        val arrangement = Arrangement.spacedBy(spacing)
+        val pinPickers = maxHeight >= SessionPinnedPickersMinHeight
+        val scroll = Modifier.verticalScroll(rememberScrollState())
+        Column(
+            modifier = if (pinPickers) Modifier else scroll,
+            verticalArrangement = arrangement,
+        ) {
+            pickers()
+            Column(
+                modifier = if (pinPickers) scroll else Modifier,
+                verticalArrangement = arrangement,
+                content = fields,
+            )
+        }
+    }
 }
 
 @Composable

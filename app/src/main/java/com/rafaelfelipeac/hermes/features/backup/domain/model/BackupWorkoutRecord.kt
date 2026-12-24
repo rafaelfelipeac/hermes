@@ -11,4 +11,6 @@ data class BackupWorkoutRecord(
     val description: String,
     val isCompleted: Boolean,
     val categoryId: Long?,
+    val note: String? = null,
+    val noteUpdatedAt: Long? = null,
 )

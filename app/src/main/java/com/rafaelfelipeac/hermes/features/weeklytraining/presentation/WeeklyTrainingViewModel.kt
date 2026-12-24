@@ -541,6 +541,7 @@ class WeeklyTrainingViewModel
             eventType: EventType,
             categoryId: Long?,
             workoutDate: LocalDate? = null,
+            noteDraft: String? = null,
         ) = viewModelScope.launch {
             val normalizedCategoryId =
                 resolveCategoryId(
@@ -551,6 +552,7 @@ class WeeklyTrainingViewModel
 
             weeklyTrainingCommandRepository.updateDetails(
                 WorkoutDetailsCommand(
+                    noteDraft = noteDraft,
                     workoutId = workoutId,
                     type = type,
                     description = description,
@@ -568,6 +570,7 @@ class WeeklyTrainingViewModel
             description: String,
             categoryId: Long?,
             eventDate: LocalDate,
+            noteDraft: String? = null,
         ) = viewModelScope.launch {
             val normalizedCategoryId =
                 resolveCategoryId(
@@ -578,6 +581,7 @@ class WeeklyTrainingViewModel
 
             weeklyTrainingCommandRepository.updateDetails(
                 WorkoutDetailsCommand(
+                    noteDraft = noteDraft,
                     workoutId = workoutId,
                     type = type,
                     description = description,
@@ -726,6 +730,8 @@ class WeeklyTrainingViewModel
                 isRestDay = isRestDay,
                 categoryId = categoryId,
                 order = order,
+                note = note,
+                noteUpdatedAt = noteUpdatedAt,
                 eventType = eventType,
                 timeSlot = timeSlot,
             )

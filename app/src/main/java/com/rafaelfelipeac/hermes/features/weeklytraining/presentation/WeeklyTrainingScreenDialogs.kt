@@ -9,6 +9,7 @@ import com.rafaelfelipeac.hermes.R
 import com.rafaelfelipeac.hermes.core.AppConstants.EMPTY
 import com.rafaelfelipeac.hermes.core.ui.components.AddRaceEventDialog
 import com.rafaelfelipeac.hermes.core.ui.components.AddWorkoutDialog
+import com.rafaelfelipeac.hermes.core.ui.components.SessionNoteField
 import com.rafaelfelipeac.hermes.features.categories.domain.CategoryDefaults.UNCATEGORIZED_ID
 import com.rafaelfelipeac.hermes.features.categories.presentation.model.CategoryUi
 import com.rafaelfelipeac.hermes.features.settings.domain.model.WeekStartDay
@@ -26,6 +27,8 @@ internal fun WeeklyTrainingWorkoutDialog(
     visible: Boolean,
     isEdit: Boolean,
     workout: WorkoutUi? = null,
+    noteDraft: String? = null,
+    onNoteChange: (String) -> Unit = {},
     isRaceEvent: Boolean = false,
     initialType: String = EMPTY,
     initialDescription: String = EMPTY,
@@ -47,6 +50,10 @@ internal fun WeeklyTrainingWorkoutDialog(
             }
             .sortedBy { it.sortOrder }
 
+    val noteField: @Composable () -> Unit = {
+        SessionNoteField(noteDraft ?: workout?.note.orEmpty(), onValueChange = onNoteChange)
+    }
+
     if (renderRaceEvent) {
         AddRaceEventDialog(
             onDismiss = onDismiss,
@@ -64,6 +71,7 @@ internal fun WeeklyTrainingWorkoutDialog(
                 )
             },
             isEdit = isEdit,
+            noteField = noteField,
             categories = dialogCategories,
             selectedCategoryId = workout?.categoryId ?: selectedCategoryId,
             weekStartDay = weekStartDay,
@@ -87,6 +95,7 @@ internal fun WeeklyTrainingWorkoutDialog(
                 )
             },
             isEdit = isEdit,
+            noteField = noteField,
             categories = dialogCategories,
             selectedCategoryId = workout?.categoryId ?: selectedCategoryId,
             weekStartDay = weekStartDay,

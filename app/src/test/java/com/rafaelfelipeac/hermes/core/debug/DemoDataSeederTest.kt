@@ -496,6 +496,14 @@ class DemoDataSeederTest {
                 }
         }
 
+        override suspend fun updateNote(
+            id: Long,
+            note: String?,
+            updatedAt: Long?,
+        ) {
+            workouts.value = workouts.value.map { if (it.id == id) it.copy(note = note, noteUpdatedAt = updatedAt) else it }
+        }
+
         override suspend fun updateDayAndOrder(
             id: Long,
             dayOfWeek: Int?,

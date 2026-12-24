@@ -22,6 +22,8 @@ data class WorkoutEntity(
     val eventType: String = DEFAULT_EVENT_TYPE,
     val timeSlot: String? = null,
     val categoryId: Long?,
+    val note: String? = null,
+    val noteUpdatedAt: Long? = null,
     @ColumnInfo(name = WORKOUT_SORT_ORDER_COLUMN)
     val sortOrder: Int,
 )

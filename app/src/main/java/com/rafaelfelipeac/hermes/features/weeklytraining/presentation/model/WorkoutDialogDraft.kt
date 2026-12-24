@@ -10,6 +10,7 @@ data class WorkoutDialogDraft(
     val categoryId: Long?,
     val eventDate: LocalDate? = null,
     val isRaceEvent: Boolean = false,
+    val noteDraft: String? = null,
 ) {
     companion object {
         val Saver =
@@ -26,6 +27,7 @@ data class WorkoutDialogDraft(
                                 draft.categoryId,
                                 draft.eventDate?.toEpochDay(),
                                 draft.isRaceEvent,
+                                draft.noteDraft,
                             )
                         }
                     },
@@ -41,6 +43,7 @@ data class WorkoutDialogDraft(
                                 categoryId = restored[3] as Long?,
                                 eventDate = (restored[4] as Long?)?.let(LocalDate::ofEpochDay),
                                 isRaceEvent = restored[5] as Boolean,
+                                noteDraft = restored.getOrNull(6) as String?,
                             )
                         }
                     },

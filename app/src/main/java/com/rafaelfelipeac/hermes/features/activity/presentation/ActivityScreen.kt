@@ -135,6 +135,14 @@ fun ActivityScreen(
 
 @Composable
 internal fun ActivityHeader(onBack: () -> Unit) {
+    BrowseDetailHeader(stringResource(R.string.activity_title), onBack)
+}
+
+@Composable
+internal fun BrowseDetailHeader(
+    title: String,
+    onBack: () -> Unit,
+) {
     Row(
         modifier =
             Modifier
@@ -155,7 +163,7 @@ internal fun ActivityHeader(onBack: () -> Unit) {
         }
 
         Text(
-            text = stringResource(R.string.activity_title),
+            text = title,
             style = typography.titleLarge,
             color = colorScheme.onSurface,
             maxLines = 1,

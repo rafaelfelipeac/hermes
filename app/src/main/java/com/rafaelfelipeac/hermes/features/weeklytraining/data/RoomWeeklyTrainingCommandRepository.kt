@@ -42,6 +42,7 @@ import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WeeklyTr
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutCompletionCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutDeleteCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutDetailsCommand
+import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutNoteCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutScheduleChange
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutScheduleCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.EventType
@@ -187,13 +188,20 @@ class RoomWeeklyTrainingCommandRepository
             }
         }
 
-        override suspend fun updateDetails(request: WorkoutDetailsCommand): WeeklyTrainingCommandResult {
-            return database.withTransaction {
+        override suspend fun updateDetails(request: WorkoutDetailsCommand): WeeklyTrainingCommandResult =
+            database.withTransaction {
                 val workout =
                     workoutDao.getWorkout(request.workoutId)
                         ?: return@withTransaction WeeklyTrainingCommandResult.NoChange
                 val originalEventType = workout.eventType.toEventType(workout.isRestDay)
                 val updatePlan = buildDetailsUpdatePlan(workout, request)
+                val noteResult =
+                    request.noteDraft?.let {
+                        writeNote(workout, WorkoutNoteCommand(workout.id, it, System.currentTimeMillis()))
+                    }
+                if (!updatePlan.dateChanged && workout.sameDetails(request)) {
+                    return@withTransaction noteResult ?: WeeklyTrainingCommandResult.NoChange
+                }
                 val oldCategoryName =
                     workout.categoryId
                         ?.takeIf { originalEventType.supportsCategory() }
@@ -243,6 +251,44 @@ class RoomWeeklyTrainingCommandRepository
 
                 WeeklyTrainingCommandResult.DetailsChanged
             }
+
+        private fun WorkoutEntity.sameDetails(request: WorkoutDetailsCommand): Boolean =
+            type == request.type && description == request.description &&
+                eventType.toEventType(isRestDay) == request.eventType && categoryId == request.categoryId
+
+        override suspend fun updateNote(request: WorkoutNoteCommand): WeeklyTrainingCommandResult {
+            return database.withTransaction {
+                val workout =
+                    workoutDao.getWorkout(request.workoutId)
+                        ?: return@withTransaction WeeklyTrainingCommandResult.NoChange
+                writeNote(workout, request)
+            }
+        }
+
+        private suspend fun writeNote(
+            workout: WorkoutEntity,
+            request: WorkoutNoteCommand,
+        ): WeeklyTrainingCommandResult {
+            val eventType = workout.eventType.toEventType(workout.isRestDay)
+            val normalized = request.note?.trim()?.takeIf(String::isNotEmpty)
+            if (!eventType.supportsCompletion() || workout.note == normalized) {
+                return WeeklyTrainingCommandResult.NoChange
+            }
+            val action =
+                when {
+                    normalized == null -> UserActionType.DELETE_NOTE
+                    workout.note.isNullOrBlank() -> UserActionType.CREATE_NOTE
+                    else -> UserActionType.UPDATE_NOTE
+                }
+            val editedAt = normalized?.let { request.updatedAt ?: System.currentTimeMillis() }
+            workoutDao.updateNote(workout.id, normalized, editedAt)
+            userActionLogger.log(
+                actionType = action,
+                entityType = eventType.toUserActionEntityType(),
+                entityId = workout.id,
+                metadata = mapOf(WEEK_START_DATE to workout.weekStartDate.toString(), NEW_TYPE to workout.type),
+            )
+            return WeeklyTrainingCommandResult.DetailsChanged
         }
 
         override suspend fun updateCompletion(request: WorkoutCompletionCommand): WeeklyTrainingCommandResult {
@@ -512,6 +558,8 @@ private fun List<Workout>.toReplacementEntities(): List<WorkoutEntity> {
             timeSlot = workout.timeSlot?.name,
             categoryId = if (isRestDay) null else workout.categoryId,
             sortOrder = workout.order,
+            note = null,
+            noteUpdatedAt = null,
         )
     }
 }
@@ -529,6 +577,8 @@ private fun WorkoutEntity.toDomain(): Workout {
         timeSlot = timeSlot?.let { raw -> runCatching { TimeSlot.valueOf(raw) }.getOrNull() },
         categoryId = categoryId,
         order = sortOrder,
+        note = note,
+        noteUpdatedAt = noteUpdatedAt,
     )
 }
 

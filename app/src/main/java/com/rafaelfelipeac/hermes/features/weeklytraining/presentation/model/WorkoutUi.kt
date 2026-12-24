@@ -26,4 +26,6 @@ data class WorkoutUi(
             EventType.WORKOUT
         },
     val timeSlot: TimeSlot? = null,
+    val note: String? = null,
+    val noteUpdatedAt: Long? = null,
 )

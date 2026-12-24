@@ -13,6 +13,8 @@ interface WeeklyTrainingCommandRepository {
 
     suspend fun updateDetails(request: WorkoutDetailsCommand): WeeklyTrainingCommandResult
 
+    suspend fun updateNote(request: WorkoutNoteCommand): WeeklyTrainingCommandResult
+
     suspend fun updateCompletion(request: WorkoutCompletionCommand): WeeklyTrainingCommandResult
 
     suspend fun undoCompletion(request: UndoCompletionCommand): WeeklyTrainingCommandResult

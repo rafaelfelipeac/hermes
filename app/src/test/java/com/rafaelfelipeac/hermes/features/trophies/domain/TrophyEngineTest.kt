@@ -20,6 +20,7 @@ import com.rafaelfelipeac.hermes.core.useraction.metadata.UserActionMetadataSeri
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionEntityType.APP
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionEntityType.BUSY
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionEntityType.CATEGORY
+import com.rafaelfelipeac.hermes.core.useraction.model.UserActionEntityType.NOTE
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionEntityType.RACE_EVENT
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionEntityType.REST_DAY
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionEntityType.SETTINGS
@@ -76,6 +77,27 @@ import java.time.LocalDate
 
 class TrophyEngineTest {
     private val engine = TrophyEngine()
+
+    @Test
+    fun notes_countCreationsAcrossSourcesAndKeepUnlocksAfterDeletion() {
+        val creations =
+            (1L..50L).map { id ->
+                val source = listOf(NOTE, WORKOUT, RACE_EVENT)[(id % 3).toInt()]
+                workoutAction(id, UserActionType.CREATE_NOTE, id, null, id).copy(entityType = source.name)
+            }
+        val changes =
+            listOf(
+                workoutAction(51L, UserActionType.UPDATE_NOTE, 1L, null, 51L),
+                workoutAction(52L, UserActionType.DELETE_NOTE, 1L, null, 52L),
+            )
+        val partial = engine.compute(creations.take(9) + changes)
+        assertEquals(9, partial.require(TrophyId.FIELD_NOTES).currentValue)
+        assertFalse(partial.require(TrophyId.FIELD_NOTES).isUnlocked)
+        val progress = engine.compute((creations + changes).reversed())
+        assertEquals(1L, progress.require(TrophyId.FIRST_NOTE).unlockedAt)
+        assertEquals(10L, progress.require(TrophyId.FIELD_NOTES).unlockedAt)
+        assertEquals(50L, progress.require(TrophyId.TRAINING_JOURNAL).unlockedAt)
+    }
 
     @Test
     fun challengeCreationTrophies_defineThreeOrderedLevels() {

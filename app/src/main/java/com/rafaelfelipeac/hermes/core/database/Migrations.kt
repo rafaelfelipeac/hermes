@@ -182,6 +182,19 @@ val MIGRATION_6_7 =
         }
     }
 
+val MIGRATION_7_8 =
+    object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE workouts ADD COLUMN note TEXT")
+            db.execSQL("ALTER TABLE workouts ADD COLUMN noteUpdatedAt INTEGER")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS knowledge_notes (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, " +
+                    "createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, kind TEXT NOT NULL DEFAULT 'NOTE')",
+            )
+        }
+    }
+
 val ALL_MIGRATIONS =
     listOf(
         MIGRATION_1_2,
@@ -190,4 +203,5 @@ val ALL_MIGRATIONS =
         MIGRATION_4_5,
         MIGRATION_5_6,
         MIGRATION_6_7,
+        MIGRATION_7_8,
     )

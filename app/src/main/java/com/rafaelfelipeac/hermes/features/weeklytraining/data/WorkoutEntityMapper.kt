@@ -16,5 +16,7 @@ internal fun Workout.toEntity(): WorkoutEntity {
         timeSlot = timeSlot?.name,
         categoryId = categoryId,
         sortOrder = order,
+        note = note,
+        noteUpdatedAt = noteUpdatedAt,
     )
 }

@@ -52,7 +52,14 @@ import com.rafaelfelipeac.hermes.core.useraction.model.UserActionType.UNDO_DELET
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionType.UNDO_MOVE_WORKOUT_BETWEEN_DAYS
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionType.UPDATE_RACE_EVENT
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionType.UPDATE_WORKOUT
+import com.rafaelfelipeac.hermes.features.backup.data.BackupRepositoryImpl
+import com.rafaelfelipeac.hermes.features.backup.data.BackupSettingsDataSource
+import com.rafaelfelipeac.hermes.features.backup.domain.repository.ImportBackupResult
 import com.rafaelfelipeac.hermes.features.categories.data.local.CategoryEntity
+import com.rafaelfelipeac.hermes.features.knowledge.data.KnowledgeNoteRepository
+import com.rafaelfelipeac.hermes.features.knowledge.data.local.KnowledgeNoteEntity
+import com.rafaelfelipeac.hermes.features.knowledge.domain.KnowledgeNoteKind
+import com.rafaelfelipeac.hermes.features.settings.domain.model.SettingsSnapshot
 import com.rafaelfelipeac.hermes.features.weeklytraining.data.local.WorkoutEntity
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.CopyLastWeekCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.CreateWeeklyItemCommand
@@ -64,11 +71,13 @@ import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WeeklyTr
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutCompletionCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutDeleteCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutDetailsCommand
+import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutNoteCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutScheduleChange
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.command.WorkoutScheduleCommand
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.EventType
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.TimeSlot
 import com.rafaelfelipeac.hermes.features.weeklytraining.domain.model.Workout
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -476,6 +485,126 @@ class RoomWeeklyTrainingCommandRepositoryTest {
         }
 
     @Test
+    fun backupRestoresNotesTogetherWithTheirSessionsAndReplacesStandaloneNotes() =
+        runTest {
+            val backup =
+                BackupRepositoryImpl(
+                    database = database,
+                    challengeDao = database.challengeDao(),
+                    workoutDao = database.workoutDao(),
+                    categoryDao = database.categoryDao(),
+                    userActionDao = database.userActionDao(),
+                    personalRecordDao = database.personalRecordDao(),
+                    settingsDataSource =
+                        object : BackupSettingsDataSource(context) {
+                            override suspend fun replace(snapshot: SettingsSnapshot) = Unit
+                        },
+                )
+            seedCategory()
+            val workout = sampleWorkout().copy(note = "Felt strong", noteUpdatedAt = 555L)
+            val race = workout.copy(id = 999L, eventType = EventType.RACE_EVENT.name, note = "Even splits")
+            seedWorkout(workout)
+            seedWorkout(race)
+            val notes = KnowledgeNoteRepository(database, logger)
+            val legacy = KnowledgeNoteEntity(7L, "Fuel", "Try earlier", "IMPORTANT", 4L, 9L)
+            database.knowledgeNoteDao().insert(legacy)
+            val saved = listOf(legacy.copy(kind = "NOTE"))
+            val raw = backup.exportBackupJson("test").getOrThrow()
+            assertTrue("IMPORTANT" !in raw)
+            val oldExport = raw.replace("\"NOTE\"", "\"IMPORTANT\"")
+            assertTrue(oldExport != raw)
+            database.workoutDao().deleteAll()
+            database.knowledgeNoteDao().deleteAll()
+            notes.save(null, "Extra", "After backup")
+            assertTrue(backup.importBackupJson(oldExport) is ImportBackupResult.Success)
+            assertEquals(workout, database.workoutDao().getWorkout(workout.id))
+            assertEquals(race, database.workoutDao().getWorkout(race.id))
+            assertEquals(saved, database.knowledgeNoteDao().getAll())
+        }
+
+    @Test
+    fun deletingRaceNotePreservesTheCompletedRaceAndLogsOnlyNoteDeletion() =
+        runTest {
+            seedCategory()
+            val original = sampleWorkout(eventType = EventType.RACE_EVENT, isCompleted = true)
+            seedWorkout(original.copy(note = "Race reflection", noteUpdatedAt = 123L))
+
+            repository.updateNote(WorkoutNoteCommand(original.id, note = null, updatedAt = null))
+
+            assertEquals(original, database.workoutDao().getWorkout(original.id))
+            val action = logger.actions.single()
+            assertEquals(UserActionType.DELETE_NOTE, action.actionType)
+            assertEquals(RACE_EVENT, action.entityType)
+            assertEquals(original.id, action.entityId)
+        }
+
+    @Test
+    fun noteChangesArePrivateAndIndependentOfCompletionAndPlanning() =
+        runTest {
+            seedCategory()
+            val original = sampleWorkout(isCompleted = true)
+            seedWorkout(original)
+            val request = detailsCommand().copy(noteDraft = "  Private thought  ")
+            repository.updateDetails(request)
+            val saved = checkNotNull(database.workoutDao().getWorkout(WORKOUT_ID))
+            assertEquals("Private thought", saved.note)
+            assertTrue(saved.noteUpdatedAt != null)
+            assertEquals(original, saved.copy(note = null, noteUpdatedAt = null))
+            assertEquals(WeeklyTrainingCommandResult.NoChange, repository.updateDetails(request))
+            assertEquals(UserActionType.CREATE_NOTE, logger.actions.single().actionType)
+            repository.updateNote(WorkoutNoteCommand(WORKOUT_ID, "Private update", 123L))
+            repository.updateDetails(detailsCommand().copy(noteDraft = " "))
+            assertEquals(original, database.workoutDao().getWorkout(WORKOUT_ID))
+            assertEquals(
+                listOf(UserActionType.CREATE_NOTE, UserActionType.UPDATE_NOTE, UserActionType.DELETE_NOTE),
+                logger.actions.map { it.actionType },
+            )
+            assertTrue(logger.actions.all { it.entityId == WORKOUT_ID && "Private" !in it.metadata.toString() })
+        }
+
+    @Test
+    fun retiredImportantNotesStayEditableAndKeepIdentityWithoutAnActivityEntry() =
+        runTest {
+            val legacy = KnowledgeNoteEntity(7L, "Shoes", "Use the blue pair", "IMPORTANT", 10L, 20L)
+            database.knowledgeNoteDao().insert(legacy)
+            val notes = KnowledgeNoteRepository(database, logger)
+            val current = notes.observe().first().single()
+            assertEquals(KnowledgeNoteKind.NOTE, current.kind)
+            assertEquals(legacy.id, current.id)
+            assertEquals(legacy.title, current.title)
+            assertEquals(legacy.body, current.body)
+            assertEquals(legacy.createdAt, current.createdAt)
+            assertEquals(legacy.updatedAt, current.updatedAt)
+            notes.save(current.id, current.title, current.body)
+            assertTrue(logger.actions.isEmpty())
+            notes.save(current.id, current.title, "Use the red pair")
+            val edited = database.knowledgeNoteDao().getAll().single()
+            assertEquals(legacy.id, edited.id)
+            assertEquals(legacy.createdAt, edited.createdAt)
+            assertEquals(KnowledgeNoteKind.NOTE.name, edited.kind)
+            assertEquals("Use the red pair", edited.body)
+            assertEquals(UserActionType.UPDATE_NOTE, logger.actions.single().actionType)
+        }
+
+    @Test
+    fun standaloneNotesUpdateInPlaceAndNeverLogTitleOrBody() =
+        runTest {
+            val notes = KnowledgeNoteRepository(database, logger)
+            notes.save(null, "Private title", "Private text")
+            val saved = database.knowledgeNoteDao().getAll().single()
+            notes.save(saved.id, saved.title, saved.body)
+            notes.save(saved.id, saved.title, "Private update")
+            assertEquals(KnowledgeNoteKind.NOTE.name, database.knowledgeNoteDao().getAll().single().kind)
+            notes.delete(saved.id)
+            assertTrue(database.knowledgeNoteDao().getAll().isEmpty())
+            assertEquals(
+                listOf(UserActionType.CREATE_NOTE, UserActionType.UPDATE_NOTE, UserActionType.DELETE_NOTE),
+                logger.actions.map { it.actionType },
+            )
+            assertTrue(logger.actions.all { it.entityId == saved.id && "Private" !in it.metadata.toString() })
+        }
+
+    @Test
     fun updateDetails_updatesWorkoutAndLogsPersistedMetadata() =
         runTest {
             seedCategory()
@@ -577,7 +706,8 @@ class RoomWeeklyTrainingCommandRepositoryTest {
     @Test
     fun copyLastWeek_replacesDisplayWeekAndLogsInTransaction() =
         runTest {
-            val previousWorkout = sampleWorkout(id = 10, type = "Old", description = "Target")
+            val previousWorkout =
+                sampleWorkout(id = 10, type = "Old", description = "Target").copy(note = "Old note", noteUpdatedAt = 1L)
             seedWorkout(previousWorkout)
 
             val result =
@@ -594,6 +724,8 @@ class RoomWeeklyTrainingCommandRepositoryTest {
             val workouts = database.workoutDao().getWorkoutsForWeek(LocalDate.parse("2026-09-07"))
             assertEquals(1, workouts.size)
             assertEquals("New", workouts.single().type)
+            assertEquals(null, workouts.single().note)
+            assertEquals(null, workouts.single().noteUpdatedAt)
             assertEquals(false, workouts.single().isCompleted)
             logger.assertWeekCopyLoggedOnce()
         }
@@ -626,7 +758,9 @@ class RoomWeeklyTrainingCommandRepositoryTest {
     fun undoCopyLastWeek_restoresPreviousDisplayWeekAndLogsInTransaction() =
         runTest {
             val copiedWorkout = sampleWorkout(id = 10, type = "Copied", description = "Current")
-            val previousWorkout = sampleWorkout(id = 20, type = "Previous", description = "Target")
+            val previousWorkout =
+                sampleWorkout(id = 20, type = "Previous", description = "Target")
+                    .copy(note = "Restore this", noteUpdatedAt = 1L)
             seedWorkout(copiedWorkout)
 
             val result =
@@ -849,6 +983,8 @@ class RoomWeeklyTrainingCommandRepositoryTest {
         timeSlot = timeSlot?.let(TimeSlot::valueOf),
         categoryId = categoryId,
         order = sortOrder,
+        note = note,
+        noteUpdatedAt = noteUpdatedAt,
     )
 
     private class FakeUserActionLogger : UserActionLogger {

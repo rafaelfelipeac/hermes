@@ -20,4 +20,6 @@ data class Workout(
             EventType.WORKOUT
         },
     val timeSlot: TimeSlot? = null,
+    val note: String? = null,
+    val noteUpdatedAt: Long? = null,
 )

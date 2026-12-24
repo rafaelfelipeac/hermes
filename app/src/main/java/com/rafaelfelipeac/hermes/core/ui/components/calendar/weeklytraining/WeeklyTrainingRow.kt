@@ -57,6 +57,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.rafaelfelipeac.hermes.R
+import com.rafaelfelipeac.hermes.core.ui.components.SessionCategoryChip
 import com.rafaelfelipeac.hermes.core.ui.components.TitleChip
 import com.rafaelfelipeac.hermes.core.ui.components.calendar.baseCategoryColor
 import com.rafaelfelipeac.hermes.core.ui.components.calendar.completedCategoryColor
@@ -138,7 +139,6 @@ internal fun WorkoutRow(
         categoryChipBase?.let { base ->
             lighterTone(base, isDarkTheme = isDarkTheme)
         }
-    val categoryChipContent = Color.White
 
     val rowModifier =
         Modifier
@@ -304,25 +304,7 @@ internal fun WorkoutRow(
                             modifier = Modifier.wrapContentWidth(),
                         )
                     } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(SpacingXs)) {
-                            workout.categoryName?.let { categoryName ->
-                                TitleChip(
-                                    label = categoryName,
-                                    containerColor =
-                                        categoryChipBackground ?: colors.content.copy(alpha = TYPE_CHIP_ALPHA),
-                                    contentColor = categoryChipContent,
-                                    modifier = Modifier.wrapContentWidth(),
-                                )
-                            }
-
-                            Column(modifier = Modifier.padding(start = SpacingXs)) {
-                                Text(
-                                    text = workout.type,
-                                    style = typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = colors.content,
-                                )
-                            }
-                        }
+                        WorkoutHeader(workout, categoryChipBackground, colors.content)
                     }
 
                     if (hasDescription) {
@@ -349,6 +331,29 @@ internal fun WorkoutRow(
                     .offset(x = SpacingXs, y = Zero)
                     .size(CloseIconSize)
                     .clickable { onDelete() },
+        )
+    }
+}
+
+@Composable
+private fun WorkoutHeader(
+    workout: WorkoutUi,
+    chipBackground: Color?,
+    contentColor: Color,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(SpacingXs)) {
+        SessionCategoryChip(
+            label = workout.categoryName,
+            containerColor = chipBackground ?: contentColor.copy(alpha = TYPE_CHIP_ALPHA),
+            contentColor = Color.White,
+            note = workout.note,
+            iconTint = contentColor,
+        )
+        Text(
+            text = workout.type,
+            style = typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+            color = contentColor,
+            modifier = Modifier.padding(start = SpacingXs),
         )
     }
 }
@@ -383,7 +388,6 @@ internal fun GhostWorkoutRow(
         categoryChipBase?.let { base ->
             lighterTone(base, isDarkTheme = isDarkTheme)
         }
-    val categoryChipContent = Color.White
 
     Surface(
         color = colors.background,
@@ -420,25 +424,7 @@ internal fun GhostWorkoutRow(
                                 modifier = Modifier.wrapContentWidth(),
                             )
                         } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(SpacingXs)) {
-                                workout.categoryName?.let { categoryName ->
-                                    TitleChip(
-                                        label = categoryName,
-                                        containerColor =
-                                            categoryChipBackground ?: colors.content.copy(alpha = TYPE_CHIP_ALPHA),
-                                        contentColor = categoryChipContent,
-                                        modifier = Modifier.wrapContentWidth(),
-                                    )
-                                }
-
-                                Column(modifier = Modifier.padding(start = SpacingXs)) {
-                                    Text(
-                                        text = workout.type,
-                                        style = typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = colors.content,
-                                    )
-                                }
-                            }
+                            WorkoutHeader(workout, categoryChipBackground, colors.content)
                         }
 
                         if (hasDescription) {

@@ -1,5 +1,11 @@
 package com.rafaelfelipeac.hermes.core.ui.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.Locales
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -8,14 +14,18 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelfelipeac.hermes.R
+import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SessionPickersTestViewportWidth
 import com.rafaelfelipeac.hermes.features.categories.presentation.model.CategoryUi
 import com.rafaelfelipeac.hermes.features.settings.domain.model.WeekStartDay
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 
 class AddWorkoutDialogTest {
@@ -100,6 +110,29 @@ class AddWorkoutDialogTest {
         composeRule
             .onNodeWithText(expectedDateLabel)
             .assertIsDisplayed()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun compactPickersUseLocalizedShortDateWhenMonthDoesNotFit() {
+        val locale = Locale.forLanguageTag("pt-BR")
+        val date = LocalDate.of(2026, 12, 21)
+        val shortDate = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(locale))
+        composeRule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.Locales(LocaleList(locale.toLanguageTag()))) {
+                Box(modifier = Modifier.width(SessionPickersTestViewportWidth)) {
+                    SessionPickers(
+                        date = date,
+                        categories = emptyList(),
+                        selectedCategoryId = null,
+                        onDateClick = {},
+                        onCategorySelected = {},
+                        onManageCategories = {},
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithText(shortDate).assertIsDisplayed()
     }
 
     @Test
