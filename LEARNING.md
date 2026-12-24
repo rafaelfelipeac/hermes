@@ -812,3 +812,5 @@ Room versions track upgrade paths users actually need. Consolidating the unrelea
 Notes trophies count creation events in Activity history. This preserves earned milestones across edits and deletions without reading private text. Restoring notes without their history cannot reconstruct earlier milestones.
 
 Keyboard capitalization is a hint that pasted text can bypass. Applying the shared first-character helper during edits keeps note fields consistent with workout titles while leaving existing notes untouched when opened.
+
+The Knowledge Base can offer the same confirmed delete action for every saved note because the entry key distinguishes general notes from sessions with the same numeric ID. Linked deletion clears only the reflection and its timestamp. The session picker stays selection-only.

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.Icons
@@ -57,9 +58,17 @@ internal fun entryMetadata(entry: KnowledgeEntry): String {
 }
 
 @Composable
-internal fun SessionEntryHeading(entry: KnowledgeEntry) {
+internal fun SessionEntryHeading(
+    entry: KnowledgeEntry,
+    reserveDeleteSpace: Boolean,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
-        Text(entryMetadata(entry), color = colorScheme.primary, style = typography.labelMedium)
+        Text(
+            entryMetadata(entry),
+            modifier = if (reserveDeleteSpace) Modifier.padding(end = SmallIconSize + SpacingMd) else Modifier,
+            color = colorScheme.primary,
+            style = typography.labelMedium,
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(SpacingMd),

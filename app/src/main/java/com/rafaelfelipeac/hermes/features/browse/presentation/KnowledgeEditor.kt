@@ -61,7 +61,6 @@ internal fun KnowledgeEditor(
             entry != null -> R.string.knowledge_edit
             else -> R.string.knowledge_add
         }
-    val canClear = session && !entry?.body.isNullOrBlank()
     AlertDialog(
         modifier = Modifier.imePadding(),
         properties = DialogProperties(decorFitsSystemWindows = false),
@@ -82,11 +81,10 @@ internal fun KnowledgeEditor(
         },
         confirmButton = {
             TextButton(
-                enabled = canClear || body.isNotBlank(),
+                enabled = body.isNotBlank(),
                 onClick = { onSave(title, body) },
             ) {
-                val remove = canClear && body.isBlank()
-                Text(stringResource(if (remove) R.string.knowledge_delete else R.string.save_changes))
+                Text(stringResource(R.string.save_changes))
             }
         },
         dismissButton = {

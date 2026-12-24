@@ -523,6 +523,22 @@ class RoomWeeklyTrainingCommandRepositoryTest {
         }
 
     @Test
+    fun deletingRaceNotePreservesTheCompletedRaceAndLogsOnlyNoteDeletion() =
+        runTest {
+            seedCategory()
+            val original = sampleWorkout(eventType = EventType.RACE_EVENT, isCompleted = true)
+            seedWorkout(original.copy(note = "Race reflection", noteUpdatedAt = 123L))
+
+            repository.updateNote(WorkoutNoteCommand(original.id, note = null, updatedAt = null))
+
+            assertEquals(original, database.workoutDao().getWorkout(original.id))
+            val action = logger.actions.single()
+            assertEquals(UserActionType.DELETE_NOTE, action.actionType)
+            assertEquals(RACE_EVENT, action.entityType)
+            assertEquals(original.id, action.entityId)
+        }
+
+    @Test
     fun noteChangesArePrivateAndIndependentOfCompletionAndPlanning() =
         runTest {
             seedCategory()

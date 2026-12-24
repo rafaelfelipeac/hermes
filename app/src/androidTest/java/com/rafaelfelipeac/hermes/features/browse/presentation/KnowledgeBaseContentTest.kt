@@ -214,8 +214,29 @@ class KnowledgeBaseContentTest {
     }
 
     @Test
+    fun sessionDeleteConfirmsOnlyTheSelectedNoteAndIsHiddenInThePicker() {
+        val annotatedRace = race.copy(body = "Even pace")
+        show(data = library.copy(entries = library.entries + annotatedRace))
+        val delete = context.getString(R.string.knowledge_delete)
+        val search = rule.onNodeWithTag(KNOWLEDGE_SEARCH_TAG)
+        search.performTextReplacement(session.title)
+        rule.onNodeWithContentDescription(delete).performClick()
+        rule.onNodeWithText(context.getString(R.string.add_workout_cancel)).performClick()
+        assertEquals(0, deletes.size)
+        rule.onNodeWithContentDescription(delete).performClick()
+        rule.onNodeWithText(delete).performClick()
+        search.performTextReplacement(race.title)
+        rule.onNodeWithContentDescription(delete).performClick()
+        rule.onNodeWithText(delete).performClick()
+        assertEquals(listOf(session, annotatedRace), deletes)
+        assertEquals(0, saves.size)
+        add(R.string.knowledge_session)
+        rule.onNodeWithContentDescription(delete).assertDoesNotExist()
+    }
+
+    @Test
     fun standaloneActionsRespectCancelAndDeleteConfirmation() {
-        show()
+        show(data = library.copy(entries = listOf(regular)))
         add(R.string.knowledge_regular)
         rule.onNodeWithTag(KNOWLEDGE_BODY_TAG).performTextInput("Discard this")
         rule.onNodeWithText(context.getString(R.string.add_workout_cancel)).performClick()

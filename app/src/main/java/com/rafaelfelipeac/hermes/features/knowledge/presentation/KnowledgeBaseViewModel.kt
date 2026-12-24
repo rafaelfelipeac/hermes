@@ -46,6 +46,12 @@ internal class KnowledgeBaseViewModel
         }
 
         fun delete(entry: KnowledgeEntry) {
-            if (entry.source == null) viewModelScope.launch { notes.delete(entry.id) }
+            viewModelScope.launch {
+                if (entry.source == null) {
+                    notes.delete(entry.id)
+                } else {
+                    commands.updateNote(WorkoutNoteCommand(entry.id, note = null, updatedAt = null))
+                }
+            }
         }
     }

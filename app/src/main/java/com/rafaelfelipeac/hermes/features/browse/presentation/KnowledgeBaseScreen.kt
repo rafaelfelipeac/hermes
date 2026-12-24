@@ -175,7 +175,7 @@ internal fun KnowledgeBaseContent(
         editingKey?.let { key ->
             library.sessions.firstOrNull { it.key == key } ?: library.entries.firstOrNull { it.key == key }
         }
-    val deleting = library.entries.firstOrNull { it.key == deletingKey && it.session == null }
+    val deleting = library.entries.firstOrNull { it.key == deletingKey }
     if (deleting != null) {
         AlertDialog(
             onDismissRequest = { deletingKey = null },
@@ -309,7 +309,7 @@ private fun KnowledgeList(
                         Box {
                             Column(Modifier.padding(SpacingLg), verticalArrangement = Arrangement.spacedBy(SpacingSm)) {
                                 if (entry.session != null) {
-                                    SessionEntryHeading(entry)
+                                    SessionEntryHeading(entry, reserveDeleteSpace = !picking)
                                 } else {
                                     Column(Modifier.padding(end = SmallIconSize + SpacingMd)) {
                                         EntryHeading(entry)
@@ -325,7 +325,7 @@ private fun KnowledgeList(
                                     )
                                 }
                             }
-                            if (entry.session == null) {
+                            if (!picking) {
                                 Icon(
                                     imageVector = Icons.Outlined.Close,
                                     contentDescription = stringResource(R.string.knowledge_delete),
