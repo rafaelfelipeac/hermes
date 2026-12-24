@@ -8,7 +8,6 @@
     <string name="progress_nav_label">進捗</string>
     <string name="race_events_nav_label">イベント</string>
     <string name="browse_nav_label">ブラウズ</string>
-    <string name="browse_title">ブラウズ</string>
     <string name="browse_backup_import_title">バックアップとインポート</string>
     <string name="settings_nav_label">設定</string>
 
@@ -111,7 +110,6 @@
     <string name="weekly_training_drop_preview_without_slot">%1$s | %2$s番</string>
 
     <!-- Progress -->
-    <string name="progress_title">進捗</string>
     <string name="progress_empty_title">まだ進捗はありません。</string>
     <string name="progress_empty">いくつかのワークアウトを計画すると、ここに進捗が表示されます。</string>
     <string name="progress_section_weekly_trend">週ごとの完了状況</string>
@@ -142,8 +140,6 @@
 
     <!-- Events -->
     <string name="race_event_label">イベント</string>
-    <string name="race_events_title">イベント</string>
-    <string name="race_events_subtitle">今後のレースやその他のイベントをワークアウトとは別に管理します。</string>
     <string name="race_events_upcoming_title">今後のイベント</string>
     <string name="race_events_empty_title">まだイベントがありません。</string>
     <string name="race_events_empty_body">ここか週間プランナーからイベントを追加してください。</string>
