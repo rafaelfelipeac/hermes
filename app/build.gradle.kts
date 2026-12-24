@@ -140,8 +140,6 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
-    debugImplementation(libs.kotlinx.coroutines.play.services)
-    debugImplementation(libs.mlkit.text.recognition)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.konfetti.compose)
 
@@ -180,9 +178,7 @@ val ktlintKotlinSourceCheck =
         mainClass.set("com.pinterest.ktlint.Main")
         args(
             "src/main/**/*.kt",
-            "src/debug/**/*.kt",
             "src/test/**/*.kt",
-            "src/testDebug/**/*.kt",
             "src/androidTest/**/*.kt",
             "!src/**/build/**/*.kt",
         )

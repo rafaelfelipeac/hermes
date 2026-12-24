@@ -8,7 +8,6 @@
     <string name="progress_nav_label">التقدم</string>
     <string name="race_events_nav_label">الفعاليات</string>
     <string name="browse_nav_label">تصفح</string>
-    <string name="browse_title">تصفح</string>
     <string name="browse_backup_import_title">النسخ الاحتياطي والاستيراد</string>
     <string name="settings_nav_label">الإعدادات</string>
 
@@ -131,7 +130,6 @@
     <string name="weekly_training_drop_preview_without_slot">%1$s | رقم %2$s</string>
 
     <!-- Progress -->
-    <string name="progress_title">التقدم</string>
     <string name="progress_empty_title">لا يوجد تقدم بعد.</string>
     <string name="progress_empty">خطط لبعض التمارين لتظهر لك حالتك هنا.</string>
     <string name="progress_section_weekly_trend">الإنجاز الأسبوعي</string>
@@ -166,8 +164,6 @@
 
     <!-- Events -->
     <string name="race_event_label">فعالية</string>
-    <string name="race_events_title">الفعاليات</string>
-    <string name="race_events_subtitle">أدِر السباقات القادمة والفعاليات الأخرى بشكل منفصل عن التمارين.</string>
     <string name="race_events_upcoming_title">الفعاليات القادمة</string>
     <string name="race_events_empty_title">لا توجد فعاليات بعد.</string>
     <string name="race_events_empty_body">أضف فعالية هنا أو من المخطط الأسبوعي.</string>

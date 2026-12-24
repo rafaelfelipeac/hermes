@@ -765,33 +765,9 @@ The release workflow used an awk range whose end pattern also matched its openin
 
 The selected tab identifies the screen, so repeating its label in the content spends vertical space before the first calendar, card, or section. Removing the title and its spacing recovers that space on Home, Progress, Events, and Browse. Events starts directly with its event sections after removing the introductory subtitle and its grid item. Browse detail screens still need their own titles because the tab navigation is hidden there.
 
-## External plans and changes to the week share a review step
+Screen headings and navigation labels have separate resource keys even when their text matches. Removing a heading requires checking each key's callers, then removing its unused translations across every locale. Home shares its heading key with navigation, so that resource still serves the tab label.
 
-The weekly board already represents unavailable time, undated workouts, and race dates. Importing a coach's message and proposing changes after a schedule disruption both lead to the same decision: review which items would change before applying them. The existing copy-week flow demonstrates transactional writes and Activity logging, but its replacement semantics suit copying a whole week. Adding or updating selected workouts needs its own merge rules, especially when a source is shared twice or a proposed move would touch a completed workout.
-
-The planner currently records descriptions and completion, while Challenges and Personal Records keep their own measurements. This makes it possible to explore text-to-week import using the existing workout model. Comparing distance or duration against a plan would require an explicit result model and linking rules to keep missing values and manual entries meaningful.
-
-The unmerged `feat/knowledge-base` branch (`abfc425`) already models session notes linked to workouts and events, alongside standalone and contextual notes. It is a reference for preserving what someone learned after a session alongside the original plan. Its backup work predates the v7 contract. The historical Coach Pack and race checklist/retrospective drafts are also available in `d616301`.
-
-For race preparation, structured context can narrow the candidate notes before any on-device model sees them. An earlier event and its explicitly linked training tell the app where a lesson came from. A confirmed checklist item only records that it was checked, so a retrospective or note must support claims about whether it helped. Keeping source IDs on suggestions lets the app display the original note, and a local lookup can remain available on devices without a generative model.
-
-A shared Strava card or link can open an import review, while Health Connect can provide structured recorded activity. Linking a recording to a planned workout is a separate decision from comparing their distances. Two sources can report the same run, and a distance difference can reflect a shortened session, warm-up, or cooldown. Preserve the source, keep the planned values alongside the recording, and let the athlete supply any explanation.
-
-The ML Kit Prompt API can accept a screenshot and instructions in one request, but its documented minimum SDK is 26 while Hermes currently supports 24. A prototype can validate extraction separately from the release decision about device support. Model readiness and typed output capability are distinct checks, and schema-valid output still needs domain validation before it becomes an import draft.
-
-A local Tesseract trial recovered the main metrics from a Strava run and virtual ride screenshot. The metrics panel uses two columns, so label proximity is more reliable than reading order alone. An absolute activity date can seed the draft directly, while a relative label such as `Today` needs a trustworthy capture date or user confirmation when imported later.
-
-The debug-only import preview uses the bundled Latin-script ML Kit model and Android's image share intent. Testing both real screenshots on the emulator confirmed that on-device OCR can fill the metrics when the label and value are matched in the same column. Confirmation currently ends at the preview, so completing a planned workout can remain a separate command when explicit workout selection and recorded results are added.
-
-A separate Strava run also populated all four preview fields on the user's phone. The follow-up design uses the display week of the confirmed activity date as the search boundary. This supports late imports, while a shorter recorded distance remains a valid match after explicit review.
-
-## Session notes and results need the same lifecycle as the planner item
-
-The knowledge-base branch supplies a useful link from a note back to its session. The current planner already snapshots whole workouts and race events for delete and week-replacement undo. For one note and one result per session, storing optional details with the workout row makes ownership clear, but copy and undo need different rules: a new planned copy clears the details, while an exact restore brings them back. A quick completion toggle can stay independent of both.
-
-## Main tab labels can carry the screen title
-
-The selected tab identifies the screen, so repeating its label in the content spends vertical space before the first calendar, card, or section. Removing the title and its spacing recovers that space on Home, Progress, Events, and Browse. Events keeps its subtitle because it explains how events relate to workouts. Browse detail screens still need their own titles because the tab navigation is hidden there.
+## Session notes and the Knowledge Base
 
 The Knowledge Base makes notes from different weeks visible together. A shared list can read session notes from their source rows and later combine them with standalone notes. Editing through either entry point should update one record, so the list follows changes to the session and its undo lifecycle.
 
@@ -807,7 +783,7 @@ A compact-screen check with the keyboard open caught obscured dialog actions eve
 
 ## Retiring the Important label
 
-The retired label never stored a reminder rule. Reading standalone rows as general notes keeps existing text, dates and IDs intact without rewriting the database or generating misleading Activity edits. The version 8 decoder still accepts the old label. Edits, restores and new exports use the general kind. Future [contextual reminders](docs/plans/contextual-note-reminders.md) can be an optional behavior on either type of note.
+The retired label never stored a reminder rule. Reading standalone rows as general notes keeps existing text, dates and IDs intact without rewriting the database or generating misleading Activity edits. The version 8 decoder still accepts the old label. Edits, restores and new exports use the general kind.
 
 ## Keeping session editors compact
 

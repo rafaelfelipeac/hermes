@@ -8,7 +8,6 @@
     <string name="progress_nav_label">प्रगति</string>
     <string name="race_events_nav_label">इवेंट्स</string>
     <string name="browse_nav_label">ब्राउज़</string>
-    <string name="browse_title">ब्राउज़</string>
     <string name="browse_backup_import_title">बैकअप और आयात</string>
     <string name="settings_nav_label">सेटिंग</string>
 
@@ -115,7 +114,6 @@
     <string name="weekly_training_drop_preview_without_slot">%1$s | क्रम %2$s</string>
 
     <!-- Progress -->
-    <string name="progress_title">प्रगति</string>
     <string name="progress_empty_title">अभी कोई प्रगति नहीं है।</string>
     <string name="progress_empty">अपनी प्रगति यहाँ देखने के लिए कुछ वर्कआउट प्लान करें।</string>
     <string name="progress_section_weekly_trend">साप्ताहिक प्रगति</string>
@@ -146,8 +144,6 @@
 
     <!-- Events -->
     <string name="race_event_label">इवेंट</string>
-    <string name="race_events_title">इवेंट्स</string>
-    <string name="race_events_subtitle">आने वाली रेस और अन्य इवेंट्स को वर्कआउट से अलग प्रबंधित करें।</string>
     <string name="race_events_upcoming_title">आने वाले इवेंट</string>
     <string name="race_events_empty_title">अभी कोई इवेंट नहीं है।</string>
     <string name="race_events_empty_body">यहां या साप्ताहिक प्लानर से इवेंट जोड़ें।</string>
