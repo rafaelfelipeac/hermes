@@ -120,13 +120,6 @@ internal fun EventsContent(
                         .fillMaxSize()
                         .padding(start = SpacingXl, end = SpacingXl, bottom = SpacingXl),
             ) {
-                EventsHeader(
-                    modifier =
-                        Modifier
-                            .align(Alignment.TopStart)
-                            .padding(top = SpacingXl),
-                )
-
                 EmptyStateCard(
                     icon = Icons.Outlined.Flag,
                     title = stringResource(R.string.race_events_empty_title),
@@ -142,12 +135,6 @@ internal fun EventsContent(
                 horizontalArrangement = Arrangement.spacedBy(SpacingMd),
                 verticalArrangement = Arrangement.spacedBy(SpacingMd),
             ) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    EventsHeader(
-                        modifier = Modifier.padding(top = SpacingXl),
-                    )
-                }
-
                 if (upcomingEvents.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         EventsSectionTitle(
@@ -191,25 +178,6 @@ internal fun EventsContent(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun EventsHeader(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(SpacingMd),
-    ) {
-        Text(
-            text = stringResource(R.string.race_events_title),
-            style = typography.titleLarge,
-            color = colorScheme.onSurface,
-        )
-        Text(
-            text = stringResource(R.string.race_events_subtitle),
-            style = typography.bodyMedium,
-            color = colorScheme.onSurfaceVariant,
-        )
     }
 }
 

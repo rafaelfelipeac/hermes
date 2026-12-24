@@ -761,6 +761,10 @@ The persistence job installs the current stable emulator, so fixing the Android 
 
 The release workflow used an awk range whose end pattern also matched its opening heading. The following `sed` then removed that single line, which explains the empty GitHub release body for v1.13.1. Start collecting after the matching heading, stop at the next version, and reject empty results and tag/app-version mismatches before building artifacts.
 
+## Main tab labels can carry the screen title
+
+The selected tab identifies the screen, so repeating its label in the content spends vertical space before the first calendar, card, or section. Removing the title and its spacing recovers that space on Home, Progress, Events, and Browse. Events starts directly with its event sections after removing the introductory subtitle and its grid item. Browse detail screens still need their own titles because the tab navigation is hidden there.
+
 ## External plans and changes to the week share a review step
 
 The weekly board already represents unavailable time, undated workouts, and race dates. Importing a coach's message and proposing changes after a schedule disruption both lead to the same decision: review which items would change before applying them. The existing copy-week flow demonstrates transactional writes and Activity logging, but its replacement semantics suit copying a whole week. Adding or updating selected workouts needs its own merge rules, especially when a source is shared twice or a proposed move would touch a completed workout.
