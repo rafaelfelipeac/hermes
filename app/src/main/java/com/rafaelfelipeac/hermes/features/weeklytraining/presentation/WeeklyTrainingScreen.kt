@@ -16,13 +16,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme.colorScheme
-import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -283,13 +281,6 @@ fun WeeklyTrainingScreen(
                             end = SpacingXl,
                         ),
             ) {
-                Text(
-                    text = stringResource(R.string.weekly_training_nav_label),
-                    style = typography.titleLarge,
-                )
-
-                Spacer(modifier = Modifier.height(SpacingLg))
-
                 WeeklyCalendarHeader(
                     selectedDate = state.selectedDate,
                     weekStartDate = state.weekStartDate,

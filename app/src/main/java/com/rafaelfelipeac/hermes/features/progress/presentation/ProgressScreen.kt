@@ -2,17 +2,13 @@ package com.rafaelfelipeac.hermes.features.progress.presentation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.QueryStats
-import androidx.compose.material3.MaterialTheme.colorScheme
-import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -68,7 +64,7 @@ internal fun ProgressContent(
     modifier: Modifier = Modifier,
 ) {
     if (state.emptyReason != null) {
-        Column(
+        Box(
             modifier =
                 modifier
                     .fillMaxSize()
@@ -78,24 +74,13 @@ internal fun ProgressContent(
                         end = SpacingXl,
                         bottom = ProgressScreenBottomPadding,
                     ),
-            verticalArrangement = Arrangement.spacedBy(SpacingXl),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = stringResource(R.string.progress_title),
-                style = typography.headlineSmall,
-                color = colorScheme.onSurface,
+            EmptyStateCard(
+                icon = Icons.Outlined.QueryStats,
+                title = stringResource(R.string.progress_empty_title),
+                body = stringResource(R.string.progress_empty),
             )
-
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                EmptyStateCard(
-                    icon = Icons.Outlined.QueryStats,
-                    title = stringResource(R.string.progress_empty_title),
-                    body = stringResource(R.string.progress_empty),
-                )
-            }
         }
 
         return
@@ -112,14 +97,6 @@ internal fun ProgressContent(
             ),
         verticalArrangement = Arrangement.spacedBy(SpacingXl),
     ) {
-        item {
-            Text(
-                text = stringResource(R.string.progress_title),
-                style = typography.headlineSmall,
-                color = colorScheme.onSurface,
-            )
-        }
-
         items(
             items = state.sections,
             key = { it.key },

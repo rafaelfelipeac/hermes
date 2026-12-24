@@ -760,3 +760,9 @@ The persistence job installs the current stable emulator, so fixing the Android 
 ## Release notes need a nonempty tag match
 
 The release workflow used an awk range whose end pattern also matched its opening heading. The following `sed` then removed that single line, which explains the empty GitHub release body for v1.13.1. Start collecting after the matching heading, stop at the next version, and reject empty results and tag/app-version mismatches before building artifacts.
+
+## Main tab labels can carry the screen title
+
+The selected tab identifies the screen, so repeating its label in the content spends vertical space before the first calendar, card, or section. Removing the title and its spacing recovers that space on Home, Progress, Events, and Browse. Events starts directly with its event sections after removing the introductory subtitle and its grid item. Browse detail screens still need their own titles because the tab navigation is hidden there.
+
+Screen headings and navigation labels have separate resource keys even when their text matches. Removing a heading requires checking each key's callers, then removing its unused translations across every locale. Home shares its heading key with navigation, so that resource still serves the tab label.

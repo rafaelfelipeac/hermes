@@ -8,7 +8,6 @@
     <string name="progress_nav_label">Fortschritt</string>
     <string name="race_events_nav_label">Events</string>
     <string name="browse_nav_label">Entdecken</string>
-    <string name="browse_title">Entdecken</string>
     <string name="browse_backup_import_title">Sicherung und Import</string>
     <string name="settings_nav_label">Optionen</string>
 
@@ -115,7 +114,6 @@
     <string name="weekly_training_drop_preview_without_slot">%1$s | Nr. %2$s</string>
 
     <!-- Progress -->
-    <string name="progress_title">Fortschritt</string>
     <string name="progress_empty_title">Noch kein Fortschritt.</string>
     <string name="progress_empty">Plane ein paar Workouts, um deinen Fortschritt hier zu sehen.</string>
     <string name="progress_section_weekly_trend">Wöchentlicher Abschluss</string>
@@ -146,8 +144,6 @@
 
     <!-- Events -->
     <string name="race_event_label">Event</string>
-    <string name="race_events_title">Events</string>
-    <string name="race_events_subtitle">Verwalte kommende Wettkämpfe und andere Events getrennt von Workouts.</string>
     <string name="race_events_upcoming_title">Bevorstehende Events</string>
     <string name="race_events_empty_title">Noch keine Events.</string>
     <string name="race_events_empty_body">Füge hier oder im Wochenplan ein Event hinzu.</string>
