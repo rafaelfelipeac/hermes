@@ -20,8 +20,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.DialogProperties
 import com.rafaelfelipeac.hermes.R
+import com.rafaelfelipeac.hermes.core.ui.components.DefaultTextFieldKeyboardOptions
 import com.rafaelfelipeac.hermes.core.ui.components.KeyboardAwareDialogForm
 import com.rafaelfelipeac.hermes.core.ui.components.SessionNoteField
+import com.rafaelfelipeac.hermes.core.ui.components.capitalizedFirstCharacter
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.SpacingLg
 import com.rafaelfelipeac.hermes.features.knowledge.presentation.KnowledgeEntry
 
@@ -102,14 +104,16 @@ private fun StandaloneFields(
 ) {
     OutlinedTextField(
         value = title,
-        onValueChange = onTitle,
+        onValueChange = { onTitle(it.capitalizedFirstCharacter()) },
+        keyboardOptions = DefaultTextFieldKeyboardOptions,
         label = { Text(stringResource(R.string.workout_dialog_add_workout_title)) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
     OutlinedTextField(
         value = body,
-        onValueChange = onBody,
+        onValueChange = { onBody(it.capitalizedFirstCharacter()) },
+        keyboardOptions = DefaultTextFieldKeyboardOptions,
         label = { Text(stringResource(R.string.knowledge_regular)) },
         minLines = 3,
         maxLines = 6,

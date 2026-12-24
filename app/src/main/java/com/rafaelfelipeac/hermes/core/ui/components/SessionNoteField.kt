@@ -18,7 +18,7 @@ internal fun SessionNoteField(
 ) {
     OutlinedTextField(
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { onValueChange(it.capitalizedFirstCharacter()) },
         label = { Text(stringResource(R.string.knowledge_reflection)) },
         modifier = Modifier.fillMaxWidth().testTag(SESSION_NOTE_FIELD_TAG),
         keyboardOptions = DefaultTextFieldKeyboardOptions,

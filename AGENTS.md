@@ -31,6 +31,7 @@ Project-level conventions for Codex and similar agents.
 - For any backup export/import contract change (schema, decode, migration, validation), you must follow `docs/backup-compatibility-policy.md` and keep it updated in the same task.
 
 ## UI & resources
+- Default new free-text fields (titles, descriptions and notes) to sentence capitalization. Use `DefaultTextFieldKeyboardOptions` and `capitalizedFirstCharacter()` on edits so pasted text also starts uppercase. Preserve the remaining casing and leave search queries and case-sensitive input unchanged.
 - Compose + Material 3 only; no XML layouts.
 - No hardcoded strings; use `StringProvider` for non-UI formatting/strings.
 - When adding a string to `app/src/main/res/values/strings.xml`, add equivalent entries to all localized `values-*/strings.xml` files.

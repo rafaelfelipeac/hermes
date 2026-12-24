@@ -830,3 +830,5 @@ Center empty states in the remaining content area, following Personal records, i
 Room versions track upgrade paths users actually need. Consolidating the unreleased notes schemas lets version 7 install the final tables directly. An emulator with an intermediate build still needs separate handling. Only the final development schema shared the new version 8 identity, so earlier development databases cannot safely be relabeled by version alone.
 
 Notes trophies count creation events in Activity history. This preserves earned milestones across edits and deletions without reading private text. Restoring notes without their history cannot reconstruct earlier milestones.
+
+Keyboard capitalization is a hint that pasted text can bypass. Applying the shared first-character helper during edits keeps note fields consistent with workout titles while leaving existing notes untouched when opened.
