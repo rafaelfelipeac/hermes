@@ -7,6 +7,7 @@ from xml.etree import ElementTree as ET
 
 from doctor import git, snapshot
 from evidence import REPORTS, digest, discover
+from smoke import validate_runtime
 
 
 def require(condition, detail):
@@ -60,6 +61,8 @@ def validate(path, profile, checks, policy, command):
             require(step["status"] == "passed" and step["exitCode"] == 0, name)
             require(step["log"] == name + ".log" and digest(path.parent / step["log"]) == step["digest"],
                     f"Missing or changed {name} log")
+            if name == "smoke":
+                validate_runtime(step, result["device"])
             if name in REPORTS:
                 check_suite(path.parent, step, result["discovered"][name])
         require(current == snapshot(), "Inputs changed during review")

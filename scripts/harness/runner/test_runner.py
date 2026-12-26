@@ -5,6 +5,7 @@ import subprocess
 import unittest
 
 import test_doctor
+from smoke import home_visible, lease
 
 
 class RunnerTest(unittest.TestCase):
@@ -12,6 +13,9 @@ class RunnerTest(unittest.TestCase):
 
     def setUp(self):
         test_doctor.DoctorTest.setUp(self)
+        temp = self.root / ".superpowers/tmp"
+        temp.mkdir(parents=True)
+        self.env["TMPDIR"] = str(temp)
         shutil.copytree(test_doctor.ROOT / "scripts/harness", self.root / "scripts/harness",
                         dirs_exist_ok=True, ignore=shutil.ignore_patterns("test_*.py", "__pycache__"))
         self.file("scripts/harness/runner/test_example.py",
@@ -21,7 +25,20 @@ class RunnerTest(unittest.TestCase):
         self.file(".sdk/platform-tools/adb", """
 case "$1" in
 devices) printf 'List of devices attached\\nemulator-5554\\tdevice\\n';;
-*) if [ "$3" = get-serialno ]; then echo "$2"; else echo 1; fi;;
+-s)
+    [ "$2" = emulator-5554 ] || exit 10
+    case "$3 $4" in
+    "get-serialno ") echo "$2";;
+    "shell getprop") if [ "$5" = ro.build.version.sdk ]; then echo 32; else echo 1; fi;;
+    "install -r") echo Success;;
+    "shell pm") echo package:/data/app/demo/base.apk;;
+    "pull "*) if [ "$MODE" = wrong ]; then echo old > "$5"; else cp app/build/outputs/apk/debug/app-debug.apk "$5"; fi;;
+    "shell am") [ "$MODE" != crash ] || exit 1; echo "Status: ok"; echo "Activity: $9";;
+    "exec-out uiautomator") echo '<hierarchy><node package="com.rafaelfelipeac.hermes.dev" selected="true" text="Home"/></hierarchy>';;
+    "logcat -b") echo "FATAL EXCEPTION token=hidden";;
+    *) exit 12;;
+    esac;;
+*) exit 11;;
 esac
 """)
         self.file("gradlew", """
@@ -40,6 +57,10 @@ noise)
 interrupt) kill -INT "$PPID"; exit 1;;
 esac
 case "$task" in
+packageDebug)
+    mkdir -p app/build/outputs/apk/debug
+    echo built > app/build/outputs/apk/debug/app-debug.apk
+    exit 0;;
 testDebugUnitTest)
     [ "$MODE" != emptyHost ] || exit 0
     dir=app/build/test-results/testDebugUnitTest;;
@@ -74,6 +95,45 @@ exec "{shutil.which('git')}" "$@"
         report = self.latest()
         (report.parent / "device-0.xml").unlink()
         self.invoke("review", code=1)
+
+    def test_smoke_requires_selected_home_in_debug_package(self):
+        ui = '<hierarchy><node package="com.rafaelfelipeac.hermes.dev" selected="true" content-desc="Home"/></hierarchy>'
+        self.assertTrue(home_visible(ui))
+        label = '<node package="com.rafaelfelipeac.hermes.dev" text="Home"/>'
+        self.assertTrue(home_visible(ui.replace(' content-desc="Home"/>', '>' + label + '</node>')))
+        self.assertFalse(home_visible(ui.replace(' content-desc="Home"/>', '/>' + label)))
+        for invalid in (ui.replace(".dev", ""), ui.replace("true", "false"), ui.replace("Home", "Browse"), ""):
+            self.assertFalse(home_visible(invalid))
+
+    def test_smoke_lease_excludes_another_owner_until_release(self):
+        serial = f"emulator-{os.getpid()}"
+        with lease(serial):
+            with self.assertRaisesRegex(ValueError, "already in use"):
+                with lease(serial):
+                    self.fail("Second owner acquired the emulator")
+        with lease(serial):
+            pass
+
+    def test_smoke_requires_matching_apk_and_reviewable_proof(self):
+        self.env["MODE"] = "wrong"
+        self.assertIn("Installed APK differs", self.invoke("smoke", code=1))
+        self.env.pop("MODE")
+        self.invoke("smoke")
+        self.invoke("review", "--profile", "smoke")
+        self.invoke("review", code=1)
+        report = self.latest()
+        data = json.loads(report.read_text())
+        del data["steps"][-1]["runtime"]["selectedTab"]
+        report.write_text(json.dumps(data))
+        self.invoke("review", "--profile", "smoke", code=1)
+
+    def test_launch_failure_archives_sanitized_crash_log_and_stops_full(self):
+        self.env["MODE"] = "crash"
+        self.assertIn("smoke=failed", self.invoke("verify", "--full", code=1))
+        log = (self.latest().parent / "smoke.log").read_text()
+        self.assertIn("FATAL EXCEPTION", log)
+        self.assertNotIn("hidden", log)
+        self.assertFalse((self.latest().parent / "device.log").exists())
 
     def test_host_cannot_be_promoted_or_reused_after_edit(self):
         self.invoke("verify")
