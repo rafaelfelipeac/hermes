@@ -1,0 +1,242 @@
+"""Run Hermes checks or validate an archived run against this checkout."""
+
+import argparse
+import json
+import os
+import platform
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from doctor import git, prerequisites, save, sdk_root, snapshot
+from evidence import REPORTS, collect, digest, discover, stamps
+
+POLICY = Path("scripts/harness/policy/profiles.json")
+RUNS = Path(".superpowers/runs")
+TASKS = {"detekt": "detekt", "ktlint": "ktlintCheck", "build": "build",
+         "lint": ":app:lintDebug", "jvm": ":app:testDebugUnitTest",
+         "device": ":app:connectedDebugAndroidTest"}
+ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, ET.ParseError, subprocess.SubprocessError)
+
+
+def required(profile):
+    policy = json.loads(POLICY.read_text())
+    if any(not isinstance(policy[key], list) or not policy[key] for key in ("check", "host", "full")):
+        raise ValueError("Empty profile policy")
+    checks = policy["check"]
+    if profile != "check":
+        checks += policy["host"]
+    if profile in ("full", "changed"):
+        checks += policy["full"]
+    if len(set(checks)) != len(checks) or set(checks) - set(TASKS) - {"inventory", "diff", "selfTests"}:
+        raise ValueError("Unknown or duplicate policy check")
+    return checks
+
+
+def command(name, base):
+    if name == "diff":
+        return ["git", "diff", "--check", base]
+    if name == "selfTests":
+        return [sys.executable, "-B", "-m", "unittest", "discover", "-s", "scripts/harness/runner"]
+    return ["./gradlew", TASKS[name], "--rerun", "--console=plain"]
+
+
+def sanitize(text):
+    text = text.replace(str(Path.cwd()), "<repo>").replace(str(Path.home()), "<home>")
+    text = re.sub(r"(?i)(password|token|secret|authorization|api[_-]?key)\s*[:=].*", r"\1=<redacted>", text)
+    return re.sub(r"https?://[^/\s]+@", "https://<redacted>@", text)
+
+
+def execute(cmd, log, env, step):
+    start = time.monotonic()
+    with tempfile.TemporaryFile(mode="w+", errors="replace") as stream:
+        proc = subprocess.Popen(cmd, stdout=stream, stderr=subprocess.STDOUT, env=env)
+        try:
+            while True:
+                try:
+                    step["exitCode"] = proc.wait(timeout=30)
+                    break
+                except subprocess.TimeoutExpired:
+                    if sys.stderr.isatty():
+                        print(f"{step['name']} {time.monotonic() - start:.0f}s", file=sys.stderr)
+        except KeyboardInterrupt:
+            proc.terminate()
+            proc.wait()
+            raise
+        finally:
+            stream.seek(0)
+            output = sanitize(stream.read())
+            log.write_text(output)
+    if proc.returncode:
+        lines = output.splitlines()
+        diagnostic = next((s for s in lines if re.search(r"(?i)error|failed|exception|^e:|\.kt:\d+", s)),
+                          lines[-1] if lines else "Command failed")
+        raise ValueError(f"{diagnostic[:220]} ({len(lines)} log lines at {log})")
+    return output
+
+
+def inventory(result):
+    names = git("ls-files", "-z", "--others", "--exclude-standard").decode().split("\0")
+    for name in filter(None, names):
+        path = Path(name)
+        if path.is_file() and not path.is_symlink():
+            data = path.read_bytes()
+            if b"\0" not in data and re.search(rb"[ \t]+\r?$", data, re.M):
+                raise ValueError(f"Trailing whitespace in {name}")
+    result["discovered"] = discover(result["base"])
+    return json.dumps(result["discovered"])
+
+
+def run_step(result, name, directory):
+    log = directory / f"{name}.log"
+    step = dict(name=name, status="running", log=log.name, exitCode=None)
+    result["steps"].append(step)
+    start = time.monotonic()
+    try:
+        if name == "inventory":
+            log.write_text(inventory(result))
+            step.update(command=["internal", "inventory"], exitCode=0)
+        else:
+            cmd = command(name, result["base"])
+            step["command"] = cmd
+            env = os.environ.copy()
+            if name == "device":
+                env["ANDROID_SERIAL"] = result["device"]
+                adb = Path(sdk_root()) / "platform-tools/adb"
+                devices = subprocess.check_output([adb, "devices"], text=True,
+                                                  stderr=subprocess.DEVNULL, timeout=10)
+                if devices.strip().splitlines()[1:] != [result["device"] + "\tdevice"]:
+                    raise ValueError("Isolate the disposable emulator before running Gradle")
+            before = stamps(name) if name in REPORTS else {}
+            try:
+                output = execute(cmd, log, env, step)
+            except ValueError:
+                if name in REPORTS:
+                    try:
+                        collect(name, before, result["discovered"][name], directory, step)
+                    except ERRORS as error:
+                        result["blockers"].append(sanitize(str(error)))
+                raise
+            if name == "selfTests" and not re.search(r"Ran [1-9]\d* tests? .*\s+OK\s*$", output):
+                raise ValueError(f"Missing or skipped runner tests. See {log}")
+            if name in TASKS:
+                task = TASKS[name].split(":")[-1]
+                step["task"] = task
+                if not re.search(rf"(?m)^> Task (?:\S*:)?{task}\s*$", output):
+                    raise ValueError(f"Missing fresh Gradle task {task}. See {log}")
+            if name in REPORTS:
+                collect(name, before, result["discovered"][name], directory, step)
+        step["status"] = "passed"
+    except KeyboardInterrupt:
+        step["status"] = "interrupted"
+        raise
+    except ERRORS:
+        step["status"] = "failed"
+        if not log.exists():
+            log.write_text("Check failed before command output was available.")
+        raise
+    finally:
+        step["durationSeconds"] = round(time.monotonic() - start, 3)
+        if log.is_file():
+            step["digest"] = digest(log)
+        save(directory / "result.json", result)
+
+
+def run(profile):
+    start = time.monotonic()
+    directory = RUNS / uuid.uuid4().hex
+    directory.mkdir(parents=True)
+    path = directory / "result.json"
+    result = dict(schemaVersion=1, runId=directory.name, profile=profile, report=str(path),
+                  startedAt=datetime.now(timezone.utc).isoformat(), status="running", steps=[],
+                  tools={"python": platform.python_version()}, commands={}, device=None,
+                  lanes={"host": [], "device": [], "inputs": []}, retries=[], blockers=[])
+    save(path, result)
+    code = 1
+    try:
+        before = snapshot()
+        result.update(before)
+        result["requiredChecks"] = required(profile)
+        result["policyDigest"] = digest(POLICY)
+        prerequisites(result)
+        blockers = result["lanes"]["host"][:]
+        if "device" in result["requiredChecks"]:
+            blockers.extend(result["lanes"]["device"])
+        if blockers:
+            result.update(status="blocked", blockers=blockers)
+        else:
+            for name in result["requiredChecks"]:
+                run_step(result, name, directory)
+            if before != snapshot():
+                raise ValueError("Inputs changed during verification")
+            result["status"] = "passed"
+            code = 0
+    except KeyboardInterrupt:
+        result["status"] = "interrupted"
+        code = 130
+    except ERRORS as error:
+        result["status"] = "failed"
+        result["blockers"].append(sanitize(str(error)))
+        if result["steps"]:
+            code = result["steps"][-1]["exitCode"] or 1
+            if code < 0:
+                code = 128 - code
+    result.update(exitCode=code, durationSeconds=round(time.monotonic() - start, 3))
+    save(path, result)
+    summary(result)
+    return code
+
+
+def summary(result):
+    profile = {"host": "host-only", "changed": "changed → full"}.get(result["profile"], result["profile"])
+    print(f"{profile} {result['status']} ({result['durationSeconds']}s)")
+    if result["steps"]:
+        print(" ".join(f"{s['name']}={s['status']}" for s in result["steps"]))
+    for step in result["steps"]:
+        if "executed" in step:
+            print(f"{step['name']} {len(step['executed'])} IDs, {len(step['failures'])} failures, "
+                  f"{len(step['skips'])} skips")
+    if not any("executed" in step for step in result["steps"]):
+        print("No test execution credited")
+    omitted = set(result.get("requiredChecks", [])) - {step["name"] for step in result["steps"]}
+    if omitted:
+        print("Not run:", ", ".join(sorted(omitted)))
+    print(f"Retries {len(result['retries'])} • {result['report']}")
+    if result["status"] != "passed" and result["steps"]:
+        print("Last check log", Path(result["report"]).parent / result["steps"][-1]["log"])
+    for blocker in result["blockers"]:
+        print(blocker)
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="./hermes", description=__doc__)
+    commands = parser.add_subparsers(required=True, dest="command")
+    commands.add_parser("doctor")
+    commands.add_parser("check")
+    verify = commands.add_parser("verify")
+    flags = verify.add_mutually_exclusive_group()
+    flags.add_argument("--full", action="store_const", dest="profile", const="full")
+    flags.add_argument("--changed", action="store_const", dest="profile", const="changed")
+    review = commands.add_parser("review")
+    review.add_argument("report", nargs="?", type=Path)
+    review.add_argument("--profile", choices=["check", "host", "full", "changed"], default="full")
+    args = parser.parse_args()
+    if args.command == "review":
+        from review import validate
+        try:
+            return validate(args.report, args.profile, required(args.profile), POLICY, command)
+        except ERRORS as error:
+            print(f"Review failed. Check profile policy. {error}")
+            return 1
+    return run("check" if args.command == "check" else args.profile or "host")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

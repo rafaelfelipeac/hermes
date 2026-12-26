@@ -1,0 +1,90 @@
+"""Hermes Kotlin discovery and fresh JUnit evidence for the current Android variants."""
+
+import hashlib
+import re
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from doctor import git
+
+REPORTS = {
+    "jvm": Path("app/build/test-results/testDebugUnitTest"),
+    "device": Path("app/build/outputs/androidTest-results/connected/debug"),
+}
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def ids(source):
+    if re.search(r"@(Ignore|Disabled|EnabledIf|DisabledIf)\b", source):
+        raise ValueError("Disabled tests require review")
+    methods = re.findall(r"@Test\b(?:\s+@Suppress\([^)]*\))?\s+fun (\w+)\(", source)
+    if len(methods) != len(re.findall(r"@Test\b", source)):
+        raise ValueError("Unrecognized test declaration")
+    if not methods:
+        return []
+    package = re.search(r"(?m)^package ([\w.]+)", source)
+    classes = re.findall(r"(?m)^(?:internal )?class (\w+Test)\b", source)
+    if not package or len(classes) != 1:
+        raise ValueError("Unrecognized test class")
+    return [f"{package[1]}.{classes[0]}#{method}" for method in methods]
+
+
+def discover(base):
+    lanes = {}
+    for lane, folder in (("jvm", "test"), ("device", "androidTest")):
+        root = Path("app/src") / folder
+        found = []
+        if any(root.rglob("*.java")):
+            raise ValueError("Java test discovery requires a policy update")
+        for path in root.rglob("*.kt"):
+            found.extend(ids(path.read_text()))
+        if not found or len(found) != len(set(found)):
+            raise ValueError(f"Empty or duplicate {lane} discovery")
+        previous = set()
+        for path in git("ls-tree", "-r", "--name-only", base, "--", str(root)).decode().splitlines():
+            if path.endswith(".kt"):
+                previous.update(ids(git("show", f"{base}:{path}").decode()))
+        missing = previous - set(found)
+        if missing:
+            raise ValueError(f"Removed test requires review: {min(missing)}")
+        lanes[lane] = sorted(found)
+    return lanes
+
+
+def stamps(lane):
+    return {p: (p.stat().st_mtime_ns, p.stat().st_ino) for p in REPORTS[lane].rglob("TEST-*.xml")}
+
+
+def collect(lane, before, expected, directory, step):
+    executed, failures, skips = [], [], []
+    step.update(executed=executed, failures=failures, skips=skips, reports={})
+    for path, stamp in sorted(stamps(lane).items()):
+        if before.get(path) == stamp:
+            raise ValueError(f"Stale {lane} XML")
+        suite = ET.parse(path).getroot()
+        cases = suite.findall(".//testcase")
+        if suite.tag not in ("testsuite", "testsuites") or not cases or int(suite.get("tests", "-1")) != len(cases):
+            raise ValueError(f"Invalid {lane} suite")
+        clean = ET.Element("testsuite", tests=str(len(cases)))
+        for case in cases:
+            test = case.attrib["classname"] + "#" + case.attrib["name"]
+            executed.append(test)
+            outcome = "passed"
+            if case.find("skipped") is not None:
+                skips.append(test)
+                outcome = "skipped"
+            if case.find("failure") is not None or case.find("error") is not None:
+                failures.append(test)
+                outcome = "failed"
+            ET.SubElement(clean, "testcase", id=test, outcome=outcome)
+        target = directory / f"{lane}-{len(step['reports'])}.xml"
+        ET.ElementTree(clean).write(target)
+        step["reports"][target.name] = digest(target)
+        if any(int(suite.get(k, 0)) for k in ("failures", "errors", "skipped")):
+            raise ValueError(f"{lane} suite reports failures or skips")
+    if not executed or sorted(executed) != expected or failures or skips:
+        raise ValueError(f"{lane} expected {len(expected)} IDs, got {len(executed)}, "
+                         f"{len(failures)} failures, {len(skips)} skips")
