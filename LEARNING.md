@@ -822,3 +822,7 @@ The local main branch, GitHub main and the notes checkout contained 30, 31 and 3
 ## Harness execution evidence — 2026-12-24
 
 The connected test task returned success twice while its runner could not reach the emulator. Conversely, an earlier XML file survived later commands that executed no tests. Pair each invocation with its task outcome and fresh report before crediting coverage. Comparing IDs alone also hides changes in failure cause, as the session editor reached different assertions on consecutive runs.
+
+## Harness preflight — 2026-12-26
+
+A matching serial and completed boot establish reachability only for the ADB client that made those probes. A Gradle subprocess can still use a different endpoint. Keep doctor evidence separate from executed test IDs, and fingerprint the working files on both sides of the probes so an edit during preflight invalidates the result. ADB diagnostics on stderr can echo the requested serial even when stdout is empty. Only stdout should supply device evidence.
