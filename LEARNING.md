@@ -814,3 +814,11 @@ Notes trophies count creation events in Activity history. This preserves earned 
 Keyboard capitalization is a hint that pasted text can bypass. Applying the shared first-character helper during edits keeps note fields consistent with workout titles while leaving existing notes untouched when opened.
 
 The Knowledge Base can offer the same confirmed delete action for every saved note because the entry key distinguishes general notes from sessions with the same numeric ID. Linked deletion clears only the reflection and its timestamp. The session picker stays selection-only.
+
+## Harness rollout — 2026-12-23
+
+The local main branch, GitHub main and the notes checkout contained 30, 31 and 33 instrumented test files respectively. Pinning discovery to a commit prevents branch differences from looking like lost coverage. Keep runtime test IDs separate from file counts so a silently filtered suite is visible.
+
+## Harness execution evidence — 2026-12-24
+
+The connected test task returned success twice while its runner could not reach the emulator. Conversely, an earlier XML file survived later commands that executed no tests. Pair each invocation with its task outcome and fresh report before crediting coverage. Comparing IDs alone also hides changes in failure cause, as the session editor reached different assertions on consecutive runs.
