@@ -1,0 +1,5 @@
+{
+  "check": ["diff", "inventory", "detekt", "ktlint"],
+  "host": ["build", "lint", "jvm"],
+  "full": ["selfTests", "device"]
+}

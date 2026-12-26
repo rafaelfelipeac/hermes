@@ -1,0 +1,70 @@
+"""Reconcile archived evidence with current checkout and policy."""
+
+import json
+import subprocess
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+from doctor import git, snapshot
+from evidence import REPORTS, digest, discover
+
+
+def require(condition, detail):
+    if not condition:
+        raise ValueError(detail)
+
+
+def check_suite(directory, step, expected):
+    actual = []
+    for index in range(len(step["reports"])):
+        name = f"{step['name']}-{index}.xml"
+        path = directory / name
+        require(digest(path) == step["reports"][name], f"Changed report {name}")
+        suite = ET.parse(path).getroot()
+        require(suite.tag == "testsuite" and len(suite) == int(suite.attrib["tests"]) > 0, name)
+        for case in suite:
+            require(case.tag == "testcase" and case.attrib["outcome"] == "passed", name)
+            actual.append(case.attrib["id"])
+    require(actual and sorted(actual) == expected and actual == step["executed"]
+            and step["failures"] == [] and step["skips"] == [], "Incomplete execution evidence")
+
+
+def validate(path, profile, checks, policy, command):
+    try:
+        if path is None:
+            path = max(Path(".superpowers/runs").glob("*/result.json"),
+                       key=lambda item: item.stat().st_mtime_ns, default=None)
+        require(path, "No result found")
+        result = json.loads(path.read_text())
+        current = snapshot()
+        paths = set(git("diff", "--name-only", "-z", current["base"]).decode().split("\0"))
+        paths.update(git("ls-files", "--others", "--exclude-standard", "-z").decode().split("\0"))
+        risky = sorted(p for p in paths if p.startswith(("scripts/", ".github/", "config/", "app/schemas/"))
+                       or p.endswith((".gradle.kts", "AGENTS.md", "hermes", "Test.kt")))
+        print(f"Policy and sensitive paths ({len(risky)}):", ", ".join(risky[:8]) or "none")
+        if len(risky) > 8:
+            print(f"{len(risky)-8} omitted. See git diff --name-only {current['base']} and git status -uall")
+        require(result["schemaVersion"] == 1 and result["runId"] == path.parent.name, "Invalid run")
+        require(result["policyDigest"] == digest(policy), "Policy changed")
+        require(result["profile"] == profile, f"Expected {profile}, found {result['profile']}")
+        require(result["status"] == "passed" and result["exitCode"] == 0 and result["blockers"] == [],
+                f"Run status {result['status']}")
+        require(all(result[k] == v for k, v in current.items()), "Stale inputs")
+        require(result["requiredChecks"] == checks == [s["name"] for s in result["steps"]],
+                "Missing or unexpected checks")
+        require(result["discovered"] == discover(current["base"]), "Discovery changed")
+        for step in result["steps"]:
+            name = step["name"]
+            expected = ["internal", "inventory"] if name == "inventory" else command(name, current["base"])
+            require(step["command"] == expected, f"Wrong command for {name}")
+            require(step["status"] == "passed" and step["exitCode"] == 0, name)
+            require(step["log"] == name + ".log" and digest(path.parent / step["log"]) == step["digest"],
+                    f"Missing or changed {name} log")
+            if name in REPORTS:
+                check_suite(path.parent, step, result["discovered"][name])
+        require(current == snapshot(), "Inputs changed during review")
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, ET.ParseError, subprocess.SubprocessError) as error:
+        print(f"Review failed: {error}. Rerun the {profile} profile and review its result.")
+        return 1
+    print(f"Review passed for {profile} only • {path}")
+    return 0

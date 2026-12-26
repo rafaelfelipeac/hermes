@@ -5,4 +5,7 @@ if ! python3 -I -B -c "import sys; sys.exit(sys.version_info < (3, 9))" 2>/dev/n
     echo "Hermes requires Python 3.9+ on PATH" >&2
     exit 2
 fi
+if [ "${1:-}" != doctor ]; then
+    exec python3 -I -B scripts/harness/runner/run.py "$@"
+fi
 exec python3 -I -B scripts/harness/runner/doctor.py "$@"

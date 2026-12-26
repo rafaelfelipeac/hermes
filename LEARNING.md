@@ -826,3 +826,7 @@ The connected test task returned success twice while its runner could not reach 
 ## Harness preflight — 2026-12-26
 
 A matching serial and completed boot establish reachability only for the ADB client that made those probes. A Gradle subprocess can still use a different endpoint. Keep doctor evidence separate from executed test IDs, and fingerprint the working files on both sides of the probes so an edit during preflight invalidates the result. ADB diagnostics on stderr can echo the requested serial even when stdout is empty. Only stdout should supply device evidence.
+
+## Harness verification — 2026-12-26
+
+H0's JVM XML uses individual suites while Android nests suites in a single report. Comparing exact class and method IDs reconciled all 396 JVM and 187 device cases across those shapes. A successful process, a matching count, or an unchanged XML file alone cannot show that the requested tests ran. Archive per-command evidence before later Gradle tasks replace it, and require a separate profile match during review.
