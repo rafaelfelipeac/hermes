@@ -31,6 +31,8 @@ echo "> Task :app:$task"
 case "$MODE" in
 edit) echo changed > new.kt;;
 noise)
+    echo "w: Old.kt:1 deprecated"
+    echo "> Task :app:$task FAILED"
     yes before | head -120
     echo "error Example.kt:42 token=hidden"
     yes after | head -120
@@ -38,7 +40,9 @@ noise)
 interrupt) kill -INT "$PPID"; exit 1;;
 esac
 case "$task" in
-testDebugUnitTest) dir=app/build/test-results/testDebugUnitTest;;
+testDebugUnitTest)
+    [ "$MODE" != emptyHost ] || exit 0
+    dir=app/build/test-results/testDebugUnitTest;;
 connectedDebugAndroidTest)
     [ "$ANDROID_SERIAL" = emulator-5554 ] || exit 11
     [ "$MODE" != empty ] || exit 0
@@ -86,9 +90,17 @@ exec "{shutil.which('git')}" "$@"
         previous.write_text((self.root / "app/build/test-results/testDebugUnitTest/TEST-demo.xml").read_text())
         self.assertIn("Stale", self.invoke("verify", "--full", code=1))
 
+    def test_zero_exit_without_host_xml_fails(self):
+        self.env["MODE"] = "emptyHost"
+        self.invoke("verify", code=1)
+        result = json.loads(self.latest().read_text())
+        self.assertEqual(result["steps"][-1]["name"], "jvm")
+        self.assertEqual(result["steps"][-1]["exitCode"], 0)
+        self.assertEqual(result["status"], "failed")
+
     def test_noisy_failure_preserves_diagnostic_log_and_exit(self):
         self.env["MODE"] = "noise"
-        output = self.invoke("check", code=23)
+        output = self.invoke("verify", code=23)
         self.assertIn("Example.kt:42", output)
         log = (self.latest().parent / "detekt.log").read_text()
         self.assertGreater(len(log.splitlines()), 240)

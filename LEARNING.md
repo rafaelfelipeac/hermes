@@ -830,3 +830,7 @@ A matching serial and completed boot establish reachability only for the ADB cli
 ## Harness verification — 2026-12-26
 
 H0's JVM XML uses individual suites while Android nests suites in a single report. Comparing exact class and method IDs reconciled all 396 JVM and 187 device cases across those shapes. A successful process, a matching count, or an unchanged XML file alone cannot show that the requested tests ran. Archive per-command evidence before later Gradle tasks replace it, and require a separate profile match during review.
+
+## Host CI evidence — 2026-12-26
+
+Gradle can print a failed task banner long before the useful source location. Prefer that location in the compact summary and keep the whole sanitized log for context. Bash pipefail preserves the launcher failure through tee, while separate always-run steps can still upload evidence and link it. Host review checks fresh JVM IDs even when Gradle exits zero, a failure mode H0 exposed on devices.

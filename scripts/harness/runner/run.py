@@ -76,8 +76,11 @@ def execute(cmd, log, env, step):
             log.write_text(output)
     if proc.returncode:
         lines = output.splitlines()
-        diagnostic = next((s for s in lines if re.search(r"(?i)error|failed|exception|^e:|\.kt:\d+", s)),
-                          lines[-1] if lines else "Command failed")
+        diagnostic = next((s for s in lines if not s.startswith("w:")
+                           and re.search(r"(?i)\.kts?:\d+|^e:|\berror\b", s)), None)
+        if not diagnostic:
+            diagnostic = next((s for s in lines if re.search(r"(?i)failed|exception", s)),
+                              lines[-1] if lines else "Command failed")
         raise ValueError(f"{diagnostic[:220]} ({len(lines)} log lines at {log})")
     return output
 
