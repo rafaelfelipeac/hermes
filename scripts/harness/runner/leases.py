@@ -1,6 +1,6 @@
 """Local cooperative ownership for linked tasks and verification."""
 
-import argparse
+import hashlib
 import fcntl
 import json
 import os
@@ -88,6 +88,7 @@ def ownership(directory, serial=None, paths=(), **details):
 
 def inputs(base):
     return dict(snapshot(), paths=sorted(changed_paths(base)),
+                index=hashlib.sha256(git("ls-files", "--stage", "-z")).hexdigest(),
                 main=git("rev-parse", "origin/main").decode().strip())
 
 
@@ -99,6 +100,10 @@ def status(directory):
     owner = json.loads((directory / "owner.json").read_text())
     print(f"{journal['objective']} • {journal['branch']} • {journal['inputs']['head']}")
     print(f"Checkpoint {directory} updated {journal['updated']}, last heartbeat {owner['heartbeat']}")
+    print(f"Scope {journal['actions']} • {journal['paths']} • device {owner['device']}")
+    if journal.get("lastGreen"):
+        green = journal["lastGreen"]
+        print(f"Historical full pass {green['head']} • {green['report']}")
     if owner["state"] == "holding" and time.time() - owner["heartbeat"] > 15:
         print("Stale heartbeat. Confirm ownership with a fresh lease.")
     for key in ("completed", "decision", "blocker", "next"):
@@ -107,7 +112,29 @@ def status(directory):
     return current
 
 
-def task(args):
+def restore(args):
+    args.resume = args.resume.resolve()
+    previous = json.loads((args.resume / "checkpoint.json").read_text())
+    owner = json.loads((args.resume / "owner.json").read_text())
+    scope = dict(branch=previous["branch"], objective=previous["objective"], path=previous["paths"],
+                 action=previous["actions"], device=owner["device"])
+    for key, value in scope.items():
+        if getattr(args, key) is not None and getattr(args, key) != value:
+            raise ValueError("Scope changed. Start a new task.")
+        setattr(args, key, value)
+    if not isinstance(args.action, list) or not set(args.action) <= {"edit", "verify"}:
+        raise ValueError("Invalid checkpoint actions")
+    args.base = args.base or previous["base"]
+    for key in ("completed", "decision", "blocker", "next"):
+        if getattr(args, key) is None:
+            setattr(args, key, previous[key])
+    return previous
+
+
+def task(args, evidence):
+    previous = restore(args) if args.resume else {}
+    if not all((args.branch, args.base, args.objective, args.path, args.action)):
+        raise ValueError("Supply branch, base, objective, path and action or resume a checkpoint")
     base = git("rev-parse", "--verify", "--end-of-options", args.base + "^{commit}").decode().strip()
     root = args.tree.resolve()
     if args.minutes <= 0 or args.branch.startswith(("codex/", "-")):
@@ -117,8 +144,6 @@ def task(args):
             raise ValueError("Use normalized repository-relative paths")
     if args.branch == "main" or (args.create and args.resume):
         raise ValueError("Use a task branch and choose create or resume")
-    if args.resume:
-        args.resume = args.resume.resolve()
     if args.create:
         if root.exists() or Path.cwd() in root.parents:
             raise ValueError("Choose a new worktree outside this checkout")
@@ -135,16 +160,25 @@ def task(args):
     with ownership(directory, args.device, args.path, branch=args.branch, base=base,
                    owner=args.owner, objective=args.objective, actions=args.action, minutes=args.minutes):
         if args.resume:
-            previous = json.loads((args.resume / "checkpoint.json").read_text())
             if previous["base"] != base or not status(args.resume):
                 raise ValueError("Cannot resume this checkpoint")
         journal = dict(worktree=str(root), branch=args.branch, base=base, objective=args.objective,
                        owner=args.owner, paths=args.path, actions=args.action, minutes=args.minutes,
-                       previous=str(args.resume) if args.resume else None)
+                       lastGreen=previous.get("lastGreen"), previous=str(args.resume) if args.resume else None)
 
         def checkpoint():
-            journal.update(updated=time.time(), inputs=inputs(base), completed=args.completed,
-                           decision=args.decision, blocker=args.blocker, next=args.next)
+            current = inputs(base)
+            result = evidence()
+            if result["verified"]:
+                if inputs(base) != current:
+                    raise ValueError("Inputs changed during checkpoint review")
+                journal["lastGreen"] = result
+            journal.update(updated=time.time(), inputs=current, verification=result,
+                           completed=args.completed or "Setup only",
+                           decision=args.decision or "Keep isolated pending review",
+                           blocker=args.blocker if args.blocker is not None else (
+                               "Await review" if result["verified"] else "Verification pending"),
+                           next=args.next or "./hermes verify --full")
             save(directory / "checkpoint.json", journal)
 
         while True:
@@ -161,13 +195,10 @@ def configure(commands):
     parser.add_argument("--create", action="store_true")
     parser.add_argument("--device")
     parser.add_argument("--resume", type=Path)
-    parser.add_argument("--completed", default="Setup only")
-    parser.add_argument("--decision", default="Keep isolated pending review")
-    parser.add_argument("--blocker", default="Verification pending")
-    parser.add_argument("--next", default="./hermes verify --full")
     commands.add_parser("status").add_argument("directory", nargs="?", type=Path)
-    for field in ("branch", "base", "owner", "objective"):
-        parser.add_argument("--" + field, required=True)
+    for field in ("branch", "base", "objective", "completed", "decision", "blocker", "next"):
+        parser.add_argument("--" + field)
+    parser.add_argument("--owner", required=True)
     parser.add_argument("--minutes", type=int, required=True)
-    parser.add_argument("--path", action="append", required=True)
-    parser.add_argument("--action", action="append", choices=("edit", "verify"), required=True)
+    parser.add_argument("--path", action="append")
+    parser.add_argument("--action", action="append", choices=("edit", "verify"))

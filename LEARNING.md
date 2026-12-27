@@ -884,3 +884,7 @@ A class-level dependency search correctly caught indirect platform calls but als
 ### H4a · Recovery and ownership
 
 A silent worker may still own a build. Keep the lock inode stable and let the kernel arbitrate access even after a missed heartbeat. Passing the descriptor to Gradle protects the client if its launcher disappears. Separate journals preserve the interrupted worker’s evidence. A new locale and a new key can each pass independently while their combination lacks a translation, so rerun verification on the combined inputs.
+
+### H4b · Recovering a reviewed task
+
+A worker can stage an edit and restore the working file without changing its visible contents or the list of changed paths. Fingerprinting the index separately catches that difference before a handoff. Keep the last reviewed full pass as history and recheck its evidence on recovery, since a missing report or an interrupted rerun changes what the next worker can claim.

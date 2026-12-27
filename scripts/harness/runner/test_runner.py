@@ -182,6 +182,31 @@ exec "{shutil.which('git')}" "$@"
         (report.parent / "device-0.xml").unlink()
         self.invoke("review", code=1)
 
+    def test_checkpoint_evidence_rechecks_full_results(self):
+        self.invoke("verify", "--full")
+        report = self.latest()
+        script = """
+import json, sys
+sys.path.insert(0, 'scripts/harness/runner')
+from run import latest_evidence
+print(json.dumps(latest_evidence()))
+"""
+
+        def evidence():
+            return json.loads(subprocess.check_output(["python3", "-IB", "-c", script],
+                                                      cwd=self.root, env=self.env))
+
+        result = evidence()
+        self.assertTrue(result["verified"], result)
+        self.assertEqual(result["report"], str(report.relative_to(self.root)))
+        self.assertEqual(result["fingerprint"], json.loads(report.read_text())["inputFingerprint"])
+        (report.parent / "device-0.xml").unlink()
+        self.assertFalse(evidence()["verified"])
+        report.write_text('{"profile":"full","status":"interrupted"}')
+        self.assertIn("incomplete", evidence()["reason"])
+        report.write_text("{")
+        self.assertIn("Unreadable", evidence()["reason"])
+
     def test_smoke_requires_selected_home_in_debug_package(self):
         ui = '<hierarchy><node package="com.rafaelfelipeac.hermes.dev" selected="true" content-desc="Home"/></hierarchy>'
         self.assertTrue(home_visible(ui))

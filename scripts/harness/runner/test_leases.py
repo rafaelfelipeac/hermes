@@ -15,7 +15,7 @@ class LeaseTest(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.root = Path(temporary.name).resolve()
         self.repo = self.root / "repo"
         self.repo.mkdir()
         self.git("init", "-q")
@@ -29,9 +29,11 @@ class LeaseTest(unittest.TestCase):
     def git(self, *args):
         subprocess.run(["git", *args], cwd=self.repo, check=True)
 
+    def launcher(self, branch):
+        return [sys.executable, "-IB", ROOT / "scripts/harness/runner/run.py", "task", self.root / branch]
+
     def command(self, branch, *args):
-        return [sys.executable, "-IB", ROOT / "scripts/harness/runner/run.py", "task",
-                self.root / branch, "--branch", branch, "--base", "HEAD", "--owner", "worker",
+        return [*self.launcher(branch), "--branch", branch, "--base", "HEAD", "--owner", "worker",
                 "--objective", "fixture", "--minutes", "1", "--path", "src", "--action", "edit", *args]
 
     def start(self, *args):
@@ -70,6 +72,46 @@ class LeaseTest(unittest.TestCase):
         self.assertIn("Stale inputs", self.invoke(1, "one", "--resume", directory))
         self.assertEqual(source.read_text(), "preserve")
         self.invoke(0, "one")
+
+    def test_checkpoint_only_resume_preserves_scope_and_rejects_index_drift(self):
+        proc, directory = self.start("one", "--create", "--device", self.serial,
+                                     "--decision", "Preserve pending edits", "--next", "Review")
+        proc.communicate("\n", timeout=10)
+        tree = self.root / "one"
+        cmd = self.launcher("one") + ["--owner", "new", "--minutes", "2"]
+
+        def resume(checkpoint, *extra):
+            return subprocess.run([*cmd, "--resume", checkpoint, *extra], cwd=self.repo, input="\n", text=True,
+                                  capture_output=True, timeout=10)
+
+        refused = resume(directory, "--path", "other")
+        self.assertIn("Scope changed", refused.stderr)
+        self.assertEqual(refused.returncode, 1)
+        result = resume(directory)
+        self.assertEqual(result.returncode, 0, result)
+        records = list((tree / ".superpowers/tasks").glob("*/checkpoint.json"))
+        self.assertEqual(len(records), 2)
+        restored = next(p for p in records if p.parent != directory)
+        journal = json.loads(restored.read_text())
+        self.assertEqual(journal["owner"], "new")
+        self.assertEqual(journal["actions"], ["edit"])
+        self.assertEqual(journal["decision"], "Preserve pending edits")
+        self.assertEqual(journal["next"], "Review")
+        self.assertEqual(json.loads((restored.parent / "owner.json").read_text())["device"], self.serial)
+        self.assertFalse(journal["verification"]["verified"])
+        self.assertIsNone(journal["lastGreen"])
+        source = tree / "src"
+        source.write_text("first")
+        self.invoke(0, "one")
+        latest = max((tree / ".superpowers/tasks").glob("*/checkpoint.json"),
+                     key=lambda path: path.stat().st_mtime_ns)
+        source.write_text("staged")
+        self.git("-C", str(tree), "add", "src")
+        source.write_text("first")
+        result = resume(latest.parent)
+        self.assertEqual(result.returncode, 1, result)
+        self.assertIn("Stale inputs", result.stdout)
+        self.assertEqual(source.read_text(), "first")
 
     def test_heavy_queue_does_not_block_light_work(self):
         code = "from leases import claim\nwith claim('build', wait=True): print('acquired')"

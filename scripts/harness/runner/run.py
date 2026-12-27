@@ -1,6 +1,7 @@
 """Run Hermes checks or validate an archived run against this checkout."""
 
 import argparse
+import io
 import json
 import os
 import platform
@@ -10,7 +11,7 @@ import sys
 import tempfile
 import time
 import uuid
-from contextlib import nullcontext
+from contextlib import nullcontext, redirect_stdout
 from datetime import datetime, timezone
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -284,6 +285,29 @@ def summary(result):
         print(blocker)
 
 
+def latest_evidence():
+    from review import validate
+
+    report = max(RUNS.glob("*/result.json"), key=lambda item: item.stat().st_mtime_ns, default=None)
+    result = dict(verified=False, report=str(report) if report else None, reason="No evidence available")
+    if report is None:
+        return result
+    try:
+        observed = json.loads(report.read_text())
+        result.update(head=observed.get("head"), fingerprint=observed.get("inputFingerprint"),
+                      profile=observed.get("profile"), status=observed.get("status"))
+        if result["profile"] != "full" or result["status"] != "passed":
+            result["reason"] = "Full verification incomplete. Run ./hermes verify --full"
+            return result
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code = validate(report, "full", required, POLICY, command)
+        result.update(verified=code == 0, reason=output.getvalue().strip().splitlines()[-1])
+    except ERRORS as error:
+        result["reason"] = f"Unreadable evidence. {error}"
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(prog="./hermes", description=__doc__)
     commands = parser.add_subparsers(required=True, dest="command")
@@ -300,23 +324,21 @@ def main():
     configure(commands)
     args = parser.parse_args()
     if args.command == "status":
-        from review import validate
         try:
             directory = args.directory or max((Path(".superpowers/tasks")).glob("*/checkpoint.json"),
                                              key=lambda item: item.stat().st_mtime_ns).parent
             if not status(directory):
                 return 1
-            report = max(RUNS.glob("*/result.json"), key=lambda item: item.stat().st_mtime_ns, default=None)
-            if report:
-                evidence = json.loads(report.read_text())
-                print(f"Latest evidence {report} • {evidence['status']} • {evidence.get('head')}")
-            return validate(report, "full", required, POLICY, command)
+            evidence = latest_evidence()
+            print(f"Latest evidence {evidence['report']} • {evidence.get('status', 'unknown')}")
+            print(evidence["reason"])
+            return 0 if evidence["verified"] else 1
         except ERRORS as error:
             print(f"Status unavailable. {error}")
             return 1
     if args.command == "task":
         try:
-            task(args)
+            task(args, latest_evidence)
             return 0
         except (EOFError, *ERRORS) as error:
             print(f"Task stopped. {error}", file=sys.stderr)
