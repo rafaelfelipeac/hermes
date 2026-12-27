@@ -852,3 +852,7 @@ The version-card test kept requesting 1.12.0-dev after the release notes moved t
 ## Filtered migration coverage — 2026-12-26
 
 The comma-separated class filter returned success with only five of ten migration tests in the XML, both locally and on GitHub. Running one class per invocation adds two Gradle starts but makes each selection independently verifiable. Archive the reports before the next invocation reuses their paths and compare fresh IDs with the Kotlin declarations.
+
+## Quick Add on shorter screens — 2026-12-26
+
+The first hosted full run executed all 187 device IDs, yet the total challenge test failed before tapping +1. Reducing the API 32 emulator height from 1920 to 1620 pixels at 420 dpi reproduced the failure. Scrolling the lazy list to the Quick Add card and bringing the card into view kept the visibility assertions meaningful across both sizes. Keep the migration job until the corrected suite passes on GitHub.

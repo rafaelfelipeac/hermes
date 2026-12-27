@@ -517,6 +517,9 @@ class ChallengesScreenTest {
         }
 
         composeRule.onNodeWithText(challenge.title).performClick()
+        composeRule.onNodeWithTag(CHALLENGES_TAG_DETAIL)
+            .performScrollToNode(hasTestTag(CHALLENGES_TAG_DETAIL_QUICK_ADD))
+        composeRule.onNodeWithTag(CHALLENGES_TAG_DETAIL_QUICK_ADD).performScrollTo()
         composeRule
             .onNodeWithText(context.getString(R.string.challenges_quick_add_button, "1"))
             .assertIsDisplayed()
