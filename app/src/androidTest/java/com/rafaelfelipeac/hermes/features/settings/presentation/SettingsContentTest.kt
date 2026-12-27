@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import com.rafaelfelipeac.hermes.BuildConfig.VERSION_NAME
 import com.rafaelfelipeac.hermes.R
 import com.rafaelfelipeac.hermes.core.AppConstants.NEW_LINE
 import com.rafaelfelipeac.hermes.core.AppConstants.NEW_LINE_TOKEN
@@ -29,7 +30,6 @@ import org.junit.Rule
 import org.junit.Test
 
 private const val APP_VERSION_TEST = "0.0.0-test"
-private const val APP_VERSION_WITH_RELEASE_NOTES = "1.12.0-dev"
 
 class SettingsContentTest {
     @get:Rule
@@ -140,7 +140,7 @@ class SettingsContentTest {
         composeRule.setContent {
             SettingsContent(
                 state = settingsState(),
-                appVersion = APP_VERSION_WITH_RELEASE_NOTES,
+                appVersion = VERSION_NAME,
                 onThemeClick = {},
                 onLanguageClick = {},
                 onWeekStartClick = {},

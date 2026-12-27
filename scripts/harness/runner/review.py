@@ -6,7 +6,8 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from doctor import git, snapshot
-from evidence import REPORTS, digest, discover
+from evidence import REPORTS, device_coverage, digest, discover
+from smoke import validate_runtime
 
 
 def require(condition, detail):
@@ -60,8 +61,13 @@ def validate(path, profile, checks, policy, command):
             require(step["status"] == "passed" and step["exitCode"] == 0, name)
             require(step["log"] == name + ".log" and digest(path.parent / step["log"]) == step["digest"],
                     f"Missing or changed {name} log")
+            if name == "smoke":
+                validate_runtime(step, result["device"])
             if name in REPORTS:
                 check_suite(path.parent, step, result["discovered"][name])
+            if name == "device":
+                require(step["coverage"] == device_coverage(result["discovered"][name], step["executed"]),
+                        "Invalid device coverage")
         require(current == snapshot(), "Inputs changed during review")
     except (OSError, ValueError, TypeError, KeyError, AttributeError, ET.ParseError, subprocess.SubprocessError) as error:
         print(f"Review failed: {error}. Rerun the {profile} profile and review its result.")

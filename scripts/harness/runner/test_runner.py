@@ -5,6 +5,7 @@ import subprocess
 import unittest
 
 import test_doctor
+from smoke import home_visible, lease
 
 
 class RunnerTest(unittest.TestCase):
@@ -12,16 +13,34 @@ class RunnerTest(unittest.TestCase):
 
     def setUp(self):
         test_doctor.DoctorTest.setUp(self)
+        temp = self.root / ".superpowers/tmp"
+        temp.mkdir(parents=True)
+        self.env["TMPDIR"] = str(temp)
         shutil.copytree(test_doctor.ROOT / "scripts/harness", self.root / "scripts/harness",
                         dirs_exist_ok=True, ignore=shutil.ignore_patterns("test_*.py", "__pycache__"))
         self.file("scripts/harness/runner/test_example.py",
                   "import unittest\nclass Test(unittest.TestCase):\n    def test_ok(self): pass")
         for lane in ("test", "androidTest"):
             self.file(f"app/src/{lane}/ExampleTest.kt", "package demo\nclass ExampleTest {\n@Test fun works() {}\n}")
+        self.file(".github/workflows/build-and-lint.yml", "RunnerArguments.class=demo.MigrationTest")
+        self.file("app/src/androidTest/MigrationTest.kt", "package demo\nclass MigrationTest { @Test fun upgrade() {} }")
         self.file(".sdk/platform-tools/adb", """
 case "$1" in
 devices) printf 'List of devices attached\\nemulator-5554\\tdevice\\n';;
-*) if [ "$3" = get-serialno ]; then echo "$2"; else echo 1; fi;;
+-s)
+    [ "$2" = emulator-5554 ] || exit 10
+    case "$3 $4" in
+    "get-serialno ") echo "$2";;
+    "shell getprop") if [ "$5" = ro.build.version.sdk ]; then echo 32; else echo 1; fi;;
+    "install -r") echo Success;;
+    "shell pm") echo package:/data/app/demo/base.apk;;
+    "pull "*) if [ "$MODE" = wrong ]; then echo old > "$5"; else cp app/build/outputs/apk/debug/app-debug.apk "$5"; fi;;
+    "shell am") [ "$MODE" != crash ] || exit 1; echo "Status: ok"; echo "Activity: $9";;
+    "exec-out uiautomator") echo '<hierarchy><node package="com.rafaelfelipeac.hermes.dev" selected="true" text="Home"/></hierarchy>';;
+    "logcat -b") echo "FATAL EXCEPTION token=hidden";;
+    *) exit 12;;
+    esac;;
+*) exit 11;;
 esac
 """)
         self.file("gradlew", """
@@ -31,6 +50,8 @@ echo "> Task :app:$task"
 case "$MODE" in
 edit) echo changed > new.kt;;
 noise)
+    echo "w: Old.kt:1 deprecated"
+    echo "> Task :app:$task FAILED"
     yes before | head -120
     echo "error Example.kt:42 token=hidden"
     yes after | head -120
@@ -38,14 +59,29 @@ noise)
 interrupt) kill -INT "$PPID"; exit 1;;
 esac
 case "$task" in
-testDebugUnitTest) dir=app/build/test-results/testDebugUnitTest;;
+packageDebug)
+    mkdir -p app/build/outputs/apk/debug
+    echo built > app/build/outputs/apk/debug/app-debug.apk
+    exit 0;;
+testDebugUnitTest)
+    [ "$MODE" != emptyHost ] || exit 0
+    dir=app/build/test-results/testDebugUnitTest;;
 connectedDebugAndroidTest)
     [ "$ANDROID_SERIAL" = emulator-5554 ] || exit 11
-    [ "$MODE" != empty ] || exit 0
+    if [ "$MODE" = empty ]; then echo "AndroidTestRunner failed on $ANDROID_SERIAL"; exit 0; fi
     dir=app/build/outputs/androidTest-results/connected/debug;;
 *) exit 0;;
 esac
 mkdir -p "$dir"
+if [ "$task" = connectedDebugAndroidTest ]; then
+    if [ "$MODE" = duplicate ]; then
+        echo '<testsuite tests="1"><testcase classname="demo.ExampleTest" name="works"/></testsuite>' > "$dir/TEST-A.xml"
+    elif [ "$MODE" = failed ]; then
+        echo '<testsuite tests="1" failures="1"><testcase classname="demo.MigrationTest" name="upgrade"><failure>at demo.MigrationTest.upgrade(MigrationTest.kt:42)</failure></testcase></testsuite>' > "$dir/TEST-A.xml"
+    else
+        echo '<testsuite tests="1"><testcase classname="demo.MigrationTest" name="upgrade"/></testsuite>' > "$dir/TEST-A.xml"
+    fi
+fi
 echo '<testsuite tests="1"><testcase classname="demo.ExampleTest" name="works">'"${CASE}"'</testcase></testsuite>' > "$dir/TEST-demo.xml"
 """)
         self.file("app/.gitignore", "/build")
@@ -71,6 +107,45 @@ exec "{shutil.which('git')}" "$@"
         (report.parent / "device-0.xml").unlink()
         self.invoke("review", code=1)
 
+    def test_smoke_requires_selected_home_in_debug_package(self):
+        ui = '<hierarchy><node package="com.rafaelfelipeac.hermes.dev" selected="true" content-desc="Home"/></hierarchy>'
+        self.assertTrue(home_visible(ui))
+        label = '<node package="com.rafaelfelipeac.hermes.dev" text="Home"/>'
+        self.assertTrue(home_visible(ui.replace(' content-desc="Home"/>', '>' + label + '</node>')))
+        self.assertFalse(home_visible(ui.replace(' content-desc="Home"/>', '/>' + label)))
+        for invalid in (ui.replace(".dev", ""), ui.replace("true", "false"), ui.replace("Home", "Browse"), ""):
+            self.assertFalse(home_visible(invalid))
+
+    def test_smoke_lease_excludes_another_owner_until_release(self):
+        serial = f"emulator-{os.getpid()}"
+        with lease(serial):
+            with self.assertRaisesRegex(ValueError, "already in use"):
+                with lease(serial):
+                    self.fail("Second owner acquired the emulator")
+        with lease(serial):
+            pass
+
+    def test_smoke_requires_matching_apk_and_reviewable_proof(self):
+        self.env["MODE"] = "wrong"
+        self.assertIn("Installed APK differs", self.invoke("smoke", code=1))
+        self.env.pop("MODE")
+        self.invoke("smoke")
+        self.invoke("review", "--profile", "smoke")
+        self.invoke("review", code=1)
+        report = self.latest()
+        data = json.loads(report.read_text())
+        del data["steps"][-1]["runtime"]["selectedTab"]
+        report.write_text(json.dumps(data))
+        self.invoke("review", "--profile", "smoke", code=1)
+
+    def test_launch_failure_archives_sanitized_crash_log_and_stops_full(self):
+        self.env["MODE"] = "crash"
+        self.assertIn("smoke=failed", self.invoke("verify", "--full", code=1))
+        log = (self.latest().parent / "smoke.log").read_text()
+        self.assertIn("FATAL EXCEPTION", log)
+        self.assertNotIn("hidden", log)
+        self.assertFalse((self.latest().parent / "device.log").exists())
+
     def test_host_cannot_be_promoted_or_reused_after_edit(self):
         self.invoke("verify")
         self.invoke("review", code=1)
@@ -80,15 +155,38 @@ exec "{shutil.which('git')}" "$@"
 
     def test_zero_exit_and_old_xml_do_not_credit_device(self):
         self.env["MODE"] = "empty"
-        self.invoke("verify", "--changed", code=1)
+        self.assertIn("AndroidTestRunner failed on emulator-5554", self.invoke("verify", "--changed", code=1))
         previous = self.root / "app/build/outputs/androidTest-results/connected/debug/TEST-old.xml"
         previous.parent.mkdir(parents=True, exist_ok=True)
         previous.write_text((self.root / "app/build/test-results/testDebugUnitTest/TEST-demo.xml").read_text())
         self.assertIn("Stale", self.invoke("verify", "--full", code=1))
 
+    def test_device_equal_count_cannot_hide_missing_migration(self):
+        self.env["MODE"] = "duplicate"
+        output = self.invoke("verify", "--full", code=1)
+        self.assertIn("Missing (1): demo.MigrationTest#upgrade", output)
+        self.assertIn("Unexpected (1): demo.ExampleTest#works", output)
+
+    def test_failed_first_suite_keeps_later_evidence(self):
+        self.env["MODE"] = "failed"
+        output = self.invoke("verify", "--full", code=1)
+        self.assertIn("Failed (1): demo.MigrationTest#upgrade (MigrationTest.kt:42)", output)
+        step = json.loads(self.latest().read_text())["steps"][-1]
+        self.assertEqual(len(step["reports"]), 2)
+        self.assertEqual(step["coverage"]["missing"], [])
+        self.assertEqual(step["coverage"]["migrationSuites"], ["demo.MigrationTest"])
+
+    def test_zero_exit_without_host_xml_fails(self):
+        self.env["MODE"] = "emptyHost"
+        self.invoke("verify", code=1)
+        result = json.loads(self.latest().read_text())
+        self.assertEqual(result["steps"][-1]["name"], "jvm")
+        self.assertEqual(result["steps"][-1]["exitCode"], 0)
+        self.assertEqual(result["status"], "failed")
+
     def test_noisy_failure_preserves_diagnostic_log_and_exit(self):
         self.env["MODE"] = "noise"
-        output = self.invoke("check", code=23)
+        output = self.invoke("verify", code=23)
         self.assertIn("Example.kt:42", output)
         log = (self.latest().parent / "detekt.log").read_text()
         self.assertGreater(len(log.splitlines()), 240)

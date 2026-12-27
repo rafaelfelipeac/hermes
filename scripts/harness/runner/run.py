@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 import uuid
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -17,12 +18,13 @@ from xml.etree import ElementTree as ET
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from doctor import git, prerequisites, save, sdk_root, snapshot
 from evidence import REPORTS, collect, digest, discover, stamps
+from smoke import lease, smoke
 
 POLICY = Path("scripts/harness/policy/profiles.json")
 RUNS = Path(".superpowers/runs")
 TASKS = {"detekt": "detekt", "ktlint": "ktlintCheck", "build": "build",
          "lint": ":app:lintDebug", "jvm": ":app:testDebugUnitTest",
-         "device": ":app:connectedDebugAndroidTest"}
+         "smoke": ":app:packageDebug", "device": ":app:connectedDebugAndroidTest"}
 ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, ET.ParseError, subprocess.SubprocessError)
 
 
@@ -31,10 +33,14 @@ def required(profile):
     if any(not isinstance(policy[key], list) or not policy[key] for key in ("check", "host", "full")):
         raise ValueError("Empty profile policy")
     checks = policy["check"]
+    if profile == "smoke":
+        return ["inventory", "smoke"]
     if profile != "check":
         checks += policy["host"]
     if profile in ("full", "changed"):
         checks += policy["full"]
+        if checks[-2:] != ["smoke", "device"]:
+            raise ValueError("Full verification requires smoke before instrumentation")
     if len(set(checks)) != len(checks) or set(checks) - set(TASKS) - {"inventory", "diff", "selfTests"}:
         raise ValueError("Unknown or duplicate policy check")
     return checks
@@ -76,8 +82,11 @@ def execute(cmd, log, env, step):
             log.write_text(output)
     if proc.returncode:
         lines = output.splitlines()
-        diagnostic = next((s for s in lines if re.search(r"(?i)error|failed|exception|^e:|\.kt:\d+", s)),
-                          lines[-1] if lines else "Command failed")
+        diagnostic = next((s for s in lines if not s.startswith("w:")
+                           and re.search(r"(?i)\.kts?:\d+|^e:|\berror\b", s)), None)
+        if not diagnostic:
+            diagnostic = next((s for s in lines if re.search(r"(?i)failed|exception", s)),
+                              lines[-1] if lines else "Command failed")
         raise ValueError(f"{diagnostic[:220]} ({len(lines)} log lines at {log})")
     return output
 
@@ -107,7 +116,7 @@ def run_step(result, name, directory):
             cmd = command(name, result["base"])
             step["command"] = cmd
             env = os.environ.copy()
-            if name == "device":
+            if name in ("smoke", "device"):
                 env["ANDROID_SERIAL"] = result["device"]
                 adb = Path(sdk_root()) / "platform-tools/adb"
                 devices = subprocess.check_output([adb, "devices"], text=True,
@@ -124,6 +133,11 @@ def run_step(result, name, directory):
                     except ERRORS as error:
                         result["blockers"].append(sanitize(str(error)))
                 raise
+            if name == "device":
+                failure = next((line for line in output.splitlines() if "via ADB (exit code:" in line
+                                or "AndroidTestRunner failed on" in line), None)
+                if failure:
+                    result["blockers"].append(failure[:220])
             if name == "selfTests" and not re.search(r"Ran [1-9]\d* tests? .*\s+OK\s*$", output):
                 raise ValueError(f"Missing or skipped runner tests. See {log}")
             if name in TASKS:
@@ -131,8 +145,12 @@ def run_step(result, name, directory):
                 step["task"] = task
                 if not re.search(rf"(?m)^> Task (?:\S*:)?{task}\s*$", output):
                     raise ValueError(f"Missing fresh Gradle task {task}. See {log}")
+            if name == "smoke":
+                smoke(step, result["device"], log, sanitize)
             if name in REPORTS:
                 collect(name, before, result["discovered"][name], directory, step)
+                if name == "device" and failure:
+                    raise ValueError("Device runner failed despite zero exit")
         step["status"] = "passed"
     except KeyboardInterrupt:
         step["status"] = "interrupted"
@@ -167,13 +185,15 @@ def run(profile):
         result["policyDigest"] = digest(POLICY)
         prerequisites(result)
         blockers = result["lanes"]["host"][:]
-        if "device" in result["requiredChecks"]:
+        needs_device = "smoke" in result["requiredChecks"]
+        if needs_device:
             blockers.extend(result["lanes"]["device"])
         if blockers:
             result.update(status="blocked", blockers=blockers)
         else:
-            for name in result["requiredChecks"]:
-                run_step(result, name, directory)
+            with lease(result["device"]) if needs_device else nullcontext():
+                for name in result["requiredChecks"]:
+                    run_step(result, name, directory)
             if before != snapshot():
                 raise ValueError("Inputs changed during verification")
             result["status"] = "passed"
@@ -200,9 +220,21 @@ def summary(result):
     if result["steps"]:
         print(" ".join(f"{s['name']}={s['status']}" for s in result["steps"]))
     for step in result["steps"]:
+        if step["name"] == "smoke" and step["status"] == "passed":
+            print(f"{result['device']} Home selected • APK SHA-256 {step['runtime']['builtSha256']}")
         if "executed" in step:
             print(f"{step['name']} {len(step['executed'])} IDs, {len(step['failures'])} failures, "
                   f"{len(step['skips'])} skips")
+        if "coverage" in step:
+            coverage = step["coverage"]
+            print(f"Discovered {len(coverage['suites'])} device suites including "
+                  f"{len(coverage['migrationSuites'])} migration suites")
+            for label, ids in (("Missing", coverage["missing"]), ("Unexpected", coverage["unexpected"]),
+                               ("Failed", step["failures"]), ("Skipped", step["skips"])):
+                if ids:
+                    locations = step.get("locations", {})
+                    examples = [f"{test} ({locations[test]})" if test in locations else test for test in ids[:3]]
+                    print(f"{label} ({len(ids)}):", ", ".join(examples))
     if not any("executed" in step for step in result["steps"]):
         print("No test execution credited")
     omitted = set(result.get("requiredChecks", [])) - {step["name"] for step in result["steps"]}
@@ -220,13 +252,14 @@ def main():
     commands = parser.add_subparsers(required=True, dest="command")
     commands.add_parser("doctor")
     commands.add_parser("check")
+    commands.add_parser("smoke")
     verify = commands.add_parser("verify")
     flags = verify.add_mutually_exclusive_group()
     flags.add_argument("--full", action="store_const", dest="profile", const="full")
     flags.add_argument("--changed", action="store_const", dest="profile", const="changed")
     review = commands.add_parser("review")
     review.add_argument("report", nargs="?", type=Path)
-    review.add_argument("--profile", choices=["check", "host", "full", "changed"], default="full")
+    review.add_argument("--profile", choices=["check", "smoke", "host", "full", "changed"], default="full")
     args = parser.parse_args()
     if args.command == "review":
         from review import validate
@@ -235,7 +268,7 @@ def main():
         except ERRORS as error:
             print(f"Review failed. Check profile policy. {error}")
             return 1
-    return run("check" if args.command == "check" else args.profile or "host")
+    return run(args.command if args.command != "verify" else args.profile or "host")
 
 
 if __name__ == "__main__":

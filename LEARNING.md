@@ -830,3 +830,25 @@ A matching serial and completed boot establish reachability only for the ADB cli
 ## Harness verification — 2026-12-26
 
 H0's JVM XML uses individual suites while Android nests suites in a single report. Comparing exact class and method IDs reconciled all 396 JVM and 187 device cases across those shapes. A successful process, a matching count, or an unchanged XML file alone cannot show that the requested tests ran. Archive per-command evidence before later Gradle tasks replace it, and require a separate profile match during review.
+
+## Host CI evidence — 2026-12-26
+
+Gradle can print a failed task banner long before the useful source location. Prefer that location in the compact summary and keep the whole sanitized log for context. Bash pipefail preserves the launcher failure through tee, while separate always-run steps can still upload evidence and link it. Host review checks fresh JVM IDs even when Gradle exits zero, a failure mode H0 exposed on devices.
+
+## Android runtime proof — 2026-12-26
+
+An APK on disk, an installed package and a visible screen answer different questions. Pulling the installed base APK costs an extra transfer but catches a stale installation before launch. A cold start followed by a package-scoped Home assertion catches failures that a successful activity-manager exit can hide. Keep the emulator leased through instrumentation so another harness run cannot swap the installation between checks.
+
+On a warm build, assembleDebug stayed up to date even with --rerun. Targeting packageDebug produced fresh packaging evidence. On API 32, Compose exposed selection on the tab parent and Home on a child. Checking that subtree keeps an unselected Home label elsewhere from satisfying the assertion.
+
+## Unfiltered device evidence — 2026-12-26
+
+A suite can fail while every expected test still ran. Collect later reports before reporting failure and compare ID multiplicities so a duplicate cannot conceal a missing migration. Keep the unfiltered run independently triggerable while known device failures are investigated. A complete inventory alone cannot justify removing the required migration job.
+
+## Settings release-notes fixture — 2026-12-26
+
+The version-card test kept requesting 1.12.0-dev after the release notes moved to 1.14.0. Using the same generated version as SettingsScreen keeps the positive case aligned with the installed build and exposes missing notes for a new release. The negative case still uses a deliberately unsupported version so it exercises the passive card independently.
+
+## Filtered migration coverage — 2026-12-26
+
+The comma-separated class filter returned success with only five of ten migration tests in the XML, both locally and on GitHub. Running one class per invocation adds two Gradle starts but makes each selection independently verifiable. Archive the reports before the next invocation reuses their paths and compare fresh IDs with the Kotlin declarations.
