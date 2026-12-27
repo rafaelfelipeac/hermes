@@ -133,6 +133,11 @@ def run_step(result, name, directory):
                     except ERRORS as error:
                         result["blockers"].append(sanitize(str(error)))
                 raise
+            if name == "device":
+                failure = next((line for line in output.splitlines() if "via ADB (exit code:" in line
+                                or "AndroidTestRunner failed on" in line), None)
+                if failure:
+                    result["blockers"].append(failure[:220])
             if name == "selfTests" and not re.search(r"Ran [1-9]\d* tests? .*\s+OK\s*$", output):
                 raise ValueError(f"Missing or skipped runner tests. See {log}")
             if name in TASKS:
@@ -144,6 +149,8 @@ def run_step(result, name, directory):
                 smoke(step, result["device"], log, sanitize)
             if name in REPORTS:
                 collect(name, before, result["discovered"][name], directory, step)
+                if name == "device" and failure:
+                    raise ValueError("Device runner failed despite zero exit")
         step["status"] = "passed"
     except KeyboardInterrupt:
         step["status"] = "interrupted"
@@ -218,6 +225,16 @@ def summary(result):
         if "executed" in step:
             print(f"{step['name']} {len(step['executed'])} IDs, {len(step['failures'])} failures, "
                   f"{len(step['skips'])} skips")
+        if "coverage" in step:
+            coverage = step["coverage"]
+            print(f"Discovered {len(coverage['suites'])} device suites including "
+                  f"{len(coverage['migrationSuites'])} migration suites")
+            for label, ids in (("Missing", coverage["missing"]), ("Unexpected", coverage["unexpected"]),
+                               ("Failed", step["failures"]), ("Skipped", step["skips"])):
+                if ids:
+                    locations = step.get("locations", {})
+                    examples = [f"{test} ({locations[test]})" if test in locations else test for test in ids[:3]]
+                    print(f"{label} ({len(ids)}):", ", ".join(examples))
     if not any("executed" in step for step in result["steps"]):
         print("No test execution credited")
     omitted = set(result.get("requiredChecks", [])) - {step["name"] for step in result["steps"]}

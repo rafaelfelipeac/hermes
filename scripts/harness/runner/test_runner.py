@@ -22,6 +22,8 @@ class RunnerTest(unittest.TestCase):
                   "import unittest\nclass Test(unittest.TestCase):\n    def test_ok(self): pass")
         for lane in ("test", "androidTest"):
             self.file(f"app/src/{lane}/ExampleTest.kt", "package demo\nclass ExampleTest {\n@Test fun works() {}\n}")
+        self.file(".github/workflows/build-and-lint.yml", "RunnerArguments.class=demo.MigrationTest")
+        self.file("app/src/androidTest/MigrationTest.kt", "package demo\nclass MigrationTest { @Test fun upgrade() {} }")
         self.file(".sdk/platform-tools/adb", """
 case "$1" in
 devices) printf 'List of devices attached\\nemulator-5554\\tdevice\\n';;
@@ -66,11 +68,20 @@ testDebugUnitTest)
     dir=app/build/test-results/testDebugUnitTest;;
 connectedDebugAndroidTest)
     [ "$ANDROID_SERIAL" = emulator-5554 ] || exit 11
-    [ "$MODE" != empty ] || exit 0
+    if [ "$MODE" = empty ]; then echo "AndroidTestRunner failed on $ANDROID_SERIAL"; exit 0; fi
     dir=app/build/outputs/androidTest-results/connected/debug;;
 *) exit 0;;
 esac
 mkdir -p "$dir"
+if [ "$task" = connectedDebugAndroidTest ]; then
+    if [ "$MODE" = duplicate ]; then
+        echo '<testsuite tests="1"><testcase classname="demo.ExampleTest" name="works"/></testsuite>' > "$dir/TEST-A.xml"
+    elif [ "$MODE" = failed ]; then
+        echo '<testsuite tests="1" failures="1"><testcase classname="demo.MigrationTest" name="upgrade"><failure>at demo.MigrationTest.upgrade(MigrationTest.kt:42)</failure></testcase></testsuite>' > "$dir/TEST-A.xml"
+    else
+        echo '<testsuite tests="1"><testcase classname="demo.MigrationTest" name="upgrade"/></testsuite>' > "$dir/TEST-A.xml"
+    fi
+fi
 echo '<testsuite tests="1"><testcase classname="demo.ExampleTest" name="works">'"${CASE}"'</testcase></testsuite>' > "$dir/TEST-demo.xml"
 """)
         self.file("app/.gitignore", "/build")
@@ -144,11 +155,26 @@ exec "{shutil.which('git')}" "$@"
 
     def test_zero_exit_and_old_xml_do_not_credit_device(self):
         self.env["MODE"] = "empty"
-        self.invoke("verify", "--changed", code=1)
+        self.assertIn("AndroidTestRunner failed on emulator-5554", self.invoke("verify", "--changed", code=1))
         previous = self.root / "app/build/outputs/androidTest-results/connected/debug/TEST-old.xml"
         previous.parent.mkdir(parents=True, exist_ok=True)
         previous.write_text((self.root / "app/build/test-results/testDebugUnitTest/TEST-demo.xml").read_text())
         self.assertIn("Stale", self.invoke("verify", "--full", code=1))
+
+    def test_device_equal_count_cannot_hide_missing_migration(self):
+        self.env["MODE"] = "duplicate"
+        output = self.invoke("verify", "--full", code=1)
+        self.assertIn("Missing (1): demo.MigrationTest#upgrade", output)
+        self.assertIn("Unexpected (1): demo.ExampleTest#works", output)
+
+    def test_failed_first_suite_keeps_later_evidence(self):
+        self.env["MODE"] = "failed"
+        output = self.invoke("verify", "--full", code=1)
+        self.assertIn("Failed (1): demo.MigrationTest#upgrade (MigrationTest.kt:42)", output)
+        step = json.loads(self.latest().read_text())["steps"][-1]
+        self.assertEqual(len(step["reports"]), 2)
+        self.assertEqual(step["coverage"]["missing"], [])
+        self.assertEqual(step["coverage"]["migrationSuites"], ["demo.MigrationTest"])
 
     def test_zero_exit_without_host_xml_fails(self):
         self.env["MODE"] = "emptyHost"

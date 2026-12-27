@@ -3,6 +3,7 @@
 import hashlib
 import re
 import xml.etree.ElementTree as ET
+from collections import Counter
 from pathlib import Path
 
 from doctor import git
@@ -58,9 +59,23 @@ def stamps(lane):
     return {p: (p.stat().st_mtime_ns, p.stat().st_ino) for p in REPORTS[lane].rglob("TEST-*.xml")}
 
 
+def device_coverage(expected, executed):
+    workflow = Path(".github/workflows/build-and-lint.yml").read_text()
+    selection, = re.findall(r"RunnerArguments\.class=([^\s]+)", workflow)
+    migrations = selection.split(",")
+    suites = sorted({test.split("#")[0] for test in expected})
+    if not set(migrations) < set(suites):
+        raise ValueError("Unfiltered discovery must include and extend the migration filter")
+    wanted, actual = Counter(expected), Counter(executed)
+    return dict(migrationSuites=migrations, suites=suites,
+                missing=sorted((wanted - actual).elements()),
+                unexpected=sorted((actual - wanted).elements()))
+
+
 def collect(lane, before, expected, directory, step):
     executed, failures, skips = [], [], []
     step.update(executed=executed, failures=failures, skips=skips, reports={})
+    invalid_totals = False
     for path, stamp in sorted(stamps(lane).items()):
         if before.get(path) == stamp:
             raise ValueError(f"Stale {lane} XML")
@@ -76,15 +91,24 @@ def collect(lane, before, expected, directory, step):
             if case.find("skipped") is not None:
                 skips.append(test)
                 outcome = "skipped"
-            if case.find("failure") is not None or case.find("error") is not None:
+            fault = case.find("failure")
+            if fault is None:
+                fault = case.find("error")
+            if fault is not None:
                 failures.append(test)
+                frame = re.search(r"\bat " + re.escape(case.attrib["classname"]) + r"\.[^(\n]+\((\w+\.kt:\d+)\)",
+                                  fault.text or "")
+                if frame:
+                    step.setdefault("locations", {})[test] = frame[1]
                 outcome = "failed"
             ET.SubElement(clean, "testcase", id=test, outcome=outcome)
         target = directory / f"{lane}-{len(step['reports'])}.xml"
         ET.ElementTree(clean).write(target)
         step["reports"][target.name] = digest(target)
         if any(int(suite.get(k, 0)) for k in ("failures", "errors", "skipped")):
-            raise ValueError(f"{lane} suite reports failures or skips")
-    if not executed or sorted(executed) != expected or failures or skips:
+            invalid_totals = True
+    if lane == "device":
+        step["coverage"] = device_coverage(expected, executed)
+    if invalid_totals or not executed or sorted(executed) != expected or failures or skips:
         raise ValueError(f"{lane} expected {len(expected)} IDs, got {len(executed)}, "
                          f"{len(failures)} failures, {len(skips)} skips")

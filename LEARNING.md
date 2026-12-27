@@ -840,3 +840,7 @@ Gradle can print a failed task banner long before the useful source location. Pr
 An APK on disk, an installed package and a visible screen answer different questions. Pulling the installed base APK costs an extra transfer but catches a stale installation before launch. A cold start followed by a package-scoped Home assertion catches failures that a successful activity-manager exit can hide. Keep the emulator leased through instrumentation so another harness run cannot swap the installation between checks.
 
 On a warm build, assembleDebug stayed up to date even with --rerun. Targeting packageDebug produced fresh packaging evidence. On API 32, Compose exposed selection on the tab parent and Home on a child. Checking that subtree keeps an unselected Home label elsewhere from satisfying the assertion.
+
+## Unfiltered device evidence — 2026-12-26
+
+A suite can fail while every expected test still ran. Collect later reports before reporting failure and compare ID multiplicities so a duplicate cannot conceal a missing migration. Keep the unfiltered run independently triggerable while known device failures are investigated. A complete inventory alone cannot justify removing the required migration job.
