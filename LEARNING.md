@@ -892,3 +892,7 @@ A worker can stage an edit and restore the working file without changing its vis
 ### H4c · Integration freshness
 
 A merge base can stay fixed while remote main advances on another line of work. Even a fresh fetch can leave that older merge base in place. Check ancestry and compare the remote tip on both sides of evidence review. Keeping this network check at integration lets offline verification remain useful without implying that a candidate includes current main.
+
+### H4d · Device selection after waiting
+
+A lease protects the selected serial only when the installer targets that same emulator. Passing Gradle the leased serial closes one gap. Checking the ADB list after each build wait also catches a second device arriving between migration classes. Keep the class filter independent of device selection so the persistence job retains its coverage.

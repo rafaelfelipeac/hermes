@@ -26,6 +26,8 @@ Each save reviews the latest report. Only a successful full review updates `last
 
 Fetch main again before integration. Inspect shared edits together in a fresh integration worktree. Rerun incomplete checks from the start. Require `./hermes verify --full` and `./hermes review --profile full` there. Status revalidates the latest report against the current checkout. Independent passes cannot certify combined changes. Approval remains separate.
 
+For the filtered migration runner, set `HERMES_DISPOSABLE_SERIAL` explicitly and use an isolated ADB server shared with Gradle. Leave `ANDROID_SERIAL` unset or set it to the same value. The runner holds the device lease across all three classes and checks the ADB device list after each wait for Gradle. If another device appears, verification stops before the next class.
+
 ## Integration review
 
 After full verification, run `./hermes integration` in the clean linked worktree. The command holds the checkout lease and compares live remote main with the fetched base before and after reviewing the latest evidence. It requires the candidate to include that base and the full run to belong to this worktree. An unreachable remote blocks integration review. Local checks remain available offline.

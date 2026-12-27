@@ -117,6 +117,17 @@ def inventory(result):
     return json.dumps(result["discovered"])
 
 
+def device_environment(serial):
+    root = sdk_root()
+    if not root:
+        raise ValueError("Configure the Android SDK before device verification")
+    adb = Path(root) / "platform-tools/adb"
+    devices = subprocess.check_output([adb, "devices"], text=True, stderr=subprocess.DEVNULL, timeout=10)
+    if devices.strip().splitlines() != ["List of devices attached", serial + "\tdevice"]:
+        raise ValueError("Isolate the disposable emulator before running Gradle")
+    return dict(os.environ, ANDROID_SERIAL=serial)
+
+
 def run_step(result, name, directory, handles):
     log = directory / f"{name}.log"
     step = dict(name=name, status="running", log=log.name, exitCode=None)
@@ -135,14 +146,7 @@ def run_step(result, name, directory, handles):
             log.write_text(inventory(result))
             step["exitCode"] = 0
         else:
-            env = os.environ.copy()
-            if name in ("smoke", "device"):
-                env["ANDROID_SERIAL"] = result["device"]
-                adb = Path(sdk_root()) / "platform-tools/adb"
-                devices = subprocess.check_output([adb, "devices"], text=True,
-                                                  stderr=subprocess.DEVNULL, timeout=10)
-                if devices.strip().splitlines()[1:] != [result["device"] + "\tdevice"]:
-                    raise ValueError("Isolate the disposable emulator before running Gradle")
+            env = device_environment(result["device"]) if name in ("smoke", "device") else os.environ.copy()
             before = stamps(name) if name in REPORTS else {}
             try:
                 output = execute(cmd, log, env, step, handles)
