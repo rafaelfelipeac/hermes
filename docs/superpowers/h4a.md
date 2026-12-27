@@ -25,3 +25,9 @@ The checkpoint restores the original base, branch, objective, paths, actions, de
 Each save reviews the latest report. Only a successful full review updates `lastGreen`, which records the revision, input fingerprint and report path. The separate `verification` field captures the latest observation. Status checks the current evidence again. A historical pass can outlive an interrupted run or a deleted report. Rerun incomplete verification before relying on it.
 
 Fetch main again before integration. Inspect shared edits together in a fresh integration worktree. Rerun incomplete checks from the start. Require `./hermes verify --full` and `./hermes review --profile full` there. Status revalidates the latest report against the current checkout. Independent passes cannot certify combined changes. Approval remains separate.
+
+## Integration review
+
+After full verification, run `./hermes integration` in the clean linked worktree. The command holds the checkout lease and compares live remote main with the fetched base before and after reviewing the latest evidence. It requires the candidate to include that base and the full run to belong to this worktree. An unreachable remote blocks integration review. Local checks remain available offline.
+
+If main moved, fetch and inspect the changes, refresh the candidate and repeat full verification. If the tree is dirty, preserve the edits and use a fresh linked worktree for the combined revision. The result covers the printed revisions at review time. Check hosted requirements separately before requesting approval.

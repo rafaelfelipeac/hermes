@@ -114,12 +114,13 @@ class LeaseTest(unittest.TestCase):
         self.assertEqual(source.read_text(), "first")
 
     def test_heavy_queue_does_not_block_light_work(self):
-        code = "from leases import claim\nwith claim('build', wait=True): print('acquired')"
-        with claim("build", wait=True):
+        key = f"build-fixture-{os.getpid()}"
+        code = f"from leases import claim\nwith claim({key!r}, wait=True): print('acquired')"
+        with claim(key, wait=True):
             child = subprocess.Popen([sys.executable, "-B", "-c", code], cwd=Path(__file__).parent,
                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             self.addCleanup(self.stop, child)
-            self.assertIn("Waiting for Hermes build", child.stderr.readline())
+            self.assertIn(f"Waiting for Hermes {key}", child.stderr.readline())
             self.invoke(0, "light", "--create")
             self.assertIsNone(child.poll())
         self.assertEqual(child.communicate(timeout=10)[0].strip(), "acquired")

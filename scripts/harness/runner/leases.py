@@ -42,6 +42,11 @@ def claim(key, wait=False):
         os.close(fd)
 
 
+def worktree_claim():
+    info = Path.cwd().stat()
+    return claim(f"tree-{info.st_dev}-{info.st_ino}")
+
+
 def shared(path):
     name = path.lower().rstrip("/") + "/"
     return (path == "." or path.lower().endswith((".gradle", ".gradle.kts", "gradle.properties"))
@@ -51,9 +56,8 @@ def shared(path):
 @contextmanager
 def ownership(directory, serial=None, paths=(), **details):
     root = Path.cwd()
-    info = root.stat()
     with ExitStack() as stack:
-        handles = [stack.enter_context(claim(f"tree-{info.st_dev}-{info.st_ino}"))]
+        handles = [stack.enter_context(worktree_claim())]
         if any(map(shared, paths)):
             handles.append(stack.enter_context(claim("shared-edits")))
         if serial:

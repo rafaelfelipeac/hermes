@@ -175,6 +175,49 @@ exec "{shutil.which('git')}" "$@"
             self.assertIn(skill, output)
         self.assertIn("Expected full", self.invoke("review", code=1))
 
+    def test_integration_requires_clean_combined_head_and_current_main(self):
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                            *args], cwd=self.root, capture_output=True, check=True)
+
+        self.assertIn("linked worktree", self.invoke("integration", code=1))
+        original = self.root
+        git("checkout", "-qb", "fixture")
+        git("add", "-A")
+        git("commit", "-qm", "fixture")
+        git("update-ref", "refs/heads/main", "HEAD")
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+        git("remote", "set-url", "origin", str(original))
+        git("worktree", "add", "-q", "-b", "combined", ".superpowers/combined")
+        self.root = original / ".superpowers/combined"
+        self.env["PATH"] = str(self.root / "bin") + os.pathsep + os.environ["PATH"]
+        self.assertIn("No evidence", self.invoke("integration", code=1))
+        self.invoke("verify", "--full")
+        self.assertIn("review passed", self.invoke("integration"))
+        owner = self.latest().parent / "owner.json"
+        saved = owner.read_text()
+        owner.write_text(json.dumps(dict(json.loads(saved), worktree=str(original))))
+        self.assertIn("ownership", self.invoke("integration", code=1))
+        owner.write_text(saved)
+        git("remote", "set-url", "origin", str(original / "missing"))
+        self.assertIn("Cannot verify remote main", self.invoke("integration", code=1))
+        git("remote", "set-url", "origin", str(original))
+        edit = self.root / "extra"
+        edit.write_text("preserve")
+        self.assertIn("clean worktree", self.invoke("integration", code=1))
+        self.assertEqual(edit.read_text(), "preserve")
+        edit.unlink()
+        git("commit", "--allow-empty", "-qm", "next candidate")
+        self.assertIn("Stale inputs", self.invoke("integration", code=1))
+        git("update-ref", "refs/heads/main", "HEAD")
+        self.assertIn("Remote main moved", self.invoke("integration", code=1))
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+        git("checkout", "--detach", "HEAD^")
+        self.assertIn("does not include", self.invoke("integration", code=1))
+        git("checkout", "combined")
+        self.invoke("verify", "--full")
+        self.assertIn("review passed", self.invoke("integration"))
+
     def test_full_review_rejects_changed_evidence(self):
         self.invoke("verify", "--full")
         self.invoke("review")

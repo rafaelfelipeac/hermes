@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -16,6 +17,10 @@ class MigrationTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+        self.script = self.root / "runner" / SCRIPT.name
+        shutil.copytree(SCRIPT.parent, self.script.parent, ignore=shutil.ignore_patterns("test_*", "__pycache__"))
+        with (self.script.parent / "leases.py").open("a") as fixture:
+            fixture.write("\nLOCKS = Path.cwd()\n")
         sources = self.root / "app/src/androidTest"
         sources.mkdir(parents=True)
         for suite in CLASSES.split(","):
@@ -36,7 +41,7 @@ echo "<testsuite tests='1'><testcase classname='$suite' name='upgrade'/></testsu
         wrapper.chmod(0o755)
 
     def invoke(self, code, classes=CLASSES):
-        result = subprocess.run([sys.executable, "-B", SCRIPT, FILTER + classes], cwd=self.root,
+        result = subprocess.run([sys.executable, "-B", self.script, FILTER + classes], cwd=self.root,
                                 text=True, capture_output=True,
                                 env=dict(os.environ, HERMES_DISPOSABLE_SERIAL="", ANDROID_SERIAL=""))
         self.assertEqual(result.returncode, code, result)

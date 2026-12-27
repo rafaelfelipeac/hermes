@@ -888,3 +888,7 @@ A silent worker may still own a build. Keep the lock inode stable and let the ke
 ### H4b · Recovering a reviewed task
 
 A worker can stage an edit and restore the working file without changing its visible contents or the list of changed paths. Fingerprinting the index separately catches that difference before a handoff. Keep the last reviewed full pass as history and recheck its evidence on recovery, since a missing report or an interrupted rerun changes what the next worker can claim.
+
+### H4c · Integration freshness
+
+A merge base can stay fixed while remote main advances on another line of work. Even a fresh fetch can leave that older merge base in place. Check ancestry and compare the remote tip on both sides of evidence review. Keeping this network check at integration lets offline verification remain useful without implying that a candidate includes current main.

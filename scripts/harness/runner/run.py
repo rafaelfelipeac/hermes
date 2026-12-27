@@ -313,6 +313,7 @@ def main():
     commands = parser.add_subparsers(required=True, dest="command")
     commands.add_parser("doctor")
     commands.add_parser("check")
+    commands.add_parser("integration")
     commands.add_parser("smoke")
     verify = commands.add_parser("verify")
     flags = verify.add_mutually_exclusive_group()
@@ -323,6 +324,14 @@ def main():
     review.add_argument("--profile", choices=["check", "smoke", "host", "full", "changed"], default="full")
     configure(commands)
     args = parser.parse_args()
+    if args.command == "integration":
+        from integration import integration
+        try:
+            integration(latest_evidence)
+            return 0
+        except ERRORS as error:
+            print(f"Integration blocked. {error}")
+            return 1
     if args.command == "status":
         try:
             directory = args.directory or max((Path(".superpowers/tasks")).glob("*/checkpoint.json"),
