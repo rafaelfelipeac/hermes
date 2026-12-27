@@ -210,5 +210,7 @@ tasks.register<JavaExec>("checkHermesArchitecture") {
     inputs.dir(classes)
     classpath = architectureRuntime
     mainClass.set("hermes.architecture.ArchitectureKt")
-    args(classes.get().asFile)
+    val sources = fileTree("src") { include("**/*.kt") }
+    inputs.files(sources)
+    args(classes.get().asFile, file("src"))
 }

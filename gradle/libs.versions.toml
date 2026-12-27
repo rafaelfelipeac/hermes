@@ -35,6 +35,7 @@ desugarJdkLibs = "2.1.5"
 javapoet = "1.13.0"
 
 [libraries]
+kotlin-compiler = { module = "org.jetbrains.kotlin:kotlin-compiler-embeddable", version.ref = "kotlin" }
 asm-commons = { module = "org.ow2.asm:asm-commons", version = "9.9.1" }
 kotlin-metadata = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlin" }
 # AndroidX

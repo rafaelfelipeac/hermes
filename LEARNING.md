@@ -864,3 +864,7 @@ A pure Kotlin edit can grow into a screen change with translated copy and Activi
 ## Architecture checks on compiled Kotlin — 2026-12-27
 
 Scanning debug classes resolves import aliases and lets the harness follow indirect dependencies. It also sees compiler output. Compose adds StabilityInferred to plain domain models, so counting every Compose reference would reject valid code. Excluding that marker and listing existing drag dependencies individually keeps new platform references visible. The trade-off is that even the check profile now needs debug Kotlin compilation.
+
+## UI syntax and locale-specific plurals — 2026-12-27
+
+A compiled number no longer tells us whether the author wrote a literal dimension or imported a design token. Inspecting Kotlin syntax preserves that distinction and skips comments. For translations, comparing arguments by index permits Japanese word order while still catching type changes. Arabic sometimes conveys the count in words, so exceptions are limited to specific resource keys and quantities. Identical translated copy warrants review because shared terms can be valid.

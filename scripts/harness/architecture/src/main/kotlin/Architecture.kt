@@ -78,9 +78,9 @@ internal fun violations(classes: Map<String, ClassNode>): List<String> {
 }
 
 fun main(args: Array<String>) {
-    val root = File(args.single())
+    val root = File(args[0])
     val classes = root.walkTopDown().filter { it.extension == "class" }.map { readClass(it.readBytes()) }.associateBy { it.name }
-    val errors = violations(classes)
+    val errors = violations(classes) + uiViolations(File(args[1]))
     errors.forEach(System.err::println)
     check(errors.isEmpty()) { "${errors.size} architecture violations" }
     println("Hermes architecture passed for ${classes.size} debug classes")

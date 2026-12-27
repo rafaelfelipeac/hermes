@@ -18,6 +18,10 @@ class RunnerTest(unittest.TestCase):
         self.env["TMPDIR"] = str(temp)
         shutil.copytree(test_doctor.ROOT / "scripts/harness", self.root / "scripts/harness",
                         dirs_exist_ok=True, ignore=shutil.ignore_patterns("test_*.py", "__pycache__", "src", "build"))
+        for locale in ("values", "values-fr"):
+            strings = self.root / "app/src/main/res" / locale / "strings.xml"
+            strings.parent.mkdir(parents=True)
+            strings.write_text('<resources><string name="item">Item %1$d</string></resources>')
         self.file("scripts/harness/runner/test_example.py",
                   "import unittest\nclass Test(unittest.TestCase):\n    def test_ok(self): pass")
         for lane in ("test", "androidTest"):
@@ -62,6 +66,7 @@ interrupt) kill -INT "$PPID"; exit 1;;
 esac
 case "$task" in
 checkHermesArchitecture)
+    [ "$MODE" = noUi ] || echo 'Hermes UI policy passed for 12 Kotlin files'
     [ "$MODE" = noScan ] || echo 'Hermes architecture passed for 42 debug classes'
     [ "$MODE" != noFixtures ] || exit 0
     dir=scripts/harness/architecture/build/test-results/test
@@ -225,7 +230,20 @@ exec "{shutil.which('git')}" "$@"
         self.env["MODE"] = "edit"
         self.assertIn("Inputs changed", self.invoke("check", code=1))
 
+    def test_locale_only_edit_and_warning_evidence(self):
+        self.assertIn("Review translation:", self.invoke("check"))
+        path = self.latest()
+        report = json.loads(path.read_text())
+        next(s for s in report["steps"] if s["name"] == "localization")["warnings"] = []
+        path.write_text(json.dumps(report))
+        self.assertIn("Changed translation warnings", self.invoke("review", "--profile", "check", code=1))
+        strings = self.root / "app/src/main/res/values-fr/strings.xml"
+        strings.write_text(strings.read_text().replace("%1$d", "%1$s"))
+        self.assertIn("values-fr/strings.xml item", self.invoke("check", code=1))
+
     def test_architecture_requires_scan_and_fresh_fixtures(self):
+        self.env["MODE"] = "noUi"
+        self.assertIn("Missing UI policy evidence", self.invoke("check", code=1))
         self.env["MODE"] = "noScan"
         self.assertIn("Missing architecture scan evidence", self.invoke("check", code=1))
         self.env["MODE"] = "noFixtures"

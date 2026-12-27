@@ -17,7 +17,7 @@ from xml.etree import ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from doctor import git, prerequisites, save, sdk_root, snapshot
-from evidence import REPORTS, check_architecture_log, collect, digest, discover, stamps
+from evidence import REPORTS, check_architecture_log, collect, digest, discover, stamps, translation_warnings
 from smoke import lease, smoke
 
 POLICY = Path("scripts/harness/policy/profiles.json")
@@ -42,7 +42,7 @@ def required(profile):
         checks += policy["full"]
         if checks[-2:] != ["smoke", "device"]:
             raise ValueError("Full verification requires smoke before instrumentation")
-    if len(set(checks)) != len(checks) or set(checks) - set(TASKS) - {"inventory", "diff", "selfTests"}:
+    if len(set(checks)) != len(checks) or set(checks) - set(TASKS) - {"inventory", "diff", "selfTests", "localization"}:
         raise ValueError("Unknown or duplicate policy check")
     return checks
 
@@ -50,6 +50,8 @@ def required(profile):
 def command(name, base):
     if name == "diff":
         return ["git", "diff", "--check", base]
+    if name == "localization":
+        return [sys.executable, "-I", "-B", "scripts/harness/runner/localization.py", base]
     if name == "selfTests":
         return [sys.executable, "-B", "-m", "unittest", "discover", "-s", "scripts/harness/runner"]
     cmd = ["./gradlew", TASKS[name], "--rerun"]
@@ -149,6 +151,8 @@ def run_step(result, name, directory):
                 step["task"] = task
                 if not re.search(rf"(?m)^> Task (?:\S*:)?{task}\s*$", output):
                     raise ValueError(f"Missing fresh Gradle task {task}. See {log}")
+            if name == "localization":
+                step["warnings"] = translation_warnings(output)
             if name == "architecture":
                 check_architecture_log(output)
             if name == "smoke":
@@ -228,6 +232,8 @@ def summary(result):
     for step in result["steps"]:
         if step["name"] == "smoke" and step["status"] == "passed":
             print(f"{result['device']} Home selected • APK SHA-256 {step['runtime']['builtSha256']}")
+        if step.get("warnings"):
+            print(f"{len(step['warnings'])} translation reviews • {step['warnings'][0]} (see localization.log)")
         if "executed" in step:
             print(f"{step['name']} {len(step['executed'])} IDs, {len(step['failures'])} failures, "
                   f"{len(step['skips'])} skips")

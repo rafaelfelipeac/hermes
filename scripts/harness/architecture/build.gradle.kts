@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     implementation(libs.asm.commons)
+    implementation(libs.kotlin.compiler)
     implementation(libs.kotlin.metadata)
     testImplementation(libs.junit)
 }

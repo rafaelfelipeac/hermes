@@ -61,9 +61,17 @@ def discover(base):
     return lanes
 
 
+def translation_warnings(log):
+    if not re.search(r"(?m)^Localization passed for [1-9]\d* keys across [1-9]\d* locales$", log):
+        raise ValueError("Missing localization evidence")
+    return [line for line in log.splitlines() if line.startswith("Review translation:")]
+
+
 def check_architecture_log(log):
     if not re.search(r"(?m)^Hermes architecture passed for [1-9]\d* debug classes$", log):
         raise ValueError("Missing architecture scan evidence")
+    if not re.search(r"(?m)^Hermes UI policy passed for [1-9]\d* Kotlin files$", log):
+        raise ValueError("Missing UI policy evidence")
 
 
 def stamps(lane):

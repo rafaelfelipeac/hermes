@@ -6,6 +6,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import com.rafaelfelipeac.hermes.core.ui.components.calendar.HEADER_DAY_TAG_PREFIX
+import com.rafaelfelipeac.hermes.core.ui.components.calendar.WEEKLY_CALENDAR_HEADER_TAG
 import com.rafaelfelipeac.hermes.core.ui.components.calendar.WeeklyCalendarHeader
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -33,7 +35,7 @@ class WeeklyCalendarHeaderTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("header-day-$weekStart").performClick()
+        composeRule.onNodeWithTag("$HEADER_DAY_TAG_PREFIX$weekStart").performClick()
 
         composeRule.runOnIdle {
             assertEquals(weekStart, selected)
@@ -57,7 +59,7 @@ class WeeklyCalendarHeaderTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("weekly-calendar-header").performTouchInput {
+        composeRule.onNodeWithTag(WEEKLY_CALENDAR_HEADER_TAG).performTouchInput {
             swipeLeft()
         }
 
