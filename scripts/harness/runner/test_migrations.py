@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 import tempfile
@@ -36,7 +37,8 @@ echo "<testsuite tests='1'><testcase classname='$suite' name='upgrade'/></testsu
 
     def invoke(self, code, classes=CLASSES):
         result = subprocess.run([sys.executable, "-B", SCRIPT, FILTER + classes], cwd=self.root,
-                                text=True, capture_output=True)
+                                text=True, capture_output=True,
+                                env=dict(os.environ, HERMES_DISPOSABLE_SERIAL="", ANDROID_SERIAL=""))
         self.assertEqual(result.returncode, code, result)
         return result.stdout + result.stderr
 

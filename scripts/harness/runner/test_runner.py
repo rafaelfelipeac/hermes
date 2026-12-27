@@ -18,6 +18,8 @@ class RunnerTest(unittest.TestCase):
         self.env["TMPDIR"] = str(temp)
         shutil.copytree(test_doctor.ROOT / "scripts/harness", self.root / "scripts/harness",
                         dirs_exist_ok=True, ignore=shutil.ignore_patterns("test_*.py", "__pycache__", "src", "build"))
+        with (self.root / "scripts/harness/runner/leases.py").open("a") as fixture:
+            fixture.write("\nLOCKS = Path(os.environ['TMPDIR'])\n")
         for locale in ("values", "values-fr"):
             strings = self.root / "app/src/main/res" / locale / "strings.xml"
             strings.parent.mkdir(parents=True)

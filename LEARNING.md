@@ -880,3 +880,7 @@ A feature folder alone cannot prove isolation. The pace calculator domain also s
 ### H3f — Checking helper dependencies in pure rules
 
 A class-level dependency search correctly caught indirect platform calls but also linked weekly training rules to Compose through a pure calendar extension. Kotlin compiles unrelated top-level functions into the same file class. Following the exact static method descriptor keeps overloads separate, while including the class initializer accounts for work that runs before the helper. This avoids a calendar-specific exemption that could conceal a future regression.
+
+### H4a · Recovery and ownership
+
+A silent worker may still own a build. Keep the lock inode stable and let the kernel arbitrate access even after a missed heartbeat. Passing the descriptor to Gradle protects the client if its launcher disappears. Separate journals preserve the interrupted worker’s evidence. A new locale and a new key can each pass independently while their combination lacks a translation, so rerun verification on the combined inputs.

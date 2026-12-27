@@ -1,5 +1,6 @@
 """Run each filtered migration class separately and retain its own Gradle reports."""
 
+import os
 import shutil
 import sys
 import tempfile
@@ -7,6 +8,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from evidence import collect, ids, stamps
+from leases import claim, ownership
 from run import execute
 
 FILTER = "-Pandroid.testInstrumentationRunnerArguments.class="
@@ -29,6 +31,12 @@ def run(argument):
     suites = selection(argument)
     ARCHIVE.mkdir(parents=True, exist_ok=True)
     directory = Path(tempfile.mkdtemp(dir=ARCHIVE))
+    serial = os.getenv("HERMES_DISPOSABLE_SERIAL") or os.getenv("ANDROID_SERIAL")
+    with ownership(directory, serial, actions=["verify"], owner=directory.name) as handles:
+        return run_suites(suites, directory, handles)
+
+
+def run_suites(suites, directory, handles):
     status = 0
     for name, expected in suites.items():
         target = directory / name
@@ -37,7 +45,8 @@ def run(argument):
         command = ["./gradlew", ":app:connectedDebugAndroidTest", "--rerun", FILTER + name]
         step = {"name": name}
         try:
-            execute(command, target / "gradle.log", None, step)
+            with claim("build", wait=True) as build:
+                execute(command, target / "gradle.log", None, step, (*handles, build))
         except ValueError as error:
             print(f"{name}: {error}")
         code = step["exitCode"]

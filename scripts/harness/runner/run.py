@@ -20,7 +20,8 @@ from changes import findings
 from doctor import git, prerequisites, save, sdk_root, snapshot
 from evidence import REPORTS, check_architecture_log, collect, digest, discover, stamps, translation_warnings
 from guidance import changed_paths, route
-from smoke import lease, smoke
+from leases import claim, configure, ownership, status, task
+from smoke import smoke
 
 POLICY = Path("scripts/harness/policy/profiles.json")
 RUNS = Path(".superpowers/runs")
@@ -72,10 +73,10 @@ def sanitize(text):
     return re.sub(r"https?://[^/\s]+@", "https://<redacted>@", text)
 
 
-def execute(cmd, log, env, step):
+def execute(cmd, log, env, step, handles):
     start = time.monotonic()
     with tempfile.TemporaryFile(mode="w+", errors="replace") as stream:
-        proc = subprocess.Popen(cmd, stdout=stream, stderr=subprocess.STDOUT, env=env)
+        proc = subprocess.Popen(cmd, stdout=stream, stderr=subprocess.STDOUT, env=env, pass_fds=handles)
         try:
             while True:
                 try:
@@ -115,7 +116,7 @@ def inventory(result):
     return json.dumps(result["discovered"])
 
 
-def run_step(result, name, directory):
+def run_step(result, name, directory, handles):
     log = directory / f"{name}.log"
     step = dict(name=name, status="running", log=log.name, exitCode=None)
     result["steps"].append(step)
@@ -143,7 +144,7 @@ def run_step(result, name, directory):
                     raise ValueError("Isolate the disposable emulator before running Gradle")
             before = stamps(name) if name in REPORTS else {}
             try:
-                output = execute(cmd, log, env, step)
+                output = execute(cmd, log, env, step, handles)
             except ValueError:
                 if name in REPORTS:
                     try:
@@ -217,9 +218,11 @@ def run(profile):
         if blockers:
             result.update(status="blocked", blockers=blockers)
         else:
-            with lease(result["device"]) if needs_device else nullcontext():
+            with ownership(directory, result["device"] if needs_device else None,
+                           base=before["base"], actions=["verify"], owner=directory.name) as handles:
                 for name in result["requiredChecks"]:
-                    run_step(result, name, directory)
+                    with claim("build", wait=True) if name in TASKS else nullcontext() as build:
+                        run_step(result, name, directory, handles if build is None else (*handles, build))
             if profile == "changed" and result["route"] != route(changed_paths(before["base"])):
                 raise ValueError("Changed verification scope shifted during verification")
             if before != snapshot():
@@ -294,7 +297,30 @@ def main():
     review = commands.add_parser("review")
     review.add_argument("report", nargs="?", type=Path)
     review.add_argument("--profile", choices=["check", "smoke", "host", "full", "changed"], default="full")
+    configure(commands)
     args = parser.parse_args()
+    if args.command == "status":
+        from review import validate
+        try:
+            directory = args.directory or max((Path(".superpowers/tasks")).glob("*/checkpoint.json"),
+                                             key=lambda item: item.stat().st_mtime_ns).parent
+            if not status(directory):
+                return 1
+            report = max(RUNS.glob("*/result.json"), key=lambda item: item.stat().st_mtime_ns, default=None)
+            if report:
+                evidence = json.loads(report.read_text())
+                print(f"Latest evidence {report} • {evidence['status']} • {evidence.get('head')}")
+            return validate(report, "full", required, POLICY, command)
+        except ERRORS as error:
+            print(f"Status unavailable. {error}")
+            return 1
+    if args.command == "task":
+        try:
+            task(args)
+            return 0
+        except (EOFError, *ERRORS) as error:
+            print(f"Task stopped. {error}", file=sys.stderr)
+            return 1
     if args.command == "review":
         from review import validate
         try:
