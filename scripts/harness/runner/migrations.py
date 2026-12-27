@@ -1,5 +1,6 @@
 """Run each filtered migration class separately and retain its own Gradle reports."""
 
+import os
 import shutil
 import sys
 import tempfile
@@ -7,7 +8,8 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from evidence import collect, ids, stamps
-from run import execute
+from leases import claim, ownership
+from run import ERRORS, device_environment, execute
 
 FILTER = "-Pandroid.testInstrumentationRunnerArguments.class="
 ARCHIVE = Path(".superpowers/migrations")
@@ -29,6 +31,16 @@ def run(argument):
     suites = selection(argument)
     ARCHIVE.mkdir(parents=True, exist_ok=True)
     directory = Path(tempfile.mkdtemp(dir=ARCHIVE))
+    serial = os.getenv("HERMES_DISPOSABLE_SERIAL")
+    if not serial:
+        raise ValueError("Set HERMES_DISPOSABLE_SERIAL to a disposable emulator")
+    if os.getenv("ANDROID_SERIAL") and os.environ["ANDROID_SERIAL"] != serial:
+        raise ValueError("ANDROID_SERIAL conflicts with the disposable emulator")
+    with ownership(directory, serial, actions=["verify"], owner=directory.name) as handles:
+        return run_suites(suites, directory, handles, serial)
+
+
+def run_suites(suites, directory, handles, serial):
     status = 0
     for name, expected in suites.items():
         target = directory / name
@@ -36,10 +48,12 @@ def run(argument):
         before = stamps("device")
         command = ["./gradlew", ":app:connectedDebugAndroidTest", "--rerun", FILTER + name]
         step = {"name": name}
-        try:
-            execute(command, target / "gradle.log", None, step)
-        except ValueError as error:
-            print(f"{name}: {error}")
+        with claim("build", wait=True) as build:
+            env = device_environment(serial)
+            try:
+                execute(command, target / "gradle.log", env, step, (*handles, build))
+            except ValueError as error:
+                print(f"{name}: {error}")
         code = step["exitCode"]
         for path in OUTPUTS:
             if path.exists():
@@ -58,4 +72,7 @@ def run(argument):
 
 
 if __name__ == "__main__":
-    sys.exit(run(sys.argv[1]))
+    try:
+        sys.exit(run(sys.argv[1]))
+    except ERRORS as error:
+        sys.exit(f"Migration verification stopped. {error}")

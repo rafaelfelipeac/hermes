@@ -1,6 +1,7 @@
 """Run Hermes checks or validate an archived run against this checkout."""
 
 import argparse
+import io
 import json
 import os
 import platform
@@ -10,7 +11,7 @@ import sys
 import tempfile
 import time
 import uuid
-from contextlib import nullcontext
+from contextlib import nullcontext, redirect_stdout
 from datetime import datetime, timezone
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -20,7 +21,8 @@ from changes import findings
 from doctor import git, prerequisites, save, sdk_root, snapshot
 from evidence import REPORTS, check_architecture_log, collect, digest, discover, stamps, translation_warnings
 from guidance import changed_paths, route
-from smoke import lease, smoke
+from leases import claim, configure, ownership, status, task
+from smoke import smoke
 
 POLICY = Path("scripts/harness/policy/profiles.json")
 RUNS = Path(".superpowers/runs")
@@ -72,10 +74,10 @@ def sanitize(text):
     return re.sub(r"https?://[^/\s]+@", "https://<redacted>@", text)
 
 
-def execute(cmd, log, env, step):
+def execute(cmd, log, env, step, handles):
     start = time.monotonic()
     with tempfile.TemporaryFile(mode="w+", errors="replace") as stream:
-        proc = subprocess.Popen(cmd, stdout=stream, stderr=subprocess.STDOUT, env=env)
+        proc = subprocess.Popen(cmd, stdout=stream, stderr=subprocess.STDOUT, env=env, pass_fds=handles)
         try:
             while True:
                 try:
@@ -115,7 +117,18 @@ def inventory(result):
     return json.dumps(result["discovered"])
 
 
-def run_step(result, name, directory):
+def device_environment(serial):
+    root = sdk_root()
+    if not root:
+        raise ValueError("Configure the Android SDK before device verification")
+    adb = Path(root) / "platform-tools/adb"
+    devices = subprocess.check_output([adb, "devices"], text=True, stderr=subprocess.DEVNULL, timeout=10)
+    if devices.strip().splitlines() != ["List of devices attached", serial + "\tdevice"]:
+        raise ValueError("Isolate the disposable emulator before running Gradle")
+    return dict(os.environ, ANDROID_SERIAL=serial)
+
+
+def run_step(result, name, directory, handles):
     log = directory / f"{name}.log"
     step = dict(name=name, status="running", log=log.name, exitCode=None)
     result["steps"].append(step)
@@ -133,17 +146,10 @@ def run_step(result, name, directory):
             log.write_text(inventory(result))
             step["exitCode"] = 0
         else:
-            env = os.environ.copy()
-            if name in ("smoke", "device"):
-                env["ANDROID_SERIAL"] = result["device"]
-                adb = Path(sdk_root()) / "platform-tools/adb"
-                devices = subprocess.check_output([adb, "devices"], text=True,
-                                                  stderr=subprocess.DEVNULL, timeout=10)
-                if devices.strip().splitlines()[1:] != [result["device"] + "\tdevice"]:
-                    raise ValueError("Isolate the disposable emulator before running Gradle")
+            env = device_environment(result["device"]) if name in ("smoke", "device") else os.environ.copy()
             before = stamps(name) if name in REPORTS else {}
             try:
-                output = execute(cmd, log, env, step)
+                output = execute(cmd, log, env, step, handles)
             except ValueError:
                 if name in REPORTS:
                     try:
@@ -217,9 +223,11 @@ def run(profile):
         if blockers:
             result.update(status="blocked", blockers=blockers)
         else:
-            with lease(result["device"]) if needs_device else nullcontext():
+            with ownership(directory, result["device"] if needs_device else None,
+                           base=before["base"], actions=["verify"], owner=directory.name) as handles:
                 for name in result["requiredChecks"]:
-                    run_step(result, name, directory)
+                    with claim("build", wait=True) if name in TASKS else nullcontext() as build:
+                        run_step(result, name, directory, handles if build is None else (*handles, build))
             if profile == "changed" and result["route"] != route(changed_paths(before["base"])):
                 raise ValueError("Changed verification scope shifted during verification")
             if before != snapshot():
@@ -281,11 +289,35 @@ def summary(result):
         print(blocker)
 
 
+def latest_evidence():
+    from review import validate
+
+    report = max(RUNS.glob("*/result.json"), key=lambda item: item.stat().st_mtime_ns, default=None)
+    result = dict(verified=False, report=str(report) if report else None, reason="No evidence available")
+    if report is None:
+        return result
+    try:
+        observed = json.loads(report.read_text())
+        result.update(head=observed.get("head"), fingerprint=observed.get("inputFingerprint"),
+                      profile=observed.get("profile"), status=observed.get("status"))
+        if result["profile"] != "full" or result["status"] != "passed":
+            result["reason"] = "Full verification incomplete. Run ./hermes verify --full"
+            return result
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code = validate(report, "full", required, POLICY, command)
+        result.update(verified=code == 0, reason=output.getvalue().strip().splitlines()[-1])
+    except ERRORS as error:
+        result["reason"] = f"Unreadable evidence. {error}"
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(prog="./hermes", description=__doc__)
     commands = parser.add_subparsers(required=True, dest="command")
     commands.add_parser("doctor")
     commands.add_parser("check")
+    commands.add_parser("integration")
     commands.add_parser("smoke")
     verify = commands.add_parser("verify")
     flags = verify.add_mutually_exclusive_group()
@@ -294,7 +326,36 @@ def main():
     review = commands.add_parser("review")
     review.add_argument("report", nargs="?", type=Path)
     review.add_argument("--profile", choices=["check", "smoke", "host", "full", "changed"], default="full")
+    configure(commands)
     args = parser.parse_args()
+    if args.command == "integration":
+        from integration import integration
+        try:
+            integration(latest_evidence)
+            return 0
+        except ERRORS as error:
+            print(f"Integration blocked. {error}")
+            return 1
+    if args.command == "status":
+        try:
+            directory = args.directory or max((Path(".superpowers/tasks")).glob("*/checkpoint.json"),
+                                             key=lambda item: item.stat().st_mtime_ns).parent
+            if not status(directory):
+                return 1
+            evidence = latest_evidence()
+            print(f"Latest evidence {evidence['report']} • {evidence.get('status', 'unknown')}")
+            print(evidence["reason"])
+            return 0 if evidence["verified"] else 1
+        except ERRORS as error:
+            print(f"Status unavailable. {error}")
+            return 1
+    if args.command == "task":
+        try:
+            task(args, latest_evidence)
+            return 0
+        except (EOFError, *ERRORS) as error:
+            print(f"Task stopped. {error}", file=sys.stderr)
+            return 1
     if args.command == "review":
         from review import validate
         try:

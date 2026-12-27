@@ -880,3 +880,19 @@ A feature folder alone cannot prove isolation. The pace calculator domain also s
 ### H3f — Checking helper dependencies in pure rules
 
 A class-level dependency search correctly caught indirect platform calls but also linked weekly training rules to Compose through a pure calendar extension. Kotlin compiles unrelated top-level functions into the same file class. Following the exact static method descriptor keeps overloads separate, while including the class initializer accounts for work that runs before the helper. This avoids a calendar-specific exemption that could conceal a future regression.
+
+### H4a · Recovery and ownership
+
+A silent worker may still own a build. Keep the lock inode stable and let the kernel arbitrate access even after a missed heartbeat. Passing the descriptor to Gradle protects the client if its launcher disappears. Separate journals preserve the interrupted worker’s evidence. A new locale and a new key can each pass independently while their combination lacks a translation, so rerun verification on the combined inputs.
+
+### H4b · Recovering a reviewed task
+
+A worker can stage an edit and restore the working file without changing its visible contents or the list of changed paths. Fingerprinting the index separately catches that difference before a handoff. Keep the last reviewed full pass as history and recheck its evidence on recovery, since a missing report or an interrupted rerun changes what the next worker can claim.
+
+### H4c · Integration freshness
+
+A merge base can stay fixed while remote main advances on another line of work. Even a fresh fetch can leave that older merge base in place. Check ancestry and compare the remote tip on both sides of evidence review. Keeping this network check at integration lets offline verification remain useful without implying that a candidate includes current main.
+
+### H4d · Device selection after waiting
+
+A lease protects the selected serial only when the installer targets that same emulator. Passing Gradle the leased serial closes one gap. Checking the ADB list after each build wait also catches a second device arriving between migration classes. Keep the class filter independent of device selection so the persistence job retains its coverage.
