@@ -5,8 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from guidance import changed_paths, guidance
-from run import required
+from guidance import HOST_PATHS, changed_paths, guidance, route
 
 
 class GuidanceTest(unittest.TestCase):
@@ -24,7 +23,17 @@ class GuidanceTest(unittest.TestCase):
                          guidance(["features/backup/data/Decoder.kt"]))
         self.assertEqual(["kotlin", "ui"], guidance(["core/strings/StringProvider.kt"]))
         self.assertEqual([], guidance(["unknown.file"]))
-        self.assertEqual(required("full"), required("changed"))
+
+    def test_changed_route_requires_only_known_rules_and_tests(self):
+        self.assertEqual(6, len(HOST_PATHS))
+        for name in HOST_PATHS:
+            self.assertEqual("host", route({name, "LEARNING.md"})["scope"], name)
+        self.assertEqual("full", route(set())["scope"])
+        self.assertEqual("full", route({"LEARNING.md"})["scope"])
+        for name in ("app/src/main/java/core/Shared.kt", "unknown", "config/detekt.yml",
+                     "scripts/harness/runner/run.py", "AGENTS.md", "app/build.gradle.kts",
+                     "app/src/main/res/values/strings.xml", "features/activity/EditScreen.kt"):
+            self.assertEqual("full", route(HOST_PATHS | {name})["scope"], name)
 
     def test_index_and_skills_resolve(self):
         index = Path("AGENTS.md").read_text()

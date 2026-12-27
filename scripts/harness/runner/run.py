@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from changes import findings
 from doctor import git, prerequisites, save, sdk_root, snapshot
 from evidence import REPORTS, check_architecture_log, collect, digest, discover, stamps, translation_warnings
+from guidance import changed_paths, route
 from smoke import lease, smoke
 
 POLICY = Path("scripts/harness/policy/profiles.json")
@@ -31,6 +32,8 @@ ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, ET.ParseErro
 
 
 def required(profile):
+    if profile not in ("check", "host", "full", "smoke"):
+        raise ValueError("Expected a resolved verification profile")
     policy = json.loads(POLICY.read_text())
     if any(not isinstance(policy[key], list) or not policy[key] for key in ("check", "host", "full")):
         raise ValueError("Empty profile policy")
@@ -39,7 +42,7 @@ def required(profile):
         return ["inventory", "smoke"]
     if profile != "check":
         checks += policy["host"]
-    if profile in ("full", "changed"):
+    if profile == "full":
         checks += policy["full"]
         if checks[-2:] != ["smoke", "device"]:
             raise ValueError("Full verification requires smoke before instrumentation")
@@ -200,7 +203,11 @@ def run(profile):
     try:
         before = snapshot()
         result.update(before)
-        result["requiredChecks"] = required(profile)
+        scope = profile
+        if profile == "changed":
+            result["route"] = route(changed_paths(before["base"]))
+            scope = result["route"]["scope"]
+        result["requiredChecks"] = required(scope)
         result["policyDigest"] = digest(POLICY)
         prerequisites(result)
         blockers = result["lanes"]["host"][:]
@@ -213,6 +220,8 @@ def run(profile):
             with lease(result["device"]) if needs_device else nullcontext():
                 for name in result["requiredChecks"]:
                     run_step(result, name, directory)
+            if profile == "changed" and result["route"] != route(changed_paths(before["base"])):
+                raise ValueError("Changed verification scope shifted during verification")
             if before != snapshot():
                 raise ValueError("Inputs changed during verification")
             result["status"] = "passed"
@@ -234,7 +243,9 @@ def run(profile):
 
 
 def summary(result):
-    profile = {"host": "host-only", "changed": "changed → full"}.get(result["profile"], result["profile"])
+    profile = {"host": "host-only"}.get(result["profile"], result["profile"])
+    if "route" in result:
+        profile = f"changed → {result['route']['scope']} ({result['route']['reason']})"
     print(f"{profile} {result['status']} ({result['durationSeconds']}s)")
     if result["steps"]:
         print(" ".join(f"{s['name']}={s['status']}" for s in result["steps"]))
@@ -287,7 +298,7 @@ def main():
     if args.command == "review":
         from review import validate
         try:
-            return validate(args.report, args.profile, required(args.profile), POLICY, command)
+            return validate(args.report, args.profile, required, POLICY, command)
         except ERRORS as error:
             print(f"Review failed. Check profile policy. {error}")
             return 1

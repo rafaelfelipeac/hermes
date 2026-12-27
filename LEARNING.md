@@ -872,3 +872,7 @@ A compiled number no longer tells us whether the author wrote a literal dimensio
 ## Reviewing exception growth and test changes — 2026-12-27
 
 Counting suppressions per file catches a second copy even when the rule name already exists. Comparing test calls also needs the receiver. A Compose assertion can keep the same name and arguments while checking the wrong node. Report changed calls against the base revision so reviewers can find the old expectation even when the line has disappeared. The finding alone cannot establish that coverage weakened.
+
+### H3e — Changed verification and test dependencies
+
+A feature folder alone cannot prove isolation. The pace calculator domain also supplies a type to shared debug fixtures. For personal record ordering, selection and normalization, a small explicit mapping lets us run the entire host suite during edits and keep dependent JVM tests in scope. Missing companion tests or unfamiliar paths expand verification. Recomputing the route at review matters because staging a change and reverting only its working copy can leave the same file contents while widening the paths under review.

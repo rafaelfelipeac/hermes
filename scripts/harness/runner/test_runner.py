@@ -125,6 +125,54 @@ exec "{shutil.which('git')}" "$@"
         for skill in ("hermes-compose-guardrails", "hermes-localization-check", "hermes-activity-logging-check"):
             self.assertIn(skill, output)
 
+    def test_changed_host_review_and_expansion(self):
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                            *args], cwd=self.root, capture_output=True, check=True)
+
+        source = "app/src/main/java/com/rafaelfelipeac/hermes/features/personalrecords/domain/PersonalRecordBestSelector.kt"
+        companion = self.root / source.replace("/main/", "/test/").replace(".kt", "Test.kt")
+        companion.parent.mkdir(parents=True)
+        (self.root / "app/src/test/ExampleTest.kt").rename(companion)
+        self.file(source, "package demo")
+        git("add", "-A")
+        git("commit", "-qm", "fixture")
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.file(source, "package demo.new")
+        self.env.pop("HERMES_DISPOSABLE_SERIAL")
+        self.assertIn("changed → host", self.invoke("verify", "--changed"))
+        path = self.latest()
+        data = json.loads(path.read_text())
+        self.assertIn("jvm", data["requiredChecks"])
+        self.assertNotIn("device", data["requiredChecks"])
+        self.invoke("review", "--profile", "changed")
+        self.assertIn("Expected full", self.invoke("review", code=1))
+        other = self.root / "Example.kt"
+        initial = other.read_text()
+        other.write_text("staged change")
+        git("add", "Example.kt")
+        other.write_text(initial)
+        self.assertIn("routing mismatch", self.invoke("review", "--profile", "changed", code=1))
+        git("add", "Example.kt")
+        data["route"]["scope"] = "full"
+        path.write_text(json.dumps(data))
+        self.assertIn("routing mismatch", self.invoke("review", "--profile", "changed", code=1))
+        original = companion.read_text()
+        companion.write_text("package demo")
+        self.assertIn("Missing companion tests", self.invoke("verify", "--changed", code=1))
+        companion.write_text(original)
+        (self.root / source).unlink()
+        self.assertIn("changed → full", self.invoke("verify", "--changed", code=1))
+        self.file(source, "package demo.new")
+        self.file("features/presentation/EditViewModel.kt")
+        self.file("res/values-fr/strings.xml")
+        self.env["HERMES_DISPOSABLE_SERIAL"] = "emulator-5554"
+        self.assertIn("device=passed", self.invoke("verify", "--changed"))
+        output = self.invoke("review", "--profile", "changed")
+        for skill in ("hermes-compose-guardrails", "hermes-localization-check", "hermes-activity-logging-check"):
+            self.assertIn(skill, output)
+        self.assertIn("Expected full", self.invoke("review", code=1))
+
     def test_full_review_rejects_changed_evidence(self):
         self.invoke("verify", "--full")
         self.invoke("review")

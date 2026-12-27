@@ -7,7 +7,7 @@ from xml.etree import ElementTree as ET
 
 from changes import findings
 from doctor import snapshot
-from guidance import changed_paths, guidance
+from guidance import changed_paths, guidance, route
 from evidence import REPORTS, check_architecture_log, device_coverage, digest, discover, translation_warnings
 from smoke import validate_runtime
 
@@ -32,7 +32,7 @@ def check_suite(directory, step, expected):
             and step["failures"] == [] and step["skips"] == [], "Incomplete execution evidence")
 
 
-def validate(path, profile, checks, policy, command):
+def validate(path, profile, required, policy, command):
     try:
         if path is None:
             path = max(Path(".superpowers/runs").glob("*/result.json"),
@@ -54,6 +54,13 @@ def validate(path, profile, checks, policy, command):
         require(result["status"] == "passed" and result["exitCode"] == 0 and result["blockers"] == [],
                 f"Run status {result['status']}")
         require(all(result[k] == v for k, v in current.items()), "Stale inputs")
+        scope = profile
+        if profile == "changed":
+            selection = route(paths)
+            require(result["route"] == selection, "Changed routing mismatch")
+            scope = selection["scope"]
+            print(f"Changed → {scope} • {selection['reason']} • integration requires a full run")
+        checks = required(scope)
         require(result["requiredChecks"] == checks == [s["name"] for s in result["steps"]],
                 "Missing or unexpected checks")
         require(result["discovered"] == discover(current["base"]), "Discovery changed")
@@ -85,6 +92,8 @@ def validate(path, profile, checks, policy, command):
             if name == "device":
                 require(step["coverage"] == device_coverage(result["discovered"][name], step["executed"]),
                         "Invalid device coverage")
+        if profile == "changed":
+            require(paths == changed_paths(current["base"]), "Paths changed during review")
         require(current == snapshot(), "Inputs changed during review")
     except (OSError, ValueError, TypeError, KeyError, AttributeError, ET.ParseError, subprocess.SubprocessError) as error:
         print(f"Review failed: {error}. Rerun the {profile} profile and review its result.")
