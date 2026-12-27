@@ -856,3 +856,7 @@ The comma-separated class filter returned success with only five of ten migratio
 ## Quick Add on shorter screens — 2026-12-26
 
 The first hosted full run executed all 187 device IDs, yet the total challenge test failed before tapping +1. Reducing the API 32 emulator height from 1920 to 1620 pixels at 420 dpi reproduced the failure. Scrolling the lazy list to the Quick Add card and bringing the card into view kept the visibility assertions meaningful across both sizes. Keep the migration job until the corrected suite passes on GitHub.
+
+## Guidance as a change grows — 2026-12-27
+
+A pure Kotlin edit can grow into a screen change with translated copy and Activity logging. Review each Git layer separately so a rename or an unstaged reversal cannot hide a path from the guidance list. Filenames alone cannot reveal whether a feature mutates state, so the task description still matters. Keep verification independent of those hints.

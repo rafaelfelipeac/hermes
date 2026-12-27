@@ -5,7 +5,8 @@ import subprocess
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-from doctor import git, snapshot
+from doctor import snapshot
+from guidance import changed_paths, guidance
 from evidence import REPORTS, device_coverage, digest, discover
 from smoke import validate_runtime
 
@@ -38,9 +39,10 @@ def validate(path, profile, checks, policy, command):
         require(path, "No result found")
         result = json.loads(path.read_text())
         current = snapshot()
-        paths = set(git("diff", "--name-only", "-z", current["base"]).decode().split("\0"))
-        paths.update(git("ls-files", "--others", "--exclude-standard", "-z").decode().split("\0"))
-        risky = sorted(p for p in paths if p.startswith(("scripts/", ".github/", "config/", "app/schemas/"))
+        paths = changed_paths(current["base"])
+        if paths:
+            print("AGENTS.md path hints:", ", ".join(guidance(paths)) or "check task triggers")
+        risky = sorted(p for p in paths if p.startswith(("scripts/", ".github/", "config/", "app/schemas/", "docs/engineering/", "docs/skills/"))
                        or p.endswith((".gradle.kts", "AGENTS.md", "hermes", "Test.kt")))
         print(f"Policy and sensitive paths ({len(risky)}):", ", ".join(risky[:8]) or "none")
         if len(risky) > 8:

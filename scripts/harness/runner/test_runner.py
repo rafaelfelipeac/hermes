@@ -100,6 +100,17 @@ exec "{shutil.which('git')}" "$@"
     def latest(self):
         return max((self.root / ".superpowers/runs").glob("*/result.json"), key=lambda p: p.stat().st_mtime_ns)
 
+    def test_review_reports_expanded_guidance_and_rejects_old_result(self):
+        self.file("features/domain/Pace.kt", "package example")
+        self.invoke("check")
+        self.assertIn("kotlin", self.invoke("review", "--profile", "check"))
+        self.file("features/presentation/EditViewModel.kt", "package example")
+        self.file("res/values/strings.xml", "<resources/>")
+        output = self.invoke("review", "--profile", "check", code=1)
+        self.assertIn("Stale inputs", output)
+        for skill in ("hermes-compose-guardrails", "hermes-localization-check", "hermes-activity-logging-check"):
+            self.assertIn(skill, output)
+
     def test_full_review_rejects_changed_evidence(self):
         self.invoke("verify", "--full")
         self.invoke("review")
