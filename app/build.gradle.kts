@@ -187,3 +187,28 @@ val ktlintKotlinSourceCheck =
 tasks.named("ktlintCheck") {
     dependsOn(ktlintKotlinSourceCheck)
 }
+
+val architectureRuntime =
+    configurations.create("architectureRuntime") {
+        isCanBeConsumed = false
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+            attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        }
+    }
+
+dependencies {
+    add(architectureRuntime.name, project(":scripts:harness:architecture"))
+}
+
+tasks.register<JavaExec>("checkHermesArchitecture") {
+    group = "verification"
+    dependsOn(":scripts:harness:architecture:test")
+    val classes =
+        tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileDebugKotlin")
+            .flatMap { it.destinationDirectory }
+    inputs.dir(classes)
+    classpath = architectureRuntime
+    mainClass.set("hermes.architecture.ArchitectureKt")
+    args(classes.get().asFile)
+}

@@ -17,12 +17,13 @@ from xml.etree import ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from doctor import git, prerequisites, save, sdk_root, snapshot
-from evidence import REPORTS, collect, digest, discover, stamps
+from evidence import REPORTS, check_architecture_log, collect, digest, discover, stamps
 from smoke import lease, smoke
 
 POLICY = Path("scripts/harness/policy/profiles.json")
 RUNS = Path(".superpowers/runs")
-TASKS = {"detekt": "detekt", "ktlint": "ktlintCheck", "build": "build",
+TASKS = {"architecture": ":app:checkHermesArchitecture",
+         "detekt": "detekt", "ktlint": "ktlintCheck", "build": "build",
          "lint": ":app:lintDebug", "jvm": ":app:testDebugUnitTest",
          "smoke": ":app:packageDebug", "device": ":app:connectedDebugAndroidTest"}
 ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, ET.ParseError, subprocess.SubprocessError)
@@ -51,7 +52,10 @@ def command(name, base):
         return ["git", "diff", "--check", base]
     if name == "selfTests":
         return [sys.executable, "-B", "-m", "unittest", "discover", "-s", "scripts/harness/runner"]
-    return ["./gradlew", TASKS[name], "--rerun", "--console=plain"]
+    cmd = ["./gradlew", TASKS[name], "--rerun"]
+    if name == "architecture":
+        cmd.extend([":scripts:harness:architecture:test", "--rerun"])
+    return [*cmd, "--console=plain"]
 
 
 def sanitize(text):
@@ -145,6 +149,8 @@ def run_step(result, name, directory):
                 step["task"] = task
                 if not re.search(rf"(?m)^> Task (?:\S*:)?{task}\s*$", output):
                     raise ValueError(f"Missing fresh Gradle task {task}. See {log}")
+            if name == "architecture":
+                check_architecture_log(output)
             if name == "smoke":
                 smoke(step, result["device"], log, sanitize)
             if name in REPORTS:

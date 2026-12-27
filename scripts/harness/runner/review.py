@@ -7,7 +7,7 @@ from xml.etree import ElementTree as ET
 
 from doctor import snapshot
 from guidance import changed_paths, guidance
-from evidence import REPORTS, device_coverage, digest, discover
+from evidence import REPORTS, check_architecture_log, device_coverage, digest, discover
 from smoke import validate_runtime
 
 
@@ -63,6 +63,8 @@ def validate(path, profile, checks, policy, command):
             require(step["status"] == "passed" and step["exitCode"] == 0, name)
             require(step["log"] == name + ".log" and digest(path.parent / step["log"]) == step["digest"],
                     f"Missing or changed {name} log")
+            if name == "architecture":
+                check_architecture_log((path.parent / step["log"]).read_text())
             if name == "smoke":
                 validate_runtime(step, result["device"])
             if name in REPORTS:

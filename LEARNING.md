@@ -860,3 +860,7 @@ The first hosted full run executed all 187 device IDs, yet the total challenge t
 ## Guidance as a change grows — 2026-12-27
 
 A pure Kotlin edit can grow into a screen change with translated copy and Activity logging. Review each Git layer separately so a rename or an unstaged reversal cannot hide a path from the guidance list. Filenames alone cannot reveal whether a feature mutates state, so the task description still matters. Keep verification independent of those hints.
+
+## Architecture checks on compiled Kotlin — 2026-12-27
+
+Scanning debug classes resolves import aliases and lets the harness follow indirect dependencies. It also sees compiler output. Compose adds StabilityInferred to plain domain models, so counting every Compose reference would reject valid code. Excluding that marker and listing existing drag dependencies individually keeps new platform references visible. The trade-off is that even the check profile now needs debug Kotlin compilation.

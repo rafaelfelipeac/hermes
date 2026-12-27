@@ -17,11 +17,13 @@ class RunnerTest(unittest.TestCase):
         temp.mkdir(parents=True)
         self.env["TMPDIR"] = str(temp)
         shutil.copytree(test_doctor.ROOT / "scripts/harness", self.root / "scripts/harness",
-                        dirs_exist_ok=True, ignore=shutil.ignore_patterns("test_*.py", "__pycache__"))
+                        dirs_exist_ok=True, ignore=shutil.ignore_patterns("test_*.py", "__pycache__", "src", "build"))
         self.file("scripts/harness/runner/test_example.py",
                   "import unittest\nclass Test(unittest.TestCase):\n    def test_ok(self): pass")
         for lane in ("test", "androidTest"):
             self.file(f"app/src/{lane}/ExampleTest.kt", "package demo\nclass ExampleTest {\n@Test fun works() {}\n}")
+        self.file("scripts/harness/architecture/src/test/ExampleTest.kt",
+                  "package demo\nclass ExampleTest { @Test fun works() {} }")
         self.file(".github/workflows/build-and-lint.yml", "RunnerArguments.class=demo.MigrationTest")
         self.file("app/src/androidTest/MigrationTest.kt", "package demo\nclass MigrationTest { @Test fun upgrade() {} }")
         self.file(".sdk/platform-tools/adb", """
@@ -59,6 +61,13 @@ noise)
 interrupt) kill -INT "$PPID"; exit 1;;
 esac
 case "$task" in
+checkHermesArchitecture)
+    [ "$MODE" = noScan ] || echo 'Hermes architecture passed for 42 debug classes'
+    [ "$MODE" != noFixtures ] || exit 0
+    dir=scripts/harness/architecture/build/test-results/test
+    mkdir -p "$dir"
+    echo '<testsuite tests="1"><testcase classname="demo.ExampleTest" name="works"/></testsuite>' > "$dir/TEST-arch.xml"
+    exit 0;;
 packageDebug)
     mkdir -p app/build/outputs/apk/debug
     echo built > app/build/outputs/apk/debug/app-debug.apk
@@ -215,6 +224,16 @@ exec "{shutil.which('git')}" "$@"
         self.assertIn("Missing fresh Gradle task", self.invoke("check", code=1))
         self.env["MODE"] = "edit"
         self.assertIn("Inputs changed", self.invoke("check", code=1))
+
+    def test_architecture_requires_scan_and_fresh_fixtures(self):
+        self.env["MODE"] = "noScan"
+        self.assertIn("Missing architecture scan evidence", self.invoke("check", code=1))
+        self.env["MODE"] = "noFixtures"
+        self.assertIn("Stale architecture XML", self.invoke("check", code=1))
+        self.env["MODE"] = ""
+        self.invoke("check")
+        (self.latest().parent / "architecture-0.xml").unlink()
+        self.invoke("review", "--profile", "check", code=1)
 
     def test_disabled_test_blocks_check(self):
         self.file("app/src/test/Disabled.kt", "@Ignore")

@@ -8,7 +8,14 @@ from pathlib import Path
 
 from doctor import git
 
+ARCHITECTURE = Path("scripts/harness/architecture")
+SOURCES = {
+    "jvm": Path("app/src/test"),
+    "device": Path("app/src/androidTest"),
+    "architecture": ARCHITECTURE / "src/test",
+}
 REPORTS = {
+    "architecture": ARCHITECTURE / "build/test-results/test",
     "jvm": Path("app/build/test-results/testDebugUnitTest"),
     "device": Path("app/build/outputs/androidTest-results/connected/debug"),
 }
@@ -35,8 +42,7 @@ def ids(source):
 
 def discover(base):
     lanes = {}
-    for lane, folder in (("jvm", "test"), ("device", "androidTest")):
-        root = Path("app/src") / folder
+    for lane, root in SOURCES.items():
         found = []
         if any(root.rglob("*.java")):
             raise ValueError("Java test discovery requires a policy update")
@@ -53,6 +59,11 @@ def discover(base):
             raise ValueError(f"Removed test requires review: {min(missing)}")
         lanes[lane] = sorted(found)
     return lanes
+
+
+def check_architecture_log(log):
+    if not re.search(r"(?m)^Hermes architecture passed for [1-9]\d* debug classes$", log):
+        raise ValueError("Missing architecture scan evidence")
 
 
 def stamps(lane):
