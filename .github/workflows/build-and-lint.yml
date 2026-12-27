@@ -132,7 +132,7 @@ jobs:
           arch: x86_64
           emulator-boot-timeout: 1200
           script: >
-            ./gradlew :app:connectedDebugAndroidTest
+            python3 -B scripts/harness/runner/migrations.py
             -Pandroid.testInstrumentationRunnerArguments.class=com.rafaelfelipeac.hermes.core.database.HermesMigrationDataTest,com.rafaelfelipeac.hermes.features.challenges.data.ChallengesMigrationTest,com.rafaelfelipeac.hermes.features.personalrecords.data.PersonalRecordsMigrationTest
 
       - name: Upload instrumented test reports
@@ -140,6 +140,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: instrumented-persistence-reports
-          path: |
-            app/build/reports/androidTests/
-            app/build/outputs/androidTest-results/
+          if-no-files-found: error
+          include-hidden-files: true
+          path: .superpowers/migrations/

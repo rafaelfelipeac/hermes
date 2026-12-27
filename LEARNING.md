@@ -848,3 +848,7 @@ A suite can fail while every expected test still ran. Collect later reports befo
 ## Settings release-notes fixture — 2026-12-26
 
 The version-card test kept requesting 1.12.0-dev after the release notes moved to 1.14.0. Using the same generated version as SettingsScreen keeps the positive case aligned with the installed build and exposes missing notes for a new release. The negative case still uses a deliberately unsupported version so it exercises the passive card independently.
+
+## Filtered migration coverage — 2026-12-26
+
+The comma-separated class filter returned success with only five of ten migration tests in the XML, both locally and on GitHub. Running one class per invocation adds two Gradle starts but makes each selection independently verifiable. Archive the reports before the next invocation reuses their paths and compare fresh IDs with the Kotlin declarations.

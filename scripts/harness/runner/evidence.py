@@ -72,7 +72,7 @@ def device_coverage(expected, executed):
                 unexpected=sorted((actual - wanted).elements()))
 
 
-def collect(lane, before, expected, directory, step):
+def collect(lane, before, expected, directory, step, *, filtered=False):
     executed, failures, skips = [], [], []
     step.update(executed=executed, failures=failures, skips=skips, reports={})
     invalid_totals = False
@@ -107,7 +107,7 @@ def collect(lane, before, expected, directory, step):
         step["reports"][target.name] = digest(target)
         if any(int(suite.get(k, 0)) for k in ("failures", "errors", "skipped")):
             invalid_totals = True
-    if lane == "device":
+    if lane == "device" and not filtered:
         step["coverage"] = device_coverage(expected, executed)
     if invalid_totals or not executed or sorted(executed) != expected or failures or skips:
         raise ValueError(f"{lane} expected {len(expected)} IDs, got {len(executed)}, "
