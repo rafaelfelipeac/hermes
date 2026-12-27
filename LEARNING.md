@@ -896,3 +896,7 @@ A merge base can stay fixed while remote main advances on another line of work. 
 ### H4d · Device selection after waiting
 
 A lease protects the selected serial only when the installer targets that same emulator. Passing Gradle the leased serial closes one gap. Checking the ADB list after each build wait also catches a second device arriving between migration classes. Keep the class filter independent of device selection so the persistence job retains its coverage.
+
+### H5a · Released Room snapshots
+
+Room validates an upgrade against the schema files supplied to the test. Editing a historical file can quietly change the starting database. Pinning the exact bytes from v1.14.0 (9542d8f) catches even formatting changes and works in shallow CI checkouts. Extend the pins from release evidence when a version ships. Until then, keep evolving 7 → 8 and its target in place.
