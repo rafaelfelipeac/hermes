@@ -1,7 +1,9 @@
 package hermes.architecture
 
+import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.commons.ClassRemapper
+import org.objectweb.asm.commons.MethodRemapper
 import org.objectweb.asm.commons.Remapper
 import org.objectweb.asm.tree.ClassNode
 
@@ -34,7 +36,10 @@ private val dragUi =
 private val storageSuffixes = listOf("Dao", "Database")
 private val repositorySuffixes = listOf("Repository", "RepositoryImpl")
 
-private fun references(node: ClassNode): Set<String> {
+private fun references(
+    node: ClassNode,
+    staticOwner: ((String, String, String) -> String)? = null,
+): Set<String> {
     val names = mutableSetOf<String>()
     val collector =
         object : Remapper(Opcodes.ASM9) {
@@ -43,8 +48,59 @@ private fun references(node: ClassNode): Set<String> {
                 return internalName
             }
         }
-    node.accept(ClassRemapper(ClassNode(), collector))
+    val visitor =
+        object : ClassRemapper(Opcodes.ASM9, ClassNode(), collector) {
+            override fun createMethodRemapper(visitor: MethodVisitor): MethodVisitor =
+                object : MethodRemapper(Opcodes.ASM9, visitor, collector) {
+                    override fun visitMethodInsn(
+                        opcode: Int,
+                        owner: String,
+                        name: String,
+                        descriptor: String,
+                        isInterface: Boolean,
+                    ) {
+                        val target = if (opcode == Opcodes.INVOKESTATIC) staticOwner?.invoke(owner, name, descriptor) else null
+                        super.visitMethodInsn(opcode, target ?: owner, name, descriptor, isInterface)
+                    }
+                }
+        }
+    node.accept(visitor)
     return names - "androidx/compose/runtime/internal/StabilityInferred"
+}
+
+private fun ruleGraph(classes: Map<String, ClassNode>): Map<String, Set<String>> {
+    val graph = mutableMapOf<String, Set<String>>()
+    val pending = ArrayDeque(classes.filterValues { it.sourceFile?.endsWith("Rules.kt") == true }.keys)
+    val functions = mutableMapOf<String, ClassNode>()
+
+    fun staticOwner(
+        owner: String,
+        name: String,
+        descriptor: String,
+    ): String {
+        val file = classes[owner] ?: return owner
+        if (!owner.endsWith("Kt")) return owner
+        val method = file.methods.singleOrNull { it.name == name && it.desc == descriptor } ?: return owner
+        val key = "$owner#$name$descriptor"
+        functions.getOrPut(key) {
+            ClassNode().apply {
+                this.name = key
+                methods.add(method)
+                methods.addAll(file.methods.filter { it.name == "<clinit>" })
+            }
+        }
+        return key
+    }
+
+    while (pending.isNotEmpty()) {
+        val key = pending.removeFirst()
+        if (key in graph) continue
+        val node = functions[key] ?: classes[key] ?: continue
+        val targets = references(node, ::staticOwner) - dragUi[key.substringBefore('#')].orEmpty()
+        graph[key] = targets
+        pending.addAll(targets)
+    }
+    return graph
 }
 
 private fun String.isStorage(): Boolean =
@@ -95,6 +151,7 @@ internal fun dependencyViolations(
             String::isRepository,
         )
     val domain = pathsTo(graph, String::isPlatform, { false })
+    val rules = pathsTo(ruleGraph(classes), String::isPlatform, { false })
     val errors = mutableListOf<String>()
     for ((name, node) in classes) {
         fun report(
@@ -113,8 +170,7 @@ internal fun dependencyViolations(
         if ("/domain/" in name) {
             report(domain[name], "Keep domain code platform independent")
         } else if (node.sourceFile?.endsWith("Rules.kt") == true) {
-            val target = (graph.getValue(name) - dragUi[name].orEmpty()).filter(String::isPlatform).minOrNull()
-            if (target != null) report(listOf(name, target), "Keep pure rules platform independent")
+            report(rules[name], "Keep pure rules platform independent")
         }
     }
     return errors

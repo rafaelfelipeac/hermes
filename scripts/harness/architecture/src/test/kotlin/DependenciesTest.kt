@@ -2,8 +2,10 @@ package hermes.architecture
 
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.FieldNode
+import org.objectweb.asm.tree.MethodNode
 
 private const val TEST_ROOT = "com/rafaelfelipeac/hermes/"
 private const val UI = "${TEST_ROOT}features/sample/presentation/"
@@ -60,6 +62,41 @@ class DependenciesTest {
         for (target in listOf("android/content/Context", "androidx/compose/ui/Modifier")) {
             assertTrue(errors(domain, node("shared/Helper", target)).single().contains("domain code"))
         }
+    }
+
+    @Test
+    fun pureRulesFollowHelpersAcrossCycles() {
+        val rule = node("${UI}EditorRulesKt", "shared/Helper").apply { sourceFile = "EditorRules.kt" }
+        val helper = node("shared/Helper", rule.name, "shared/Adapter")
+        assertTrue(errors(rule, helper, node("shared/Adapter", "java/time/Instant")).isEmpty())
+        val failure = errors(rule, helper, node("shared/Adapter", "android/content/Context")).single()
+        assertTrue(failure.contains("shared.Helper -> shared.Adapter -> android.content.Context"))
+    }
+
+    @Test
+    fun onlyCalledOverloadAndInitializerAffectPureRules() {
+        val rule = node("${UI}EditorRulesKt").apply { sourceFile = "EditorRules.kt" }
+        val file = node("shared/CalendarKt")
+
+        fun function(
+            name: String,
+            descriptor: String,
+            target: String,
+        ) = MethodNode(Opcodes.ACC_STATIC, name, descriptor, null, null).apply {
+            visitMethodInsn(Opcodes.INVOKESTATIC, target, "read", "()V", false)
+            visitInsn(Opcodes.RETURN)
+        }
+        rule.methods.add(function("evaluate", "()V", file.name))
+        file.methods.add(function("read", "(I)V", "androidx/compose/ui/Modifier"))
+        file.methods.add(function("read", "()V", "shared/HelperKt"))
+        val helper = node("shared/HelperKt")
+        helper.methods.add(function("read", "()V", "sample/Pure"))
+        assertTrue(errors(rule, file, helper).isEmpty())
+        helper.methods.add(function("<clinit>", "()V", "android/os/Build"))
+        assertTrue(errors(rule, file, helper).single().contains("android.os.Build"))
+        helper.methods.clear()
+        helper.methods.add(function("read", "()V", "androidx/compose/ui/Modifier"))
+        assertTrue(errors(rule, file, helper).single().contains("CalendarKt#read()V"))
     }
 
     @Test

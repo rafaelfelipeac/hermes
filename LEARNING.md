@@ -876,3 +876,7 @@ Counting suppressions per file catches a second copy even when the rule name alr
 ### H3e — Changed verification and test dependencies
 
 A feature folder alone cannot prove isolation. The pace calculator domain also supplies a type to shared debug fixtures. For personal record ordering, selection and normalization, a small explicit mapping lets us run the entire host suite during edits and keep dependent JVM tests in scope. Missing companion tests or unfamiliar paths expand verification. Recomputing the route at review matters because staging a change and reverting only its working copy can leave the same file contents while widening the paths under review.
+
+### H3f — Checking helper dependencies in pure rules
+
+A class-level dependency search correctly caught indirect platform calls but also linked weekly training rules to Compose through a pure calendar extension. Kotlin compiles unrelated top-level functions into the same file class. Following the exact static method descriptor keeps overloads separate, while including the class initializer accounts for work that runs before the helper. This avoids a calendar-specific exemption that could conceal a future regression.

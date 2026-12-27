@@ -16,7 +16,7 @@
 
 - The scanner follows class references through the app's compiled Kotlin output. It treats `ui` and `presentation` packages as UI, resolves ViewModel subclasses by ancestry, and recognizes Hermes repository, DAO and database names by their `Repository`, `RepositoryImpl`, `Dao` and `Database` suffixes. It also checks Room and DataStore symbols.
 - Concrete ViewModels need the Hilt annotation and an injected constructor. Keep nested data, enum and sealed models outside ViewModels. Dagger modules belong in core or feature DI packages.
-- Domain classes must stay independent of Android and Compose, including through helpers. Other `*Rules.kt` files are checked for direct platform references.
+- Domain classes must stay independent of Android and Compose, including through helpers. For other `*Rules.kt` files the scanner also follows helpers. Static calls into compiled `*Kt` files follow the selected overload and class initializer so unrelated composables in that file do not count as dependencies. Unresolved calls retain the class-level check.
 - The existing Settings ViewModel can delegate demo operations to `DemoDataSeeder`. The drag controller and its related classes retain only their listed Compose dependencies. The compiler-generated `StabilityInferred` annotation does not count as a platform dependency.
 - Class references describe possible dependencies. Review reflection, external implementation details, other build variants and unconventional names separately.
 
