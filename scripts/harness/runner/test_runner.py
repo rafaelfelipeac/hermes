@@ -230,6 +230,28 @@ exec "{shutil.which('git')}" "$@"
         self.env["MODE"] = "edit"
         self.assertIn("Inputs changed", self.invoke("check", code=1))
 
+    def test_changes_block_new_suppression_before_gradle(self):
+        self.file("Feature.kt", '@Suppress("LargeClass")')
+        output = self.invoke("check", code=1)
+        self.assertIn("Feature.kt:2 new or expanded suppression", output)
+        report = json.loads(self.latest().read_text())
+        self.assertEqual(["diff", "changes"], [s["name"] for s in report["steps"]])
+        self.assertEqual("failed", report["steps"][-1]["status"])
+
+    def test_review_bounds_output_and_rejects_hidden_findings(self):
+        self.file("Feature.kt", "// review this\n" * 9)
+        self.invoke("check")
+        output = self.invoke("review", "--profile", "check")
+        self.assertIn("4 omitted.", output)
+        self.assertIn("Feature.kt:2", output)
+        path = self.latest()
+        report = json.loads(path.read_text())
+        step = next(s for s in report["steps"] if s["name"] == "changes")
+        self.assertEqual(9, len(step["findings"]))
+        step["findings"].clear()
+        path.write_text(json.dumps(report))
+        self.assertIn("Changed review findings", self.invoke("review", "--profile", "check", code=1))
+
     def test_locale_only_edit_and_warning_evidence(self):
         self.assertIn("Review translation:", self.invoke("check"))
         path = self.latest()

@@ -1,5 +1,5 @@
 {
-  "check": ["diff", "inventory", "localization", "detekt", "ktlint", "architecture"],
+  "check": ["diff", "changes", "inventory", "localization", "detekt", "ktlint", "architecture"],
   "host": ["build", "lint", "jvm"],
   "full": ["selfTests", "smoke", "device"]
 }

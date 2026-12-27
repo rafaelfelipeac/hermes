@@ -16,6 +16,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from changes import findings
 from doctor import git, prerequisites, save, sdk_root, snapshot
 from evidence import REPORTS, check_architecture_log, collect, digest, discover, stamps, translation_warnings
 from smoke import lease, smoke
@@ -42,12 +43,14 @@ def required(profile):
         checks += policy["full"]
         if checks[-2:] != ["smoke", "device"]:
             raise ValueError("Full verification requires smoke before instrumentation")
-    if len(set(checks)) != len(checks) or set(checks) - set(TASKS) - {"inventory", "diff", "selfTests", "localization"}:
+    if len(set(checks)) != len(checks) or set(checks) - set(TASKS) - {"inventory", "diff", "selfTests", "localization", "changes"}:
         raise ValueError("Unknown or duplicate policy check")
     return checks
 
 
 def command(name, base):
+    if name in ("changes", "inventory"):
+        return ["internal", name]
     if name == "diff":
         return ["git", "diff", "--check", base]
     if name == "localization":
@@ -115,12 +118,18 @@ def run_step(result, name, directory):
     result["steps"].append(step)
     start = time.monotonic()
     try:
-        if name == "inventory":
+        cmd = command(name, result["base"])
+        step["command"] = cmd
+        if name == "changes":
+            errors, notes = findings(result["base"])
+            log.write_text(json.dumps({"errors": errors, "review": notes}, indent=2))
+            step.update(findings=notes, exitCode=int(bool(errors)))
+            if errors:
+                raise ValueError(f"{errors[0]} ({len(errors)} violations, see {log})")
+        elif name == "inventory":
             log.write_text(inventory(result))
-            step.update(command=["internal", "inventory"], exitCode=0)
+            step["exitCode"] = 0
         else:
-            cmd = command(name, result["base"])
-            step["command"] = cmd
             env = os.environ.copy()
             if name in ("smoke", "device"):
                 env["ANDROID_SERIAL"] = result["device"]
@@ -232,6 +241,8 @@ def summary(result):
     for step in result["steps"]:
         if step["name"] == "smoke" and step["status"] == "passed":
             print(f"{result['device']} Home selected • APK SHA-256 {step['runtime']['builtSha256']}")
+        if step.get("findings"):
+            print(f"{len(step['findings'])} items for review • {step['findings'][0]} (see changes.log)")
         if step.get("warnings"):
             print(f"{len(step['warnings'])} translation reviews • {step['warnings'][0]} (see localization.log)")
         if "executed" in step:

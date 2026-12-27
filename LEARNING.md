@@ -868,3 +868,7 @@ Scanning debug classes resolves import aliases and lets the harness follow indir
 ## UI syntax and locale-specific plurals — 2026-12-27
 
 A compiled number no longer tells us whether the author wrote a literal dimension or imported a design token. Inspecting Kotlin syntax preserves that distinction and skips comments. For translations, comparing arguments by index permits Japanese word order while still catching type changes. Arabic sometimes conveys the count in words, so exceptions are limited to specific resource keys and quantities. Identical translated copy warrants review because shared terms can be valid.
+
+## Reviewing exception growth and test changes — 2026-12-27
+
+Counting suppressions per file catches a second copy even when the rule name already exists. Comparing test calls also needs the receiver. A Compose assertion can keep the same name and arguments while checking the wrong node. Report changed calls against the base revision so reviewers can find the old expectation even when the line has disappeared. The finding alone cannot establish that coverage weakened.

@@ -33,3 +33,11 @@
 - Preserve Activity logging metadata and add assertions for state-changing behavior when refactoring mutation paths.
 - Prefer small commits ordered as pure rules, components or coordinators, then cleanup and tests.
 - Before merging a refactor, verify public APIs, navigation, schemas, logging metadata, localization, focused tests, quality checks, and `git diff --check`.
+
+## Reviewing changes
+
+`./hermes check` compares the candidate with the merge base, including untracked files. The `changes` step rejects added Kotlin or Java suppression annotations, suppression directives, XML tools ignores and new issue entries in analysis baseline XML. It counts occurrences per path, so moving suppressed code to a new file can require removing the exception. An unchanged exception does not establish that its scope is still appropriate.
+
+Inspect `changes.log` in the run directory for all findings. `./hermes review` recomputes them and shows up to five. Added comments, analysis configuration edits, baseline edits, size thresholds and removed or changed test assertions need human review. Assertion locations marked `(base)` refer to the old revision. Compare the actual behavior and coverage, including any replacement assertions. The detector recognizes common Kotlin, Java and Python test patterns and cannot prove that an assertion is equivalent. Check custom helpers manually.
+
+The size reminders use the final file length. Include the applicable rationale above in the PR description. The local check cannot verify that description.

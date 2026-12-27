@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+from changes import findings
 from doctor import snapshot
 from guidance import changed_paths, guidance
 from evidence import REPORTS, check_architecture_log, device_coverage, digest, discover, translation_warnings
@@ -58,11 +59,20 @@ def validate(path, profile, checks, policy, command):
         require(result["discovered"] == discover(current["base"]), "Discovery changed")
         for step in result["steps"]:
             name = step["name"]
-            expected = ["internal", "inventory"] if name == "inventory" else command(name, current["base"])
+            expected = command(name, current["base"])
             require(step["command"] == expected, f"Wrong command for {name}")
             require(step["status"] == "passed" and step["exitCode"] == 0, name)
             require(step["log"] == name + ".log" and digest(path.parent / step["log"]) == step["digest"],
                     f"Missing or changed {name} log")
+            if name == "changes":
+                errors, notes = findings(current["base"])
+                archived = json.loads((path.parent / step["log"]).read_text())
+                require(not errors and notes == step["findings"] and archived == {"errors": [], "review": notes},
+                        "Changed review findings")
+                for note in notes[:5]:
+                    print(f"Review: {note}")
+                if len(notes) > 5:
+                    print(f"{len(notes)-5} omitted. See {path.parent / step['log']}")
             if name == "localization":
                 require(step["warnings"] == translation_warnings((path.parent / step["log"]).read_text()),
                         "Changed translation warnings")
