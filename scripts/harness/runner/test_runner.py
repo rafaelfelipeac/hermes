@@ -17,11 +17,17 @@ class RunnerTest(unittest.TestCase):
         temp.mkdir(parents=True)
         self.env["TMPDIR"] = str(temp)
         shutil.copytree(test_doctor.ROOT / "scripts/harness", self.root / "scripts/harness",
-                        dirs_exist_ok=True, ignore=shutil.ignore_patterns("test_*.py", "__pycache__"))
+                        dirs_exist_ok=True, ignore=shutil.ignore_patterns("test_*.py", "__pycache__", "src", "build"))
+        for locale in ("values", "values-fr"):
+            strings = self.root / "app/src/main/res" / locale / "strings.xml"
+            strings.parent.mkdir(parents=True)
+            strings.write_text('<resources><string name="item">Item %1$d</string></resources>')
         self.file("scripts/harness/runner/test_example.py",
                   "import unittest\nclass Test(unittest.TestCase):\n    def test_ok(self): pass")
         for lane in ("test", "androidTest"):
             self.file(f"app/src/{lane}/ExampleTest.kt", "package demo\nclass ExampleTest {\n@Test fun works() {}\n}")
+        self.file("scripts/harness/architecture/src/test/ExampleTest.kt",
+                  "package demo\nclass ExampleTest { @Test fun works() {} }")
         self.file(".github/workflows/build-and-lint.yml", "RunnerArguments.class=demo.MigrationTest")
         self.file("app/src/androidTest/MigrationTest.kt", "package demo\nclass MigrationTest { @Test fun upgrade() {} }")
         self.file(".sdk/platform-tools/adb", """
@@ -59,6 +65,14 @@ noise)
 interrupt) kill -INT "$PPID"; exit 1;;
 esac
 case "$task" in
+checkHermesArchitecture)
+    [ "$MODE" = noUi ] || echo 'Hermes UI policy passed for 12 Kotlin files'
+    [ "$MODE" = noScan ] || echo 'Hermes architecture passed for 42 debug classes'
+    [ "$MODE" != noFixtures ] || exit 0
+    dir=scripts/harness/architecture/build/test-results/test
+    mkdir -p "$dir"
+    echo '<testsuite tests="1"><testcase classname="demo.ExampleTest" name="works"/></testsuite>' > "$dir/TEST-arch.xml"
+    exit 0;;
 packageDebug)
     mkdir -p app/build/outputs/apk/debug
     echo built > app/build/outputs/apk/debug/app-debug.apk
@@ -99,6 +113,65 @@ exec "{shutil.which('git')}" "$@"
 
     def latest(self):
         return max((self.root / ".superpowers/runs").glob("*/result.json"), key=lambda p: p.stat().st_mtime_ns)
+
+    def test_review_reports_expanded_guidance_and_rejects_old_result(self):
+        self.file("features/domain/Pace.kt", "package example")
+        self.invoke("check")
+        self.assertIn("kotlin", self.invoke("review", "--profile", "check"))
+        self.file("features/presentation/EditViewModel.kt", "package example")
+        self.file("res/values/strings.xml", "<resources/>")
+        output = self.invoke("review", "--profile", "check", code=1)
+        self.assertIn("Stale inputs", output)
+        for skill in ("hermes-compose-guardrails", "hermes-localization-check", "hermes-activity-logging-check"):
+            self.assertIn(skill, output)
+
+    def test_changed_host_review_and_expansion(self):
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                            *args], cwd=self.root, capture_output=True, check=True)
+
+        source = "app/src/main/java/com/rafaelfelipeac/hermes/features/personalrecords/domain/PersonalRecordBestSelector.kt"
+        companion = self.root / source.replace("/main/", "/test/").replace(".kt", "Test.kt")
+        companion.parent.mkdir(parents=True)
+        (self.root / "app/src/test/ExampleTest.kt").rename(companion)
+        self.file(source, "package demo")
+        git("add", "-A")
+        git("commit", "-qm", "fixture")
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.file(source, "package demo.new")
+        self.env.pop("HERMES_DISPOSABLE_SERIAL")
+        self.assertIn("changed → host", self.invoke("verify", "--changed"))
+        path = self.latest()
+        data = json.loads(path.read_text())
+        self.assertIn("jvm", data["requiredChecks"])
+        self.assertNotIn("device", data["requiredChecks"])
+        self.invoke("review", "--profile", "changed")
+        self.assertIn("Expected full", self.invoke("review", code=1))
+        other = self.root / "Example.kt"
+        initial = other.read_text()
+        other.write_text("staged change")
+        git("add", "Example.kt")
+        other.write_text(initial)
+        self.assertIn("routing mismatch", self.invoke("review", "--profile", "changed", code=1))
+        git("add", "Example.kt")
+        data["route"]["scope"] = "full"
+        path.write_text(json.dumps(data))
+        self.assertIn("routing mismatch", self.invoke("review", "--profile", "changed", code=1))
+        original = companion.read_text()
+        companion.write_text("package demo")
+        self.assertIn("Missing companion tests", self.invoke("verify", "--changed", code=1))
+        companion.write_text(original)
+        (self.root / source).unlink()
+        self.assertIn("changed → full", self.invoke("verify", "--changed", code=1))
+        self.file(source, "package demo.new")
+        self.file("features/presentation/EditViewModel.kt")
+        self.file("res/values-fr/strings.xml")
+        self.env["HERMES_DISPOSABLE_SERIAL"] = "emulator-5554"
+        self.assertIn("device=passed", self.invoke("verify", "--changed"))
+        output = self.invoke("review", "--profile", "changed")
+        for skill in ("hermes-compose-guardrails", "hermes-localization-check", "hermes-activity-logging-check"):
+            self.assertIn(skill, output)
+        self.assertIn("Expected full", self.invoke("review", code=1))
 
     def test_full_review_rejects_changed_evidence(self):
         self.invoke("verify", "--full")
@@ -204,6 +277,51 @@ exec "{shutil.which('git')}" "$@"
         self.assertIn("Missing fresh Gradle task", self.invoke("check", code=1))
         self.env["MODE"] = "edit"
         self.assertIn("Inputs changed", self.invoke("check", code=1))
+
+    def test_changes_block_new_suppression_before_gradle(self):
+        self.file("Feature.kt", '@Suppress("LargeClass")')
+        output = self.invoke("check", code=1)
+        self.assertIn("Feature.kt:2 new or expanded suppression", output)
+        report = json.loads(self.latest().read_text())
+        self.assertEqual(["diff", "changes"], [s["name"] for s in report["steps"]])
+        self.assertEqual("failed", report["steps"][-1]["status"])
+
+    def test_review_bounds_output_and_rejects_hidden_findings(self):
+        self.file("Feature.kt", "// review this\n" * 9)
+        self.invoke("check")
+        output = self.invoke("review", "--profile", "check")
+        self.assertIn("4 omitted.", output)
+        self.assertIn("Feature.kt:2", output)
+        path = self.latest()
+        report = json.loads(path.read_text())
+        step = next(s for s in report["steps"] if s["name"] == "changes")
+        self.assertEqual(9, len(step["findings"]))
+        step["findings"].clear()
+        path.write_text(json.dumps(report))
+        self.assertIn("Changed review findings", self.invoke("review", "--profile", "check", code=1))
+
+    def test_locale_only_edit_and_warning_evidence(self):
+        self.assertIn("Review translation:", self.invoke("check"))
+        path = self.latest()
+        report = json.loads(path.read_text())
+        next(s for s in report["steps"] if s["name"] == "localization")["warnings"] = []
+        path.write_text(json.dumps(report))
+        self.assertIn("Changed translation warnings", self.invoke("review", "--profile", "check", code=1))
+        strings = self.root / "app/src/main/res/values-fr/strings.xml"
+        strings.write_text(strings.read_text().replace("%1$d", "%1$s"))
+        self.assertIn("values-fr/strings.xml item", self.invoke("check", code=1))
+
+    def test_architecture_requires_scan_and_fresh_fixtures(self):
+        self.env["MODE"] = "noUi"
+        self.assertIn("Missing UI policy evidence", self.invoke("check", code=1))
+        self.env["MODE"] = "noScan"
+        self.assertIn("Missing architecture scan evidence", self.invoke("check", code=1))
+        self.env["MODE"] = "noFixtures"
+        self.assertIn("Stale architecture XML", self.invoke("check", code=1))
+        self.env["MODE"] = ""
+        self.invoke("check")
+        (self.latest().parent / "architecture-0.xml").unlink()
+        self.invoke("review", "--profile", "check", code=1)
 
     def test_disabled_test_blocks_check(self):
         self.file("app/src/test/Disabled.kt", "@Ignore")

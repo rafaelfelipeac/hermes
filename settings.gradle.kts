@@ -20,5 +20,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "hermes"
-include(":app")
+include(":app", ":scripts:harness:architecture")
  

@@ -2,6 +2,7 @@ package com.rafaelfelipeac.hermes.core.ui.preview
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.rafaelfelipeac.hermes.core.AppConstants.EMPTY
+import com.rafaelfelipeac.hermes.features.categories.domain.CategoryDefaults
 import com.rafaelfelipeac.hermes.features.weeklytraining.presentation.model.WorkoutDayIndicator
 import com.rafaelfelipeac.hermes.features.weeklytraining.presentation.model.WorkoutUi
 import java.time.DayOfWeek
@@ -14,8 +15,6 @@ private const val PREVIEW_WEEK_START_DAY = 12
 private const val PREVIEW_ORDER = 0
 private const val PREVIEW_WORKOUT_TYPE_RUN = "Run"
 private const val PREVIEW_WORKOUT_TYPE_SWIM = "Swim"
-private const val PREVIEW_WORKOUT_COLOR_RUN = "run"
-private const val PREVIEW_WORKOUT_COLOR_SWIM = "swim"
 
 data class WeeklyCalendarHeaderPreviewData(
     val selectedDate: LocalDate,
@@ -42,8 +41,8 @@ class WeeklyCalendarHeaderPreviewProvider :
                                         description = "Easy",
                                         isCompleted = false,
                                         isRestDay = false,
-                                        categoryId = 1L,
-                                        categoryColorId = PREVIEW_WORKOUT_COLOR_RUN,
+                                        categoryId = CategoryDefaults.RUN_ID,
+                                        categoryColorId = CategoryDefaults.COLOR_RUN,
                                         categoryName = PREVIEW_WORKOUT_TYPE_RUN,
                                         order = PREVIEW_ORDER,
                                     ),
@@ -59,8 +58,8 @@ class WeeklyCalendarHeaderPreviewProvider :
                                         description = "Intervals",
                                         isCompleted = true,
                                         isRestDay = false,
-                                        categoryId = 2L,
-                                        categoryColorId = PREVIEW_WORKOUT_COLOR_SWIM,
+                                        categoryId = CategoryDefaults.SWIM_ID,
+                                        categoryColorId = CategoryDefaults.COLOR_SWIM,
                                         categoryName = PREVIEW_WORKOUT_TYPE_SWIM,
                                         order = PREVIEW_ORDER,
                                     ),

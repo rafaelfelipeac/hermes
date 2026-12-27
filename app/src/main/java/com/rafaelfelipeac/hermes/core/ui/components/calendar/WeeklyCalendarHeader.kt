@@ -39,10 +39,10 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 
 private const val WEEK_DAY_COUNT = 7
-private const val HEADER_TAG = "weekly-calendar-header"
+internal const val WEEKLY_CALENDAR_HEADER_TAG = "weekly-calendar-header"
 private const val PREV_WEEK_TAG = "week-prev"
 private const val NEXT_WEEK_TAG = "week-next"
-private const val HEADER_DAY_TAG_PREFIX = "header-day-"
+internal const val HEADER_DAY_TAG_PREFIX = "header-day-"
 private const val WEEK_CHANGE_STEP = 1L
 
 @Composable
@@ -62,7 +62,7 @@ fun WeeklyCalendarHeader(
     Column(
         modifier =
             modifier
-                .testTag(HEADER_TAG)
+                .testTag(WEEKLY_CALENDAR_HEADER_TAG)
                 .pointerInput(selectedDate, onWeekChanged) {
                     detectHorizontalDragGestures(
                         onDragStart = { dragAmount = 0f },

@@ -5,8 +5,10 @@ import subprocess
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-from doctor import git, snapshot
-from evidence import REPORTS, device_coverage, digest, discover
+from changes import findings
+from doctor import snapshot
+from guidance import changed_paths, guidance, route
+from evidence import REPORTS, check_architecture_log, device_coverage, digest, discover, translation_warnings
 from smoke import validate_runtime
 
 
@@ -30,7 +32,7 @@ def check_suite(directory, step, expected):
             and step["failures"] == [] and step["skips"] == [], "Incomplete execution evidence")
 
 
-def validate(path, profile, checks, policy, command):
+def validate(path, profile, required, policy, command):
     try:
         if path is None:
             path = max(Path(".superpowers/runs").glob("*/result.json"),
@@ -38,9 +40,10 @@ def validate(path, profile, checks, policy, command):
         require(path, "No result found")
         result = json.loads(path.read_text())
         current = snapshot()
-        paths = set(git("diff", "--name-only", "-z", current["base"]).decode().split("\0"))
-        paths.update(git("ls-files", "--others", "--exclude-standard", "-z").decode().split("\0"))
-        risky = sorted(p for p in paths if p.startswith(("scripts/", ".github/", "config/", "app/schemas/"))
+        paths = changed_paths(current["base"])
+        if paths:
+            print("AGENTS.md path hints:", ", ".join(guidance(paths)) or "check task triggers")
+        risky = sorted(p for p in paths if p.startswith(("scripts/", ".github/", "config/", "app/schemas/", "docs/engineering/", "docs/skills/"))
                        or p.endswith((".gradle.kts", "AGENTS.md", "hermes", "Test.kt")))
         print(f"Policy and sensitive paths ({len(risky)}):", ", ".join(risky[:8]) or "none")
         if len(risky) > 8:
@@ -51,16 +54,37 @@ def validate(path, profile, checks, policy, command):
         require(result["status"] == "passed" and result["exitCode"] == 0 and result["blockers"] == [],
                 f"Run status {result['status']}")
         require(all(result[k] == v for k, v in current.items()), "Stale inputs")
+        scope = profile
+        if profile == "changed":
+            selection = route(paths)
+            require(result["route"] == selection, "Changed routing mismatch")
+            scope = selection["scope"]
+            print(f"Changed → {scope} • {selection['reason']} • integration requires a full run")
+        checks = required(scope)
         require(result["requiredChecks"] == checks == [s["name"] for s in result["steps"]],
                 "Missing or unexpected checks")
         require(result["discovered"] == discover(current["base"]), "Discovery changed")
         for step in result["steps"]:
             name = step["name"]
-            expected = ["internal", "inventory"] if name == "inventory" else command(name, current["base"])
+            expected = command(name, current["base"])
             require(step["command"] == expected, f"Wrong command for {name}")
             require(step["status"] == "passed" and step["exitCode"] == 0, name)
             require(step["log"] == name + ".log" and digest(path.parent / step["log"]) == step["digest"],
                     f"Missing or changed {name} log")
+            if name == "changes":
+                errors, notes = findings(current["base"])
+                archived = json.loads((path.parent / step["log"]).read_text())
+                require(not errors and notes == step["findings"] and archived == {"errors": [], "review": notes},
+                        "Changed review findings")
+                for note in notes[:5]:
+                    print(f"Review: {note}")
+                if len(notes) > 5:
+                    print(f"{len(notes)-5} omitted. See {path.parent / step['log']}")
+            if name == "localization":
+                require(step["warnings"] == translation_warnings((path.parent / step["log"]).read_text()),
+                        "Changed translation warnings")
+            if name == "architecture":
+                check_architecture_log((path.parent / step["log"]).read_text())
             if name == "smoke":
                 validate_runtime(step, result["device"])
             if name in REPORTS:
@@ -68,6 +92,8 @@ def validate(path, profile, checks, policy, command):
             if name == "device":
                 require(step["coverage"] == device_coverage(result["discovered"][name], step["executed"]),
                         "Invalid device coverage")
+        if profile == "changed":
+            require(paths == changed_paths(current["base"]), "Paths changed during review")
         require(current == snapshot(), "Inputs changed during review")
     except (OSError, ValueError, TypeError, KeyError, AttributeError, ET.ParseError, subprocess.SubprocessError) as error:
         print(f"Review failed: {error}. Rerun the {profile} profile and review its result.")

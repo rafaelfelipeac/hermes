@@ -16,19 +16,24 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from changes import findings
 from doctor import git, prerequisites, save, sdk_root, snapshot
-from evidence import REPORTS, collect, digest, discover, stamps
+from evidence import REPORTS, check_architecture_log, collect, digest, discover, stamps, translation_warnings
+from guidance import changed_paths, route
 from smoke import lease, smoke
 
 POLICY = Path("scripts/harness/policy/profiles.json")
 RUNS = Path(".superpowers/runs")
-TASKS = {"detekt": "detekt", "ktlint": "ktlintCheck", "build": "build",
+TASKS = {"architecture": ":app:checkHermesArchitecture",
+         "detekt": "detekt", "ktlint": "ktlintCheck", "build": "build",
          "lint": ":app:lintDebug", "jvm": ":app:testDebugUnitTest",
          "smoke": ":app:packageDebug", "device": ":app:connectedDebugAndroidTest"}
 ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, ET.ParseError, subprocess.SubprocessError)
 
 
 def required(profile):
+    if profile not in ("check", "host", "full", "smoke"):
+        raise ValueError("Expected a resolved verification profile")
     policy = json.loads(POLICY.read_text())
     if any(not isinstance(policy[key], list) or not policy[key] for key in ("check", "host", "full")):
         raise ValueError("Empty profile policy")
@@ -37,21 +42,28 @@ def required(profile):
         return ["inventory", "smoke"]
     if profile != "check":
         checks += policy["host"]
-    if profile in ("full", "changed"):
+    if profile == "full":
         checks += policy["full"]
         if checks[-2:] != ["smoke", "device"]:
             raise ValueError("Full verification requires smoke before instrumentation")
-    if len(set(checks)) != len(checks) or set(checks) - set(TASKS) - {"inventory", "diff", "selfTests"}:
+    if len(set(checks)) != len(checks) or set(checks) - set(TASKS) - {"inventory", "diff", "selfTests", "localization", "changes"}:
         raise ValueError("Unknown or duplicate policy check")
     return checks
 
 
 def command(name, base):
+    if name in ("changes", "inventory"):
+        return ["internal", name]
     if name == "diff":
         return ["git", "diff", "--check", base]
+    if name == "localization":
+        return [sys.executable, "-I", "-B", "scripts/harness/runner/localization.py", base]
     if name == "selfTests":
         return [sys.executable, "-B", "-m", "unittest", "discover", "-s", "scripts/harness/runner"]
-    return ["./gradlew", TASKS[name], "--rerun", "--console=plain"]
+    cmd = ["./gradlew", TASKS[name], "--rerun"]
+    if name == "architecture":
+        cmd.extend([":scripts:harness:architecture:test", "--rerun"])
+    return [*cmd, "--console=plain"]
 
 
 def sanitize(text):
@@ -109,12 +121,18 @@ def run_step(result, name, directory):
     result["steps"].append(step)
     start = time.monotonic()
     try:
-        if name == "inventory":
+        cmd = command(name, result["base"])
+        step["command"] = cmd
+        if name == "changes":
+            errors, notes = findings(result["base"])
+            log.write_text(json.dumps({"errors": errors, "review": notes}, indent=2))
+            step.update(findings=notes, exitCode=int(bool(errors)))
+            if errors:
+                raise ValueError(f"{errors[0]} ({len(errors)} violations, see {log})")
+        elif name == "inventory":
             log.write_text(inventory(result))
-            step.update(command=["internal", "inventory"], exitCode=0)
+            step["exitCode"] = 0
         else:
-            cmd = command(name, result["base"])
-            step["command"] = cmd
             env = os.environ.copy()
             if name in ("smoke", "device"):
                 env["ANDROID_SERIAL"] = result["device"]
@@ -145,6 +163,10 @@ def run_step(result, name, directory):
                 step["task"] = task
                 if not re.search(rf"(?m)^> Task (?:\S*:)?{task}\s*$", output):
                     raise ValueError(f"Missing fresh Gradle task {task}. See {log}")
+            if name == "localization":
+                step["warnings"] = translation_warnings(output)
+            if name == "architecture":
+                check_architecture_log(output)
             if name == "smoke":
                 smoke(step, result["device"], log, sanitize)
             if name in REPORTS:
@@ -181,7 +203,11 @@ def run(profile):
     try:
         before = snapshot()
         result.update(before)
-        result["requiredChecks"] = required(profile)
+        scope = profile
+        if profile == "changed":
+            result["route"] = route(changed_paths(before["base"]))
+            scope = result["route"]["scope"]
+        result["requiredChecks"] = required(scope)
         result["policyDigest"] = digest(POLICY)
         prerequisites(result)
         blockers = result["lanes"]["host"][:]
@@ -194,6 +220,8 @@ def run(profile):
             with lease(result["device"]) if needs_device else nullcontext():
                 for name in result["requiredChecks"]:
                     run_step(result, name, directory)
+            if profile == "changed" and result["route"] != route(changed_paths(before["base"])):
+                raise ValueError("Changed verification scope shifted during verification")
             if before != snapshot():
                 raise ValueError("Inputs changed during verification")
             result["status"] = "passed"
@@ -215,13 +243,19 @@ def run(profile):
 
 
 def summary(result):
-    profile = {"host": "host-only", "changed": "changed → full"}.get(result["profile"], result["profile"])
+    profile = {"host": "host-only"}.get(result["profile"], result["profile"])
+    if "route" in result:
+        profile = f"changed → {result['route']['scope']} ({result['route']['reason']})"
     print(f"{profile} {result['status']} ({result['durationSeconds']}s)")
     if result["steps"]:
         print(" ".join(f"{s['name']}={s['status']}" for s in result["steps"]))
     for step in result["steps"]:
         if step["name"] == "smoke" and step["status"] == "passed":
             print(f"{result['device']} Home selected • APK SHA-256 {step['runtime']['builtSha256']}")
+        if step.get("findings"):
+            print(f"{len(step['findings'])} items for review • {step['findings'][0]} (see changes.log)")
+        if step.get("warnings"):
+            print(f"{len(step['warnings'])} translation reviews • {step['warnings'][0]} (see localization.log)")
         if "executed" in step:
             print(f"{step['name']} {len(step['executed'])} IDs, {len(step['failures'])} failures, "
                   f"{len(step['skips'])} skips")
@@ -264,7 +298,7 @@ def main():
     if args.command == "review":
         from review import validate
         try:
-            return validate(args.report, args.profile, required(args.profile), POLICY, command)
+            return validate(args.report, args.profile, required, POLICY, command)
         except ERRORS as error:
             print(f"Review failed. Check profile policy. {error}")
             return 1

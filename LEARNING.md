@@ -856,3 +856,27 @@ The comma-separated class filter returned success with only five of ten migratio
 ## Quick Add on shorter screens — 2026-12-26
 
 The first hosted full run executed all 187 device IDs, yet the total challenge test failed before tapping +1. Reducing the API 32 emulator height from 1920 to 1620 pixels at 420 dpi reproduced the failure. Scrolling the lazy list to the Quick Add card and bringing the card into view kept the visibility assertions meaningful across both sizes. Keep the migration job until the corrected suite passes on GitHub.
+
+## Guidance as a change grows — 2026-12-27
+
+A pure Kotlin edit can grow into a screen change with translated copy and Activity logging. Review each Git layer separately so a rename or an unstaged reversal cannot hide a path from the guidance list. Filenames alone cannot reveal whether a feature mutates state, so the task description still matters. Keep verification independent of those hints.
+
+## Architecture checks on compiled Kotlin — 2026-12-27
+
+Scanning debug classes resolves import aliases and lets the harness follow indirect dependencies. It also sees compiler output. Compose adds StabilityInferred to plain domain models, so counting every Compose reference would reject valid code. Excluding that marker and listing existing drag dependencies individually keeps new platform references visible. The trade-off is that even the check profile now needs debug Kotlin compilation.
+
+## UI syntax and locale-specific plurals — 2026-12-27
+
+A compiled number no longer tells us whether the author wrote a literal dimension or imported a design token. Inspecting Kotlin syntax preserves that distinction and skips comments. For translations, comparing arguments by index permits Japanese word order while still catching type changes. Arabic sometimes conveys the count in words, so exceptions are limited to specific resource keys and quantities. Identical translated copy warrants review because shared terms can be valid.
+
+## Reviewing exception growth and test changes — 2026-12-27
+
+Counting suppressions per file catches a second copy even when the rule name already exists. Comparing test calls also needs the receiver. A Compose assertion can keep the same name and arguments while checking the wrong node. Report changed calls against the base revision so reviewers can find the old expectation even when the line has disappeared. The finding alone cannot establish that coverage weakened.
+
+### H3e — Changed verification and test dependencies
+
+A feature folder alone cannot prove isolation. The pace calculator domain also supplies a type to shared debug fixtures. For personal record ordering, selection and normalization, a small explicit mapping lets us run the entire host suite during edits and keep dependent JVM tests in scope. Missing companion tests or unfamiliar paths expand verification. Recomputing the route at review matters because staging a change and reverting only its working copy can leave the same file contents while widening the paths under review.
+
+### H3f — Checking helper dependencies in pure rules
+
+A class-level dependency search correctly caught indirect platform calls but also linked weekly training rules to Compose through a pure calendar extension. Kotlin compiles unrelated top-level functions into the same file class. Following the exact static method descriptor keeps overloads separate, while including the class initializer accounts for work that runs before the helper. This avoids a calendar-specific exemption that could conceal a future regression.
