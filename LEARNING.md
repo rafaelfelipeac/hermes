@@ -844,3 +844,7 @@ On a warm build, assembleDebug stayed up to date even with --rerun. Targeting pa
 ## Unfiltered device evidence — 2026-12-26
 
 A suite can fail while every expected test still ran. Collect later reports before reporting failure and compare ID multiplicities so a duplicate cannot conceal a missing migration. Keep the unfiltered run independently triggerable while known device failures are investigated. A complete inventory alone cannot justify removing the required migration job.
+
+## Settings release-notes fixture — 2026-12-26
+
+The version-card test kept requesting 1.12.0-dev after the release notes moved to 1.14.0. Using the same generated version as SettingsScreen keeps the positive case aligned with the installed build and exposes missing notes for a new release. The negative case still uses a deliberately unsupported version so it exercises the passive card independently.
