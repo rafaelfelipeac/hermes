@@ -73,7 +73,7 @@ Reject missing category references on workouts, challenges and personal record f
   - `v5` round-trip coverage for challenges and challenge progress entries
   - `v6` round-trip coverage for challenge category assignments
   - `v7` round-trip coverage for Material You color preference
-  - `v8` round-trip and malformed note coverage, including duplicate IDs and unsupported kinds
+  - `v8` round-trip and malformed note coverage, including non-array sections, malformed entries alongside valid notes, duplicate or nonpositive IDs, unsupported kinds, invalid field types and session timestamps without notes
 
 ## Notes
 - If a Room write fails during replacement, return `WRITE_FAILED`, roll back every table including session notes, standalone notes and Activity, and leave stored preferences untouched. An older backup clears standalone notes only after a successful Room commit.

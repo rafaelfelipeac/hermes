@@ -928,3 +928,7 @@ The final rows alone cannot tell us whether settings restoration started too ear
 ### H5b · V8 export and replacement
 
 Starting with unrelated rows in the destination exposes imports that accidentally merge data. Comparing Room entities directly catches fields that both exports could omit. Comparing the decoded exports as well checks the backup format without tying the test to export time or SQLite’s workout row order.
+
+### H5b · Malformed V8 notes
+
+A decoder that skips malformed rows can report success while losing notes. Starting with two valid IDs and changing one field at a time distinguishes rejection from silent filtering. A session note without a timestamp is valid, while a timestamp without a note would leave orphaned metadata.

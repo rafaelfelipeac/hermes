@@ -3,6 +3,9 @@ package com.rafaelfelipeac.hermes.features.backup.data
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupDecodeError
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupDecodeResult
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -52,9 +55,59 @@ class BackupSchemaRoutingTest {
         )
     }
 
+    @Test
+    fun v8_rejectsMalformedStandaloneNotesEvenAlongsideAValidNote() {
+        val note =
+            buildJsonObject {
+                put("id", 1)
+                put("title", "Shoes")
+                put("body", "Easy run")
+                put("kind", "NOTE")
+                put("createdAt", 100)
+                put("updatedAt", 200)
+            }
+        val second = JsonObject(note + ("id" to JsonPrimitive(2)))
+        val pair = listOf(note, second)
+        val control = BackupJsonCodec.decode(backup(8, null, JsonArray(pair))) as BackupDecodeResult.Success
+        assertEquals(listOf(1L, 2L), control.snapshot.knowledgeNotes.map { it.id })
+        assertInvalid(backup(8, null, note))
+        assertInvalid(backup(8, null, JsonArray(listOf(note, JsonPrimitive(false)))))
+        for ((key, value) in
+            listOf(
+                "id" to JsonPrimitive(0),
+                "id" to JsonPrimitive("2"),
+                "title" to JsonPrimitive(false),
+                "createdAt" to JsonPrimitive("100"),
+                "updatedAt" to JsonPrimitive(200.5),
+            )
+        ) {
+            val malformed = JsonObject(second + (key to value))
+            assertInvalid(backup(8, null, JsonArray(listOf(note, malformed))))
+        }
+    }
+
+    @Test
+    fun v8_sessionTimestampRequiresTextAndIntegerMilliseconds() {
+        val control = BackupJsonCodec.decode(backup(8, null, noteUpdatedAt = null)) as BackupDecodeResult.Success
+        assertEquals("Even splits", control.snapshot.workouts.single().note)
+        assertEquals(null, control.snapshot.workouts.single().noteUpdatedAt)
+        assertInvalid(backup(8, null, note = null))
+        assertInvalid(backup(8, null, note = JsonPrimitive("  ")))
+        assertInvalid(backup(8, null, note = JsonPrimitive(false)))
+        assertInvalid(backup(8, null, noteUpdatedAt = JsonPrimitive("123")))
+        assertInvalid(backup(8, null, noteUpdatedAt = JsonPrimitive(123.5)))
+    }
+
+    private fun assertInvalid(raw: String) {
+        assertEquals(raw, BackupDecodeResult.Failure(BackupDecodeError.INVALID_FIELD_VALUE), BackupJsonCodec.decode(raw))
+    }
+
     private fun backup(
         schema: Int?,
         appVersion: String?,
+        knowledgeNotes: JsonElement = JsonArray(emptyList()),
+        note: JsonElement? = JsonPrimitive("Even splits"),
+        noteUpdatedAt: JsonElement? = JsonPrimitive(123),
     ): String {
         val format = schema ?: 8
         val empty = JsonArray(emptyList())
@@ -74,8 +127,8 @@ class BackupSchemaRoutingTest {
                     put("description", "Tempo")
                     put("isCompleted", true)
                     if (format >= 7) {
-                        put("note", "Even splits")
-                        put("noteUpdatedAt", 123)
+                        if (note != null) put("note", note)
+                        if (noteUpdatedAt != null) put("noteUpdatedAt", noteUpdatedAt)
                     }
                 }
             }
@@ -87,7 +140,7 @@ class BackupSchemaRoutingTest {
                 put("challenges", empty)
                 put("challengeProgressEntries", empty)
             }
-            if (format >= 8) put("knowledgeNotes", empty)
+            if (format >= 8) put("knowledgeNotes", knowledgeNotes)
         }.toString()
     }
 }
