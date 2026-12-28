@@ -920,3 +920,7 @@ An unchanged final snapshot can hide a replacement that started and rolled back.
 ### H5b · Mid-import rollback
 
 Equal row counts can hide a replacement with different IDs or contents. Comparing the original Room entities also catches a changed note kind that export would normalize. Retrying the same backup after removing the failing trigger shows the input was valid and distinguishes rollback from the intentional clearing of standalone notes on a successful legacy restore.
+
+### H5b · Settings failure after a Room commit
+
+The final rows alone cannot tell us whether settings restoration started too early. Observing the replacement at the settings call and again after failure checks the order and the outcome. Comparing stored preferences separately catches a reset to defaults that a test starting with empty preferences could miss.
