@@ -958,3 +958,10 @@ A standalone note takes its display date from a timestamp while a scheduled sess
 uses its calendar day. Pinning the library zone to UTC keeps a midnight timestamp
 on the intended date. Giving both notes the same numeric ID and asserting both bodies
 also exercises the distinction between session and standalone keys.
+
+### H6d — Settings screenshots
+
+Passing a back callback selects the Settings layout used by Browse, including
+its header and padding. Supplying fixed preferences and a version directly keeps
+the capture independent of device settings and version bumps. Existing interaction
+tests still cover callbacks and release notes separately.

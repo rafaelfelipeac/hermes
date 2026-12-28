@@ -36,3 +36,7 @@ screenshot runner requests PNG output and checks pixels.
 
 Use `--screen knowledge-base` for the unfiltered library with a standalone
 note and a workout note. Its approved reference belongs in `knowledge-base.png`.
+
+Use `--screen settings` for the top of Settings as opened from Browse.
+The fixture uses English, light mode, a Monday week start, metric units
+and a fixed app version. Its reviewed reference belongs in `settings.png`.
