@@ -908,3 +908,7 @@ A database upgraded from version 1 passes through version 6 without ever storing
 ### H5a · Rollback after Activity insertion
 
 A logger that fails before writing can show that a command rolls back, but an empty log tells us little if no row was inserted. Reading both writes inside the transaction before forcing the failure makes the rollback observable. Checking the exact failure also keeps an unrelated database error from passing the test.
+
+### H5b · Backup decoder routing
+
+An encoder and decoder can change together and still pass a round trip while breaking historical files. Building the input independently keeps old section boundaries visible. Comparing the entire decoded snapshot while varying only the app version catches changes to defaults and restored data as well as an outright rejection.
