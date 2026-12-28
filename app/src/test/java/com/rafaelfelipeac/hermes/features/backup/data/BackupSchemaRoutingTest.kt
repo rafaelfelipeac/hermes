@@ -72,7 +72,7 @@ class BackupSchemaRoutingTest {
         assertEquals(listOf(1L, 2L), control.snapshot.knowledgeNotes.map { it.id })
         assertInvalid(backup(8, null, note))
         assertInvalid(backup(8, null, JsonArray(listOf(note, JsonPrimitive(false)))))
-        for ((key, value) in
+        val invalidFields =
             listOf(
                 "id" to JsonPrimitive(0),
                 "id" to JsonPrimitive("2"),
@@ -80,7 +80,7 @@ class BackupSchemaRoutingTest {
                 "createdAt" to JsonPrimitive("100"),
                 "updatedAt" to JsonPrimitive(200.5),
             )
-        ) {
+        for ((key, value) in invalidFields) {
             val malformed = JsonObject(second + (key to value))
             assertInvalid(backup(8, null, JsonArray(listOf(note, malformed))))
         }
@@ -99,7 +99,8 @@ class BackupSchemaRoutingTest {
     }
 
     private fun assertInvalid(raw: String) {
-        assertEquals(raw, BackupDecodeResult.Failure(BackupDecodeError.INVALID_FIELD_VALUE), BackupJsonCodec.decode(raw))
+        val expected = BackupDecodeResult.Failure(BackupDecodeError.INVALID_FIELD_VALUE)
+        assertEquals(raw, expected, BackupJsonCodec.decode(raw))
     }
 
     private fun backup(
