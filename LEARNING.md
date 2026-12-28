@@ -924,3 +924,7 @@ Equal row counts can hide a replacement with different IDs or contents. Comparin
 ### H5b · Settings failure after a Room commit
 
 The final rows alone cannot tell us whether settings restoration started too early. Observing the replacement at the settings call and again after failure checks the order and the outcome. Comparing stored preferences separately catches a reset to defaults that a test starting with empty preferences could miss.
+
+### H5b · V8 export and replacement
+
+Starting with unrelated rows in the destination exposes imports that accidentally merge data. Comparing Room entities directly catches fields that both exports could omit. Comparing the decoded exports as well checks the backup format without tying the test to export time or SQLite’s workout row order.

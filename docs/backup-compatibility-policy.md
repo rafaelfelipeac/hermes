@@ -47,6 +47,9 @@ Keep backup import stable across app releases by versioning the JSON schema expl
 - Session notes stay on their workout or race. Optional `note` must contain text and optional `noteUpdatedAt` requires a note and integer milliseconds. Early version 7 exports with session notes remain readable.
 - Versions 1–7 restore an empty standalone collection. Restore replaces both collections in the same Room transaction.
 
+## Version 8 round trip
+Restore a current export over unrelated data. Compare the source and restored rows across all eight Room tables, including IDs, relationships, session and standalone notes, timestamps and Activity metadata. Compare all backed-up settings. Re-export with the same app version and compare decoded snapshots, allowing a new export time and comparing workouts by ID. Apply the legacy note conversion described above when comparing older data.
+
 ## Reference validation
 Reject missing category references on workouts, challenges and personal record families. Progress must reference an existing challenge, and each record entry must belong to an existing family. A manual current entry must exist and belong to the family selecting it. Return `INVALID_REFERENCE` before replacing Room data or settings.
 
