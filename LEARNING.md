@@ -896,3 +896,39 @@ A merge base can stay fixed while remote main advances on another line of work. 
 ### H4d · Device selection after waiting
 
 A lease protects the selected serial only when the installer targets that same emulator. Passing Gradle the leased serial closes one gap. Checking the ADB list after each build wait also catches a second device arriving between migration classes. Keep the class filter independent of device selection so the persistence job retains its coverage.
+
+### H5a · Released Room snapshots
+
+Room validates an upgrade against the schema files supplied to the test. Editing a historical file can quietly change the starting database. Pinning the exact bytes from v1.14.0 (9542d8f) catches even formatting changes and works in shallow CI checkouts. Extend the pins from release evidence when a version ships. Until then, keep evolving 7 → 8 and its target in place.
+
+### H5a · Populated upgrade paths
+
+A database upgraded from version 1 passes through version 6 without ever storing a challenge there. Starting with rows written in each released format exposes losses that an empty intermediate table hides. Check the original links before exercising cascades, since a successful delete alone cannot prove the child survived migration.
+
+### H5a · Rollback after Activity insertion
+
+A logger that fails before writing can show that a command rolls back, but an empty log tells us little if no row was inserted. Reading both writes inside the transaction before forcing the failure makes the rollback observable. Checking the exact failure also keeps an unrelated database error from passing the test.
+
+### H5b · Backup decoder routing
+
+An encoder and decoder can change together and still pass a round trip while breaking historical files. Building the input independently keeps old section boundaries visible. Comparing the entire decoded snapshot while varying only the app version catches changes to defaults and restored data as well as an outright rejection.
+
+### H5b · Rejecting broken backup links
+
+An unchanged final snapshot can hide a replacement that started and rolled back. On the in-memory test database, SQLite’s connection-local `total_changes()` also counts rolled-back row changes. A valid import using the same connection confirms the counter advances and that the changed setting is observable. A manual record selection needs an ownership check even when both referenced IDs exist.
+
+### H5b · Mid-import rollback
+
+Equal row counts can hide a replacement with different IDs or contents. Comparing the original Room entities also catches a changed note kind that export would normalize. Retrying the same backup after removing the failing trigger shows the input was valid and distinguishes rollback from the intentional clearing of standalone notes on a successful legacy restore.
+
+### H5b · Settings failure after a Room commit
+
+The final rows alone cannot tell us whether settings restoration started too early. Observing the replacement at the settings call and again after failure checks the order and the outcome. Comparing stored preferences separately catches a reset to defaults that a test starting with empty preferences could miss.
+
+### H5b · V8 export and replacement
+
+Starting with unrelated rows in the destination exposes imports that accidentally merge data. Comparing Room entities directly catches fields that both exports could omit. Comparing the decoded exports as well checks the backup format without tying the test to export time or SQLite’s workout row order.
+
+### H5b · Malformed V8 notes
+
+A decoder that skips malformed rows can report success while losing notes. Starting with two valid IDs and changing one field at a time distinguishes rejection from silent filtering. A session note without a timestamp is valid, while a timestamp without a note would leave orphaned metadata.

@@ -6,10 +6,12 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelfelipeac.hermes.core.database.HermesDatabase
+import com.rafaelfelipeac.hermes.core.useraction.data.local.UserActionEntity
+import com.rafaelfelipeac.hermes.core.useraction.model.UserActionEntityType
+import com.rafaelfelipeac.hermes.core.useraction.model.UserActionType
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupChallengeProgressEntryRecord
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupChallengeRecord
-import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupPersonalRecordEntryRecord
-import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupPersonalRecordFamilyRecord
+import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupDecodeResult
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupSettingsRecord
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupSnapshot
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupUserActionRecord
@@ -28,6 +30,7 @@ import com.rafaelfelipeac.hermes.features.personalrecords.domain.model.PersonalR
 import com.rafaelfelipeac.hermes.features.personalrecords.domain.model.PersonalRecordUnit
 import com.rafaelfelipeac.hermes.features.settings.data.SettingsRepositoryImpl
 import com.rafaelfelipeac.hermes.features.settings.data.settingsDataStore
+import com.rafaelfelipeac.hermes.features.settings.domain.model.AppLanguage
 import com.rafaelfelipeac.hermes.features.settings.domain.model.DistanceUnit
 import com.rafaelfelipeac.hermes.features.settings.domain.model.PaceUnit
 import com.rafaelfelipeac.hermes.features.settings.domain.model.SettingsSnapshot
@@ -303,9 +306,56 @@ class BackupRepositoryImplTest {
         }
 
     @Test
+    fun importBackupJson_rejectsInvalidReferencesBeforeReplacingDataOrSettings() =
+        runTest {
+            seedBaselineData()
+            val raw = repository.exportBackupJson(TEST_APP_VERSION).getOrThrow()
+            val baseline = (BackupJsonCodec.decode(raw) as BackupDecodeResult.Success).snapshot
+            val settings = checkNotNull(baseline.settings)
+            val candidate = baseline.copy(settings = settings.copy(useDynamicColor = !settings.useDynamicColor))
+            val changes = totalChanges()
+
+            invalidReferences(candidate).forEach { (relation, invalid) ->
+                val result = repository.importBackupJson(BackupJsonCodec.encode(invalid))
+
+                assertEquals(relation, ImportBackupResult.Failure(ImportBackupError.INVALID_REFERENCE), result)
+                assertEquals(relation, changes, totalChanges())
+                assertEquals(relation, settings.useDynamicColor, settingsRepository.useDynamicColor.first())
+            }
+
+            val control = repository.importBackupJson(BackupJsonCodec.encode(candidate))
+            assertTrue(control is ImportBackupResult.Success)
+            assertTrue(totalChanges() > changes)
+            assertEquals(!settings.useDynamicColor, settingsRepository.useDynamicColor.first())
+        }
+
+    @Test
     fun importBackupJson_rollsBackDatabaseChangesWhenWriteFailsMidTransaction() =
         runTest {
             seedBaselineData()
+            val workout = database.workoutDao().getAll().single()
+            val session = workout.copy(note = "Original session", noteUpdatedAt = 100L)
+            database.workoutDao().updateNote(session.id, session.note, session.noteUpdatedAt)
+            val note = KnowledgeNoteEntity(44L, "Shoes", "Original note", "IMPORTANT", 10L, 20L)
+            database.knowledgeNoteDao().insert(note)
+            val action =
+                UserActionEntity(
+                    id = 9L,
+                    actionType = UserActionType.UPDATE_NOTE.name,
+                    entityType = UserActionEntityType.WORKOUT.name,
+                    entityId = workout.id,
+                    metadata = null,
+                    timestamp = 100L,
+                )
+            database.userActionDao().insert(action)
+            settingsRepository.setWeekStartDay(WeekStartDay.WEDNESDAY)
+            val challenge = database.challengeDao().getAllChallenges().single()
+            val progress = database.challengeDao().getAllProgressEntries().single()
+            val category = database.categoryDao().getCategories().single()
+            val family = database.personalRecordDao().getFamilies().single()
+            val entry = database.personalRecordDao().getEntries().single()
+            val preferences = context.settingsDataStore.data.first().asMap()
+
             database.openHelper.writableDatabase.execSQL(
                 """
                 CREATE TRIGGER backup_import_fail_on_user_actions
@@ -381,18 +431,44 @@ class BackupRepositoryImplTest {
             val result = repository.importBackupJson(raw)
 
             assertEquals(ImportBackupResult.Failure(ImportBackupError.WRITE_FAILED), result)
-            assertEquals(1, database.challengeDao().getAllChallenges().size)
-            assertEquals(1, database.challengeDao().getAllProgressEntries().size)
-            assertEquals(1, database.categoryDao().getCategories().size)
-            assertEquals(1, database.workoutDao().getAll().size)
-            assertEquals(1, database.personalRecordDao().getFamilies().size)
-            assertEquals(1, database.personalRecordDao().getEntries().size)
+            assertEquals(challenge, database.challengeDao().getAllChallenges().single())
+            assertEquals(progress, database.challengeDao().getAllProgressEntries().single())
+            assertEquals(category, database.categoryDao().getCategories().single())
+            assertEquals(session, database.workoutDao().getAll().single())
+            assertEquals(note, database.knowledgeNoteDao().getAll().single())
+            assertEquals(family, database.personalRecordDao().getFamilies().single())
+            assertEquals(entry, database.personalRecordDao().getEntries().single())
+            assertEquals(action, database.userActionDao().getAll().single())
+            assertEquals(preferences, context.settingsDataStore.data.first().asMap())
+
+            database.openHelper.writableDatabase.execSQL("DROP TRIGGER backup_import_fail_on_user_actions")
+            val control = repository.importBackupJson(raw)
+            assertTrue(control is ImportBackupResult.Success && control.settingsImported)
+            assertEquals(2L, database.challengeDao().getAllChallenges().single().id)
+            assertEquals(2L, database.challengeDao().getAllProgressEntries().single().challengeId)
+            assertEquals(1L, database.userActionDao().getAll().single().id)
+            assertTrue(database.workoutDao().getAll().isEmpty())
+            assertTrue(database.knowledgeNoteDao().getAll().isEmpty())
+            assertEquals(WeekStartDay.FRIDAY, settingsRepository.weekStartDay.first())
         }
 
     @Test
     fun importBackupJson_keepsCoreDataWhenSettingsRestoreFails() =
         runTest {
-            val failingSettingsDataSource = FailingSettingsDataSource(context)
+            seedBaselineData()
+            database.knowledgeNoteDao().insert(KnowledgeNoteEntity(44L, "Shoes", "Before import", "NOTE", 10L, 20L))
+            settingsRepository.setWeekStartDay(WeekStartDay.WEDNESDAY)
+            settingsRepository.setUseDynamicColor(true)
+            val preferences = context.settingsDataStore.data.first().asMap()
+            val originalSettings = checkNotNull(exportedSnapshot().settings)
+            val attempts = mutableListOf<SettingsSnapshot>()
+            val committed = mutableListOf<BackupSnapshot>()
+            val failingSettingsDataSource =
+                FailingSettingsDataSource(context) { requested ->
+                    attempts.add(requested)
+                    check(!database.inTransaction())
+                    committed.add(exportedSnapshot())
+                }
             val repositoryWithFailingSettings =
                 BackupRepositoryImpl(
                     database = database,
@@ -405,67 +481,91 @@ class BackupRepositoryImplTest {
                 )
 
             val raw =
-                BackupJsonCodec.encode(
-                    BackupSnapshot(
-                        schemaVersion = BackupJsonCodec.SCHEMA_VERSION_V6,
-                        exportedAt = EXPORTED_AT,
-                        challenges = emptyList(),
-                        challengeProgressEntries = emptyList(),
-                        workouts = emptyList(),
-                        categories = emptyList(),
-                        personalRecordFamilies =
-                            listOf(
-                                BackupPersonalRecordFamilyRecord(
-                                    id = 1L,
-                                    categoryId = null,
-                                    title = "5K PR",
-                                    metricType = PersonalRecordMetricType.DISTANCE.name,
-                                    defaultUnit = PersonalRecordUnit.MILE.name,
-                                    comparisonRule = PersonalRecordComparisonRule.LOWER_IS_BETTER.name,
-                                    manualCurrentEntryId = 1L,
-                                    sortOrder = 0,
-                                    createdAt = "2026-02-25T10:00:00Z",
-                                    updatedAt = "2026-02-25T10:00:00Z",
-                                ),
-                            ),
-                        personalRecordEntries =
-                            listOf(
-                                BackupPersonalRecordEntryRecord(
-                                    id = 1L,
-                                    familyId = 1L,
-                                    value = 20.5,
-                                    unit = PersonalRecordUnit.MILE.name,
-                                    customUnitLabel = null,
-                                    recordDate = "2026-02-24",
-                                    note = "All-out effort",
-                                    createdAt = "2026-02-25T10:15:00Z",
-                                    updatedAt = "2026-02-25T10:15:00Z",
-                                ),
-                            ),
-                        userActions = emptyList(),
-                        settings =
-                            BackupSettingsRecord(
-                                themeMode = ThemeMode.SYSTEM.name,
-                                languageTag = "en",
-                                slotModePolicy =
-                                    com.rafaelfelipeac.hermes.features.settings.domain.model.SlotModePolicy.AUTO_WHEN_MULTIPLE.name,
-                                weekStartDay = WeekStartDay.FRIDAY.name,
-                                distanceUnit = DistanceUnit.MILES.name,
-                                paceUnit = PaceUnit.MIN_PER_MI.name,
-                                weightUnit = WeightUnit.POUNDS.name,
-                            ),
-                    ),
+                buildImportBackupJson(
+                    schemaVersion = BackupJsonCodec.SCHEMA_VERSION_V6,
+                    weekStartDay = WeekStartDay.FRIDAY.name,
+                    distanceUnit = DistanceUnit.MILES.name,
+                    paceUnit = PaceUnit.MIN_PER_MI.name,
+                    weightUnit = WeightUnit.POUNDS.name,
+                    includePersonalRecords = true,
+                    includeUserActions = true,
+                )
+            val incoming = (BackupJsonCodec.decode(raw) as BackupDecodeResult.Success).snapshot
+            val expected =
+                incoming.copy(
+                    schemaVersion = BackupJsonCodec.SCHEMA_VERSION_V8,
+                    appVersion = TEST_APP_VERSION,
+                    settings = originalSettings,
                 )
 
             val result = repositoryWithFailingSettings.importBackupJson(raw)
 
-            assertTrue(result is ImportBackupResult.Success)
-            assertEquals(false, (result as ImportBackupResult.Success).settingsImported)
-            assertEquals(WeekStartDay.MONDAY, settingsRepository.weekStartDay.first())
+            assertEquals(
+                ImportBackupResult.Success(
+                    schemaVersion = BackupJsonCodec.SCHEMA_VERSION_V6,
+                    challengesCount = 0,
+                    challengeProgressEntriesCount = 0,
+                    workoutsCount = 0,
+                    categoriesCount = 0,
+                    userActionsCount = 1,
+                    settingsImported = false,
+                ),
+                result,
+            )
+            assertEquals(
+                SettingsSnapshot(
+                    themeMode = ThemeMode.SYSTEM,
+                    useDynamicColor = false,
+                    language = AppLanguage.ENGLISH,
+                    slotModePolicy = SlotModePolicy.AUTO_WHEN_MULTIPLE,
+                    weekStartDay = WeekStartDay.FRIDAY,
+                    distanceUnit = DistanceUnit.MILES,
+                    paceUnit = PaceUnit.MIN_PER_MI,
+                    weightUnit = WeightUnit.POUNDS,
+                ),
+                attempts.single(),
+            )
+            assertEquals(expected, committed.single())
+            assertEquals(preferences, context.settingsDataStore.data.first().asMap())
+            assertEquals(expected, exportedSnapshot())
+            assertEquals(WeekStartDay.WEDNESDAY, settingsRepository.weekStartDay.first())
             assertEquals(DistanceUnit.KILOMETERS, settingsRepository.distanceUnit.first())
-            assertEquals(1, database.personalRecordDao().getFamilies().size)
-            assertEquals(1, database.personalRecordDao().getEntries().size)
+            assertEquals("5K PR", database.personalRecordDao().getFamilies().single().title)
+            assertEquals("All-out effort", database.personalRecordDao().getEntries().single().note)
         }
+
+    private suspend fun exportedSnapshot(): BackupSnapshot {
+        val raw = repository.exportBackupJson(TEST_APP_VERSION).getOrThrow()
+        return (BackupJsonCodec.decode(raw) as BackupDecodeResult.Success).snapshot.copy(exportedAt = EXPORTED_AT)
+    }
+
+    private fun totalChanges(): Long =
+        database.openHelper.writableDatabase.query("SELECT total_changes()").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            cursor.getLong(0)
+        }
+
+    private fun invalidReferences(snapshot: BackupSnapshot): Map<String, BackupSnapshot> {
+        val challenge = snapshot.challenges.single()
+        val progress = snapshot.challengeProgressEntries.single()
+        val workout = snapshot.workouts.single()
+        val family = snapshot.personalRecordFamilies.single()
+        val entry = snapshot.personalRecordEntries.single()
+        val missingCategory = snapshot.categories.single().id + 1
+        val otherFamily = family.copy(id = family.id + 1, title = "Other record", manualCurrentEntryId = entry.id)
+        return mapOf(
+            "challenge.category" to snapshot.copy(challenges = listOf(challenge.copy(categoryId = missingCategory))),
+            "progress.challenge" to
+                snapshot.copy(challengeProgressEntries = listOf(progress.copy(challengeId = challenge.id + 1))),
+            "workout.category" to snapshot.copy(workouts = listOf(workout.copy(categoryId = missingCategory))),
+            "family.category" to
+                snapshot.copy(personalRecordFamilies = listOf(family.copy(categoryId = missingCategory))),
+            "entry.family" to snapshot.copy(personalRecordEntries = listOf(entry.copy(familyId = family.id + 1))),
+            "family.missingManualEntry" to
+                snapshot.copy(personalRecordFamilies = listOf(family.copy(manualCurrentEntryId = entry.id + 1))),
+            "family.anotherFamilyManualEntry" to snapshot.copy(personalRecordFamilies = listOf(family, otherFamily)),
+        )
+    }
 
     private suspend fun seedBaselineData() {
         database.challengeDao().insertChallenges(
@@ -558,12 +658,14 @@ class BackupRepositoryImplTest {
 
     private class FailingSettingsDataSource(
         context: Context,
+        private val onReplace: suspend (SettingsSnapshot) -> Unit = {},
     ) : BackupSettingsDataSource(context) {
         override suspend fun snapshot(): SettingsSnapshot {
             throw IllegalStateException("settings snapshot failed")
         }
 
         override suspend fun replace(snapshot: SettingsSnapshot) {
+            onReplace(snapshot)
             throw IllegalStateException("settings restore failed")
         }
     }
@@ -634,6 +736,16 @@ private fun buildImportBackupJson(
         } else {
             ""
         }
+    val challengeFields =
+        if (schemaVersion >= BackupJsonCodec.SCHEMA_VERSION_V5) {
+            """
+            ,
+            "$KEY_CHALLENGES": [],
+            "$KEY_CHALLENGE_PROGRESS_ENTRIES": []
+            """.trimIndent()
+        } else {
+            ""
+        }
     val userActionsField =
         if (includeUserActions) {
             """
@@ -661,7 +773,7 @@ private fun buildImportBackupJson(
           "$KEY_SCHEMA_VERSION": $schemaVersion,
           "$KEY_EXPORTED_AT": "$EXPORTED_AT",
           "$KEY_WORKOUTS": [],
-          "$KEY_CATEGORIES": []$userActionsField$personalRecordFamiliesField$personalRecordEntriesField,
+          "$KEY_CATEGORIES": []$challengeFields$userActionsField$personalRecordFamiliesField$personalRecordEntriesField,
           "$KEY_SETTINGS": {
             "$KEY_THEME_MODE": "$THEME_MODE_SYSTEM",
             "$KEY_LANGUAGE_TAG": "$LANGUAGE_TAG_ENGLISH",

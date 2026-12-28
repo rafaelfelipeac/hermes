@@ -200,6 +200,114 @@ class HermesMigrationDataTest {
     @Test
     fun migration_6_7_preservesChallengeDataAndAddsNullCategoryId() {
         val database = helper.createDatabase("hermes-migration-data-6-7", 6)
+        insertChallengeWithProgress(database)
+        database.close()
+
+        val migrated =
+            helper.runMigrationsAndValidate(
+                "hermes-migration-data-6-7",
+                7,
+                true,
+                MIGRATION_6_7,
+            )
+
+        assertChallengeWithProgress(migrated)
+    }
+
+    @Test
+    fun migration_2_8_preservesCategorizedWorkout() = verifyPopulatedUpgrade(2)
+
+    @Test
+    fun migration_3_8_preservesScheduledRace() = verifyPopulatedUpgrade(3)
+
+    @Test
+    fun migration_4_8_preservesRecordRelationships() = verifyPopulatedUpgrade(4)
+
+    @Test
+    fun migration_5_8_preservesRecordRelationships() = verifyPopulatedUpgrade(5)
+
+    @Test
+    fun migration_6_8_preservesChallengeAndRecordRelationships() = verifyPopulatedUpgrade(6)
+
+    private fun verifyPopulatedUpgrade(version: Int) {
+        val name = "hermes-migration-data-$version-8"
+        helper.createDatabase(name, version).use { database ->
+            insertCategory(database)
+            val columns = "id, weekStartDate, type, description, isCompleted, isRestDay, categoryId, sort_order"
+            val values = "10, '2026-09-07', 'Run', 'City race', 1, 0, 100, 3"
+            if (version == 2) {
+                database.execSQL("INSERT INTO workouts ($columns) VALUES ($values)")
+            } else {
+                database.execSQL(
+                    "INSERT INTO workouts ($columns, eventType, timeSlot) VALUES ($values, 'RACE_EVENT', 'MORNING')",
+                )
+            }
+            if (version >= 4) {
+                insertPersonalRecordFamily(database, manualCurrentEntryId = 401L)
+                insertPersonalRecordEntry(database, entryId = 401L, value = 42.2, note = "Race day")
+            }
+            if (version == 6) insertChallengeWithProgress(database)
+        }
+
+        helper.runMigrationsAndValidate(name, 8, true, *ALL_MIGRATIONS.toTypedArray()).use { migrated ->
+            migrated.query(
+                "SELECT w.*, c.name FROM workouts w JOIN categories c ON c.id = w.categoryId WHERE w.id = 10",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(100L, cursor.getLong("categoryId"))
+                assertEquals("Run", cursor.getString("name"))
+                assertEquals("City race", cursor.getString("description"))
+                assertEquals(if (version == 2) "WORKOUT" else "RACE_EVENT", cursor.getString("eventType"))
+                assertEquals(if (version == 2) null else "MORNING", cursor.getNullableString("timeSlot"))
+                assertNull(cursor.getNullableString("note"))
+                assertNull(cursor.getNullableLong("noteUpdatedAt"))
+            }
+            migrated.query("PRAGMA foreign_key_check").use { assertEquals(0, it.count) }
+            assertMigrationIndices(migrated)
+            migrated.setForeignKeyConstraintsEnabled(true)
+            if (version >= 4) {
+                assertPersonalRecordFamily(migrated)
+                migrated.query("SELECT * FROM personal_record_entries").use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertPersonalRecordEntry(cursor, entryId = 401L, value = 42.2, note = "Race day")
+                }
+                migrated.execSQL("DELETE FROM personal_record_families WHERE id = 400")
+                assertTableEmpty(migrated, "personal_record_entries")
+            }
+            if (version == 6) {
+                assertChallengeWithProgress(migrated)
+                migrated.execSQL("DELETE FROM challenges WHERE id = 600")
+                assertTableEmpty(migrated, "challenge_progress_entries")
+            }
+        }
+    }
+
+    private fun assertMigrationIndices(database: SupportSQLiteDatabase) {
+        val expected =
+            mapOf(
+                "personal_record_families" to listOf("categoryId"),
+                "personal_record_entries" to listOf("familyId"),
+                "challenges" to listOf("lifecycle", "updatedAt", "categoryId"),
+                "challenge_progress_entries" to listOf("challengeId_entryDate_occurredAt_id"),
+            )
+        expected.forEach { (table, suffixes) ->
+            suffixes.forEach { suffix ->
+                val index = "index_${table}_$suffix"
+                database.query("PRAGMA index_list($table)").use { cursor ->
+                    assertTrue(index, cursor.moveToFirst())
+                    while (cursor.getString("name") != index) assertTrue(index, cursor.moveToNext())
+                    assertEquals(index, 0, cursor.getInt("unique"))
+                }
+                database.query("PRAGMA index_info($index)").use { cursor ->
+                    val columns = mutableListOf<String>()
+                    while (cursor.moveToNext()) columns.add(cursor.getString("name"))
+                    assertEquals(index, suffix.split('_'), columns)
+                }
+            }
+        }
+    }
+
+    private fun insertChallengeWithProgress(database: SupportSQLiteDatabase) {
         database.execSql(
             "INSERT INTO challenges " +
                 "(id, title, description, targetType, targetQuantity, startDate, endDate, lifecycle, " +
@@ -228,16 +336,9 @@ class HermesMigrationDataTest {
             1_756_886_400_000L,
             1_756_886_400_000L,
         )
-        database.close()
+    }
 
-        val migrated =
-            helper.runMigrationsAndValidate(
-                "hermes-migration-data-6-7",
-                7,
-                true,
-                MIGRATION_6_7,
-            )
-
+    private fun assertChallengeWithProgress(migrated: SupportSQLiteDatabase) {
         migrated.query("SELECT * FROM challenges WHERE id = 600").use { cursor ->
             assertTrue(cursor.moveToFirst())
             assertEquals("September distance", cursor.getString("title"))

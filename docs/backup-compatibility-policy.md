@@ -8,7 +8,7 @@ Keep backup import stable across app releases by versioning the JSON schema expl
 - `appVersion` is metadata for diagnostics and support triage only.
 - Unknown future schemas must fail fast with a friendly import error.
 - Export reads Room data in one short transaction and reads settings as a separate DataStore snapshot. Room and DataStore are intentionally not presented as one durable transaction.
-- Replace-mode import commits Room data transactionally before applying settings. If the settings restore fails after the Room commit, the import result is a partial success: core data remains imported and preferences keep their previous values.
+- Replace-mode import commits Room data transactionally before applying settings. If settings restoration fails after the Room commit, return `ImportBackupResult.Success` with `settingsImported = false`, the source schema version and the imported row counts. Keep the replacement data and preserve the previous preferences.
 
 ## Current policy
 - Current supported schema(s): `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`
@@ -47,6 +47,15 @@ Keep backup import stable across app releases by versioning the JSON schema expl
 - Session notes stay on their workout or race. Optional `note` must contain text and optional `noteUpdatedAt` requires a note and integer milliseconds. Early version 7 exports with session notes remain readable.
 - Versions 1–7 restore an empty standalone collection. Restore replaces both collections in the same Room transaction.
 
+## Version 8 round trip
+Restore a current export over unrelated data. Compare the source and restored rows across all eight Room tables, including IDs, relationships, session and standalone notes, timestamps and Activity metadata. Compare all backed-up settings. Re-export with the same app version and compare decoded snapshots, allowing a new export time and comparing workouts by ID. Apply the legacy note conversion described above when comparing older data.
+
+## Reference validation
+Reject missing category references on workouts, challenges and personal record families. Progress must reference an existing challenge, and each record entry must belong to an existing family. A manual current entry must exist and belong to the family selecting it. Return `INVALID_REFERENCE` before replacing Room data or settings.
+
+## Decoder routing checks
+`BackupSchemaRoutingTest` builds JSON independently of the exporter. For each supported schema, it checks that omitting or changing `appVersion` affects only that metadata. A known release number cannot supply a missing schema or make a future schema readable. When adding a decoder, extend the fixture with its required sections and advance the unsupported version case.
+
 ## Rules for future schema changes
 1. Add a new decoder (`BackupV2Decoder`, etc.) instead of rewriting old decoders.
 2. Keep old decoders for all schemas we still support.
@@ -64,8 +73,8 @@ Keep backup import stable across app releases by versioning the JSON schema expl
   - `v5` round-trip coverage for challenges and challenge progress entries
   - `v6` round-trip coverage for challenge category assignments
   - `v7` round-trip coverage for Material You color preference
-  - `v8` round-trip and malformed note coverage, including duplicate IDs and unsupported kinds
+  - `v8` round-trip and malformed note coverage, including non-array sections, malformed entries alongside valid notes, duplicate or nonpositive IDs, unsupported kinds, invalid field types and session timestamps without notes
 
 ## Notes
-- Replace-mode import remains transactional for Room data in the repository layer.
+- If a Room write fails during replacement, return `WRITE_FAILED`, roll back every table including session notes, standalone notes and Activity, and leave stored preferences untouched. An older backup clears standalone notes only after a successful Room commit.
 - Backward compatibility should be additive whenever possible to avoid breaking existing backups.
