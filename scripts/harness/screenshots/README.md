@@ -21,7 +21,7 @@ pointing to a previous capture. This does not approve the reference.
 Review expected.png, actual.png and diff.png at native size. Pink marks every
 changed pixel, including changes to alpha. A single changed pixel fails.
 Only after explicit reviewer approval of the exact image and its SHA-256
-may a maintainer copy it here as `events.png`. Review that file in the diff
+may a maintainer copy it here as `<screen>.png`. Review that file in the diff
 and rerun without overrides. There is no update mode.
 
 The approved ARM pilot runs separately from full verification.
@@ -40,3 +40,9 @@ note and a workout note. Its approved reference belongs in `knowledge-base.png`.
 Use `--screen settings` for the top of Settings as opened from Browse.
 The fixture uses English, light mode, a Monday week start, metric units
 and a fixed app version. Its reviewed reference belongs in `settings.png`.
+
+Use `--screen challenge-progress` for the populated Edit progress dialog and
+`--screen delete-series` for the confirmation showing 12 results. These fixtures
+capture the Compose dialog node in its own window. The image follows the dialog
+bounds, so a size change also fails comparison. The host viewport and surrounding
+scrim are outside this check. Neither fixture submits a change.

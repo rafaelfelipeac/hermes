@@ -965,3 +965,10 @@ Passing a back callback selects the Settings layout used by Browse, including
 its header and padding. Supplying fixed preferences and a version directly keeps
 the capture independent of device settings and version bumps. Existing interaction
 tests still cover callbacks and release notes separately.
+
+### H6e — Dialog screenshots
+
+A Compose dialog has its own window. Capturing the host viewport could miss
+the form even when its fields pass semantic assertions. Targeting the dialog
+node checks its content and dimensions, leaving placement and the surrounding
+scrim outside the comparison. Screen captures retain their fixed viewport.

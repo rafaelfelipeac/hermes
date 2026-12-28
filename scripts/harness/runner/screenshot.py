@@ -14,6 +14,8 @@ from smoke import PACKAGE, validate_runtime
 
 ROOT = Path("scripts/harness/screenshots")
 SCREENS = {
+    "challenge-progress": "com.rafaelfelipeac.hermes.features.challenges.presentation.ChallengeProgressScreenshotTest",
+    "delete-series": "com.rafaelfelipeac.hermes.features.personalrecords.presentation.DeleteSeriesScreenshotTest",
     "events": "com.rafaelfelipeac.hermes.features.events.presentation.EventsScreenshotTest",
     "knowledge-base": "com.rafaelfelipeac.hermes.features.browse.presentation.KnowledgeBaseScreenshotTest",
     "settings": "com.rafaelfelipeac.hermes.features.settings.presentation.SettingsScreenshotTest",

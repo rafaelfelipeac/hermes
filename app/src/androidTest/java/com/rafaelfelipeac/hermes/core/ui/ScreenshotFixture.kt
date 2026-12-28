@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
@@ -41,14 +42,30 @@ internal fun ComposeContentTestRule.renderLight(content: @Composable () -> Unit)
 }
 
 internal fun ComposeContentTestRule.captureIfRequested(output: String) {
+    saveIfRequested(output) {
+        val image = onNodeWithTag(VIEWPORT).captureToImage().asAndroidBitmap()
+        assertEquals(840, image.width)
+        assertEquals(1440, image.height)
+        image
+    }
+}
+
+internal fun ComposeContentTestRule.captureDialogIfRequested(output: String) {
+    saveIfRequested(output) {
+        onNode(isDialog()).captureToImage().asAndroidBitmap()
+    }
+}
+
+private fun saveIfRequested(
+    output: String,
+    capture: () -> Bitmap,
+) {
     if (!InstrumentationRegistry.getArguments().containsKey(CAPTURE)) return
 
     val context = InstrumentationRegistry.getInstrumentation().targetContext
     assertEquals(Locale.US, context.resources.configuration.locales[0])
     assertEquals(Locale.US, Locale.getDefault())
-    val image = onNodeWithTag(VIEWPORT).captureToImage().asAndroidBitmap()
-    assertEquals(840, image.width)
-    assertEquals(1440, image.height)
+    val image = capture()
     File(context.cacheDir, output).outputStream().use {
         check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
     }
