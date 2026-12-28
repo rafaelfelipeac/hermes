@@ -904,3 +904,7 @@ Room validates an upgrade against the schema files supplied to the test. Editing
 ### H5a · Populated upgrade paths
 
 A database upgraded from version 1 passes through version 6 without ever storing a challenge there. Starting with rows written in each released format exposes losses that an empty intermediate table hides. Check the original links before exercising cascades, since a successful delete alone cannot prove the child survived migration.
+
+### H5a · Rollback after Activity insertion
+
+A logger that fails before writing can show that a command rolls back, but an empty log tells us little if no row was inserted. Reading both writes inside the transaction before forcing the failure makes the rollback observable. Checking the exact failure also keeps an unrelated database error from passing the test.
