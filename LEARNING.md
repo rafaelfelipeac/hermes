@@ -932,3 +932,15 @@ Starting with unrelated rows in the destination exposes imports that accidentall
 ### H5b · Malformed V8 notes
 
 A decoder that skips malformed rows can report success while losing notes. Starting with two valid IDs and changing one field at a time distinguishes rejection from silent filtering. A session note without a timestamp is valid, while a timestamp without a note would leave orphaned metadata.
+
+### H6a — Events screenshot pilot
+
+Events already accepts today in its UI state. Fixing it makes the countdown reproducible,
+while freezing the Compose clock controls frame timing. Neither pins text rasterization.
+Keep the emulator image, renderer and font checks alongside the fixture and compare decoded
+pixels so PNG compression changes do not count as layout changes. A repeatable capture can
+still show a bug, so a disposable reference proves stability and requires separate visual
+approval before it becomes a golden.
+
+The approved ARM golden is specific to the pinned emulator. Keep its comparison
+separate from the general suite until other renderers have independent evidence.
