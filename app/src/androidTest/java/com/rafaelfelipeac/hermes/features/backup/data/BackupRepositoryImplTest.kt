@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelfelipeac.hermes.core.database.HermesDatabase
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupChallengeProgressEntryRecord
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupChallengeRecord
+import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupDecodeResult
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupPersonalRecordEntryRecord
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupPersonalRecordFamilyRecord
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupSettingsRecord
@@ -303,6 +304,30 @@ class BackupRepositoryImplTest {
         }
 
     @Test
+    fun importBackupJson_rejectsInvalidReferencesBeforeReplacingDataOrSettings() =
+        runTest {
+            seedBaselineData()
+            val raw = repository.exportBackupJson(TEST_APP_VERSION).getOrThrow()
+            val baseline = (BackupJsonCodec.decode(raw) as BackupDecodeResult.Success).snapshot
+            val settings = checkNotNull(baseline.settings)
+            val candidate = baseline.copy(settings = settings.copy(useDynamicColor = !settings.useDynamicColor))
+            val changes = totalChanges()
+
+            invalidReferences(candidate).forEach { (relation, invalid) ->
+                val result = repository.importBackupJson(BackupJsonCodec.encode(invalid))
+
+                assertEquals(relation, ImportBackupResult.Failure(ImportBackupError.INVALID_REFERENCE), result)
+                assertEquals(relation, changes, totalChanges())
+                assertEquals(relation, settings.useDynamicColor, settingsRepository.useDynamicColor.first())
+            }
+
+            val control = repository.importBackupJson(BackupJsonCodec.encode(candidate))
+            assertTrue(control is ImportBackupResult.Success)
+            assertTrue(totalChanges() > changes)
+            assertEquals(!settings.useDynamicColor, settingsRepository.useDynamicColor.first())
+        }
+
+    @Test
     fun importBackupJson_rollsBackDatabaseChangesWhenWriteFailsMidTransaction() =
         runTest {
             seedBaselineData()
@@ -466,6 +491,34 @@ class BackupRepositoryImplTest {
             assertEquals(1, database.personalRecordDao().getFamilies().size)
             assertEquals(1, database.personalRecordDao().getEntries().size)
         }
+
+    private fun totalChanges(): Long =
+        database.openHelper.writableDatabase.query("SELECT total_changes()").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            cursor.getLong(0)
+        }
+
+    private fun invalidReferences(snapshot: BackupSnapshot): Map<String, BackupSnapshot> {
+        val challenge = snapshot.challenges.single()
+        val progress = snapshot.challengeProgressEntries.single()
+        val workout = snapshot.workouts.single()
+        val family = snapshot.personalRecordFamilies.single()
+        val entry = snapshot.personalRecordEntries.single()
+        val missingCategory = snapshot.categories.single().id + 1
+        val otherFamily = family.copy(id = family.id + 1, title = "Other record", manualCurrentEntryId = entry.id)
+        return mapOf(
+            "challenge.category" to snapshot.copy(challenges = listOf(challenge.copy(categoryId = missingCategory))),
+            "progress.challenge" to
+                snapshot.copy(challengeProgressEntries = listOf(progress.copy(challengeId = challenge.id + 1))),
+            "workout.category" to snapshot.copy(workouts = listOf(workout.copy(categoryId = missingCategory))),
+            "family.category" to
+                snapshot.copy(personalRecordFamilies = listOf(family.copy(categoryId = missingCategory))),
+            "entry.family" to snapshot.copy(personalRecordEntries = listOf(entry.copy(familyId = family.id + 1))),
+            "family.missingManualEntry" to
+                snapshot.copy(personalRecordFamilies = listOf(family.copy(manualCurrentEntryId = entry.id + 1))),
+            "family.anotherFamilyManualEntry" to snapshot.copy(personalRecordFamilies = listOf(family, otherFamily)),
+        )
+    }
 
     private suspend fun seedBaselineData() {
         database.challengeDao().insertChallenges(

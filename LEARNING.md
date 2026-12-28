@@ -912,3 +912,7 @@ A logger that fails before writing can show that a command rolls back, but an em
 ### H5b · Backup decoder routing
 
 An encoder and decoder can change together and still pass a round trip while breaking historical files. Building the input independently keeps old section boundaries visible. Comparing the entire decoded snapshot while varying only the app version catches changes to defaults and restored data as well as an outright rejection.
+
+### H5b · Rejecting broken backup links
+
+An unchanged final snapshot can hide a replacement that started and rolled back. On the in-memory test database, SQLite’s connection-local `total_changes()` also counts rolled-back row changes. A valid import using the same connection confirms the counter advances and that the changed setting is observable. A manual record selection needs an ownership check even when both referenced IDs exist.

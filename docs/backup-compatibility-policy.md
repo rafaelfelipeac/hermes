@@ -47,6 +47,9 @@ Keep backup import stable across app releases by versioning the JSON schema expl
 - Session notes stay on their workout or race. Optional `note` must contain text and optional `noteUpdatedAt` requires a note and integer milliseconds. Early version 7 exports with session notes remain readable.
 - Versions 1–7 restore an empty standalone collection. Restore replaces both collections in the same Room transaction.
 
+## Reference validation
+Reject missing category references on workouts, challenges and personal record families. Progress must reference an existing challenge, and each record entry must belong to an existing family. A manual current entry must exist and belong to the family selecting it. Return `INVALID_REFERENCE` before replacing Room data or settings.
+
 ## Decoder routing checks
 `BackupSchemaRoutingTest` builds JSON independently of the exporter. For each supported schema, it checks that omitting or changing `appVersion` affects only that metadata. A known release number cannot supply a missing schema or make a future schema readable. When adding a decoder, extend the fixture with its required sections and advance the unsupported version case.
 
