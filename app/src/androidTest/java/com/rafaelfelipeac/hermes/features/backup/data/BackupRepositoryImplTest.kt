@@ -6,6 +6,9 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelfelipeac.hermes.core.database.HermesDatabase
+import com.rafaelfelipeac.hermes.core.useraction.data.local.UserActionEntity
+import com.rafaelfelipeac.hermes.core.useraction.model.UserActionEntityType
+import com.rafaelfelipeac.hermes.core.useraction.model.UserActionType
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupChallengeProgressEntryRecord
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupChallengeRecord
 import com.rafaelfelipeac.hermes.features.backup.domain.model.BackupDecodeResult
@@ -331,6 +334,29 @@ class BackupRepositoryImplTest {
     fun importBackupJson_rollsBackDatabaseChangesWhenWriteFailsMidTransaction() =
         runTest {
             seedBaselineData()
+            val workout = database.workoutDao().getAll().single()
+            val session = workout.copy(note = "Original session", noteUpdatedAt = 100L)
+            database.workoutDao().updateNote(session.id, session.note, session.noteUpdatedAt)
+            val note = KnowledgeNoteEntity(44L, "Shoes", "Original note", "IMPORTANT", 10L, 20L)
+            database.knowledgeNoteDao().insert(note)
+            val action =
+                UserActionEntity(
+                    id = 9L,
+                    actionType = UserActionType.UPDATE_NOTE.name,
+                    entityType = UserActionEntityType.WORKOUT.name,
+                    entityId = workout.id,
+                    metadata = null,
+                    timestamp = 100L,
+                )
+            database.userActionDao().insert(action)
+            settingsRepository.setWeekStartDay(WeekStartDay.WEDNESDAY)
+            val challenge = database.challengeDao().getAllChallenges().single()
+            val progress = database.challengeDao().getAllProgressEntries().single()
+            val category = database.categoryDao().getCategories().single()
+            val family = database.personalRecordDao().getFamilies().single()
+            val entry = database.personalRecordDao().getEntries().single()
+            val preferences = context.settingsDataStore.data.first().asMap()
+
             database.openHelper.writableDatabase.execSQL(
                 """
                 CREATE TRIGGER backup_import_fail_on_user_actions
@@ -406,12 +432,25 @@ class BackupRepositoryImplTest {
             val result = repository.importBackupJson(raw)
 
             assertEquals(ImportBackupResult.Failure(ImportBackupError.WRITE_FAILED), result)
-            assertEquals(1, database.challengeDao().getAllChallenges().size)
-            assertEquals(1, database.challengeDao().getAllProgressEntries().size)
-            assertEquals(1, database.categoryDao().getCategories().size)
-            assertEquals(1, database.workoutDao().getAll().size)
-            assertEquals(1, database.personalRecordDao().getFamilies().size)
-            assertEquals(1, database.personalRecordDao().getEntries().size)
+            assertEquals(challenge, database.challengeDao().getAllChallenges().single())
+            assertEquals(progress, database.challengeDao().getAllProgressEntries().single())
+            assertEquals(category, database.categoryDao().getCategories().single())
+            assertEquals(session, database.workoutDao().getAll().single())
+            assertEquals(note, database.knowledgeNoteDao().getAll().single())
+            assertEquals(family, database.personalRecordDao().getFamilies().single())
+            assertEquals(entry, database.personalRecordDao().getEntries().single())
+            assertEquals(action, database.userActionDao().getAll().single())
+            assertEquals(preferences, context.settingsDataStore.data.first().asMap())
+
+            database.openHelper.writableDatabase.execSQL("DROP TRIGGER backup_import_fail_on_user_actions")
+            val control = repository.importBackupJson(raw)
+            assertTrue(control is ImportBackupResult.Success && control.settingsImported)
+            assertEquals(2L, database.challengeDao().getAllChallenges().single().id)
+            assertEquals(2L, database.challengeDao().getAllProgressEntries().single().challengeId)
+            assertEquals(1L, database.userActionDao().getAll().single().id)
+            assertTrue(database.workoutDao().getAll().isEmpty())
+            assertTrue(database.knowledgeNoteDao().getAll().isEmpty())
+            assertEquals(WeekStartDay.FRIDAY, settingsRepository.weekStartDay.first())
         }
 
     @Test

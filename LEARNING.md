@@ -916,3 +916,7 @@ An encoder and decoder can change together and still pass a round trip while bre
 ### H5b · Rejecting broken backup links
 
 An unchanged final snapshot can hide a replacement that started and rolled back. On the in-memory test database, SQLite’s connection-local `total_changes()` also counts rolled-back row changes. A valid import using the same connection confirms the counter advances and that the changed setting is observable. A manual record selection needs an ownership check even when both referenced IDs exist.
+
+### H5b · Mid-import rollback
+
+Equal row counts can hide a replacement with different IDs or contents. Comparing the original Room entities also catches a changed note kind that export would normalize. Retrying the same backup after removing the failing trigger shows the input was valid and distinguishes rollback from the intentional clearing of standalone notes on a successful legacy restore.

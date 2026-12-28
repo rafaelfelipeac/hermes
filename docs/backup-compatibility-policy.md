@@ -73,5 +73,5 @@ Reject missing category references on workouts, challenges and personal record f
   - `v8` round-trip and malformed note coverage, including duplicate IDs and unsupported kinds
 
 ## Notes
-- Replace-mode import remains transactional for Room data in the repository layer.
+- If a Room write fails during replacement, return `WRITE_FAILED`, roll back every table including session notes, standalone notes and Activity, and leave stored preferences untouched. An older backup clears standalone notes only after a successful Room commit.
 - Backward compatibility should be additive whenever possible to avoid breaking existing backups.
