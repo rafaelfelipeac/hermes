@@ -15,6 +15,7 @@ from smoke import PACKAGE, validate_runtime
 ROOT = Path("scripts/harness/screenshots")
 SCREENS = {
     "events": "com.rafaelfelipeac.hermes.features.events.presentation.EventsScreenshotTest",
+    "knowledge-base": "com.rafaelfelipeac.hermes.features.browse.presentation.KnowledgeBaseScreenshotTest",
     "weekly-training": "com.rafaelfelipeac.hermes.features.weeklytraining.presentation.WeeklyTrainingScreenshotTest",
 }
 IMAGE = "google/sdk_gphone64_arm64/emulator64_arm64:12/SE1B.240122.005/11418786:userdebug/dev-keys"

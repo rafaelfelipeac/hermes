@@ -951,3 +951,10 @@ Selecting Monday with no unscheduled items keeps the initial list position indep
 of competing scroll effects. Completed and planned sessions exercise different card
 states in one viewport. Sharing the capture setup makes the approved Events image a
 control for renderer changes while each screen retains its own visual baseline.
+
+### H6c — Knowledge Base screenshots
+
+A standalone note takes its display date from a timestamp while a scheduled session
+uses its calendar day. Pinning the library zone to UTC keeps a midnight timestamp
+on the intended date. Giving both notes the same numeric ID and asserting both bodies
+also exercises the distinction between session and standalone keys.
