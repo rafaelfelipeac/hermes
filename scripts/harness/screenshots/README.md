@@ -1,4 +1,4 @@
-# Events screenshot pilot
+# Events and weekly training screenshots
 
 Run from the repository root with JDK 17 and the Hermes disposable device setup.
 Use an isolated ADB server with only the fresh emulator listed. Set
@@ -27,3 +27,9 @@ and rerun without overrides. There is no update mode.
 The approved ARM pilot runs separately from full verification.
 The CI x86_64 image has no approved baseline. Do not reuse the ARM reference
 there without independent rendering evidence.
+
+Events remains the default. Run the same command with `--screen weekly-training`
+for the populated week of December 28, 2026. Each invocation compares one screen.
+Weekly training requires its own reviewed `weekly-training.png` in this directory.
+The general device suite checks both fixtures for visible content. Only the
+screenshot runner requests PNG output and checks pixels.

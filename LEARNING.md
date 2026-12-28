@@ -944,3 +944,10 @@ approval before it becomes a golden.
 
 The approved ARM golden is specific to the pinned emulator. Keep its comparison
 separate from the general suite until other renderers have independent evidence.
+
+### H6b — Weekly training screenshots
+
+Selecting Monday with no unscheduled items keeps the initial list position independent
+of competing scroll effects. Completed and planned sessions exercise different card
+states in one viewport. Sharing the capture setup makes the approved Events image a
+control for renderer changes while each screen retains its own visual baseline.

@@ -1,4 +1,4 @@
-"""Opt-in Events pilot. Capture never writes a golden. See screenshots/README.md."""
+"""Opt-in screenshot comparisons. Capture never writes a golden. See screenshots/README.md."""
 
 import argparse
 import os
@@ -13,13 +13,15 @@ from run import ERRORS, device_environment, execute, run_step
 from smoke import PACKAGE, validate_runtime
 
 ROOT = Path("scripts/harness/screenshots")
-GOLDEN = ROOT / "events.png"
-TEST = "com.rafaelfelipeac.hermes.features.events.presentation.EventsScreenshotTest"
+SCREENS = {
+    "events": "com.rafaelfelipeac.hermes.features.events.presentation.EventsScreenshotTest",
+    "weekly-training": "com.rafaelfelipeac.hermes.features.weeklytraining.presentation.WeeklyTrainingScreenshotTest",
+}
 IMAGE = "google/sdk_gphone64_arm64/emulator64_arm64:12/SE1B.240122.005/11418786:userdebug/dev-keys"
 ROBOTO = "f10a4d95fb922a38aeeae842005dfdc4c7ef1e7a66308f6379d749c44133b876"
 
 
-def render(directory, serial, handles):
+def render(directory, serial, handles, screen):
     env = device_environment(serial)
     sdk = Path(sdk_root())
     adb = [sdk / "platform-tools/adb", "-s", serial]
@@ -51,13 +53,13 @@ def render(directory, serial, handles):
     validate_runtime(result["steps"][-1], serial)
     apk = "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
     subprocess.run([*adb, "install", "-r", apk], check=True, timeout=120)
-    path = "cache/events.png"
+    path = f"cache/{screen}.png"
     shell("run-as", PACKAGE, "rm", "-f", path)
-    report = shell("am", "instrument", "-w", "-e", "class", TEST, "-e", "hermesCapture", "true",
+    report = shell("am", "instrument", "-w", "-e", "class", SCREENS[screen], "-e", "hermesCapture", "true",
                    PACKAGE + ".test/androidx.test.runner.AndroidJUnitRunner")
     (directory / "instrumentation.log").write_text(report)
     if "OK (1 test)" not in report.splitlines():
-        raise ValueError("Expected one successful Events capture")
+        raise ValueError(f"Expected one successful {screen} capture")
     data = subprocess.check_output([*adb, "exec-out", "run-as", PACKAGE, "cat", path], timeout=30)
     if not data.startswith(b"\x89PNG\r\n\x1a\n") or snapshot() != inputs:
         raise ValueError("Missing capture or source changed during capture")
@@ -66,6 +68,7 @@ def render(directory, serial, handles):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--screen", choices=SCREENS, default="events")
     parser.add_argument("--reference", type=Path, help="Disposable control only, never golden verification")
     args = parser.parse_args()
     serial = os.environ.get("HERMES_DISPOSABLE_SERIAL")
@@ -76,11 +79,11 @@ def main():
     directory = Path(tempfile.mkdtemp(dir=archive))
     print(directory, flush=True)
     with ownership(directory, serial, actions=["verify"], owner=directory.name) as handles:
-        reference = args.reference or GOLDEN
+        reference = args.reference or ROOT / f"{args.screen}.png"
         if reference.is_file():
             shutil.copyfile(reference, directory / "expected.png")
         with claim("build", wait=True) as build:
-            render(directory, serial, (*handles, build))
+            render(directory, serial, (*handles, build), args.screen)
         if not (directory / "expected.png").exists():
             raise ValueError("Missing reference. Review actual.png. No golden written.")
         if args.reference:
