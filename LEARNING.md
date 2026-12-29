@@ -984,3 +984,7 @@ makes changes to translated UI and date formatting easier to spot.
 ### Settings navigation in RTL
 
 Compose moves the trailing icon to the opposite edge in RTL, but a fixed chevron still points right. Choosing the glyph from the local layout direction keeps it aligned with forward navigation even when a fixture overrides the device locale.
+
+### Workout persistence across process death
+
+A Compose callback test and an in-memory Room transaction test can both pass while a cold launch still loses the workout. A host driver can observe the app PID disappear and change, then read the same Home and Activity surfaces a user sees. The unscheduled section sits above today's rows, so an absence check needs a positive landmark at the start of the week. A fresh disposable install also makes duplicate history entries observable without deleting an existing user's data.
