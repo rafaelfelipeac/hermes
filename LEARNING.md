@@ -932,3 +932,55 @@ Starting with unrelated rows in the destination exposes imports that accidentall
 ### H5b · Malformed V8 notes
 
 A decoder that skips malformed rows can report success while losing notes. Starting with two valid IDs and changing one field at a time distinguishes rejection from silent filtering. A session note without a timestamp is valid, while a timestamp without a note would leave orphaned metadata.
+
+### H6a — Events screenshot pilot
+
+Events already accepts today in its UI state. Fixing it makes the countdown reproducible,
+while freezing the Compose clock controls frame timing. Neither pins text rasterization.
+Keep the emulator image, renderer and font checks alongside the fixture and compare decoded
+pixels so PNG compression changes do not count as layout changes. A repeatable capture can
+still show a bug, so a disposable reference proves stability and requires separate visual
+approval before it becomes a golden.
+
+The approved ARM golden is specific to the pinned emulator. Keep its comparison
+separate from the general suite until other renderers have independent evidence.
+
+### H6b — Weekly training screenshots
+
+Selecting Monday with no unscheduled items keeps the initial list position independent
+of competing scroll effects. Completed and planned sessions exercise different card
+states in one viewport. Sharing the capture setup makes the approved Events image a
+control for renderer changes while each screen retains its own visual baseline.
+
+### H6c — Knowledge Base screenshots
+
+A standalone note takes its display date from a timestamp while a scheduled session
+uses its calendar day. Pinning the library zone to UTC keeps a midnight timestamp
+on the intended date. Giving both notes the same numeric ID and asserting both bodies
+also exercises the distinction between session and standalone keys.
+
+### H6d — Settings screenshots
+
+Passing a back callback selects the Settings layout used by Browse, including
+its header and padding. Supplying fixed preferences and a version directly keeps
+the capture independent of device settings and version bumps. Existing interaction
+tests still cover callbacks and release notes separately.
+
+### H6e — Dialog screenshots
+
+A Compose dialog has its own window. Capturing the host viewport could miss
+the form even when its fields pass semantic assertions. Targeting the dialog
+node checks its content and dimensions, leaving placement and the surrounding
+scrim outside the comparison. Screen captures retain their fixed viewport.
+
+### H6f — Visual configuration matrix
+
+A parent composition locale changed the progress title while the dialog window
+kept English controls. A configured view context gives both windows the same
+resources and font scale. Layout direction is a separate input, so verify it
+on the rendered viewport as well. Keeping the fixture text fixed across locales
+makes changes to translated UI and date formatting easier to spot.
+
+### Settings navigation in RTL
+
+Compose moves the trailing icon to the opposite edge in RTL, but a fixed chevron still points right. Choosing the glyph from the local layout direction keeps it aligned with forward navigation even when a fixture overrides the device locale.
