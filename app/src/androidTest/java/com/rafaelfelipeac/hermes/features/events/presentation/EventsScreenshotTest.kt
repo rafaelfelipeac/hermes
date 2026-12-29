@@ -1,10 +1,12 @@
 package com.rafaelfelipeac.hermes.features.events.presentation
 
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import com.rafaelfelipeac.hermes.core.ui.ScreenshotVariant
 import com.rafaelfelipeac.hermes.core.ui.captureIfRequested
-import com.rafaelfelipeac.hermes.core.ui.renderLight
+import com.rafaelfelipeac.hermes.core.ui.renderFixture
 import com.rafaelfelipeac.hermes.features.categories.domain.CategoryDefaults.COLOR_RUN
 import com.rafaelfelipeac.hermes.features.categories.domain.CategoryDefaults.RUN_ID
 import com.rafaelfelipeac.hermes.features.categories.presentation.model.CategoryUi
@@ -21,12 +23,12 @@ private const val OUTPUT = "events.png"
 
 class EventsScreenshotTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
     fun populatedLight() {
         val state = fixture()
-        compose.renderLight {
+        compose.renderFixture(ScreenshotVariant.LIGHT) {
             EventsContent(
                 state = state,
                 onEditEvent = {},

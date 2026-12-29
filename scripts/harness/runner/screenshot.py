@@ -13,7 +13,7 @@ from run import ERRORS, device_environment, execute, run_step
 from smoke import PACKAGE, validate_runtime
 
 ROOT = Path("scripts/harness/screenshots")
-SCREENS = {
+CLASSES = {
     "challenge-progress": "com.rafaelfelipeac.hermes.features.challenges.presentation.ChallengeProgressScreenshotTest",
     "delete-series": "com.rafaelfelipeac.hermes.features.personalrecords.presentation.DeleteSeriesScreenshotTest",
     "events": "com.rafaelfelipeac.hermes.features.events.presentation.EventsScreenshotTest",
@@ -21,11 +21,27 @@ SCREENS = {
     "settings": "com.rafaelfelipeac.hermes.features.settings.presentation.SettingsScreenshotTest",
     "weekly-training": "com.rafaelfelipeac.hermes.features.weeklytraining.presentation.WeeklyTrainingScreenshotTest",
 }
+BASE_METHODS = {
+    "challenge-progress": "editProgressLight",
+    "delete-series": "confirmDeletionLight",
+    "events": "populatedLight",
+    "knowledge-base": "populatedLight",
+    "settings": "mainLight",
+    "weekly-training": "populatedLight",
+}
+VARIANTS = {"dark": "dark", "pt-br": "portugueseBrazil", "rtl": "arabicRtl", "large": "largeText"}
+SCREEN_TESTS = {name: f"{suite}#{BASE_METHODS[name]}" for name, suite in CLASSES.items()}
+for name, suite in CLASSES.items():
+    if name != "events":
+        SCREEN_TESTS.update({f"{name}-{suffix}": f"{suite}#{method}" for suffix, method in VARIANTS.items()})
+    if name in ("weekly-training", "knowledge-base"):
+        SCREEN_TESTS[f"{name}-empty"] = f"{suite}#emptyLight"
+
 IMAGE = "google/sdk_gphone64_arm64/emulator64_arm64:12/SE1B.240122.005/11418786:userdebug/dev-keys"
 ROBOTO = "f10a4d95fb922a38aeeae842005dfdc4c7ef1e7a66308f6379d749c44133b876"
 
 
-def render(directory, serial, handles, screen):
+def render(directory, serial, handles, targets):
     env = device_environment(serial)
     sdk = Path(sdk_root())
     adb = [sdk / "platform-tools/adb", "-s", serial]
@@ -57,24 +73,46 @@ def render(directory, serial, handles, screen):
     validate_runtime(result["steps"][-1], serial)
     apk = "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
     subprocess.run([*adb, "install", "-r", apk], check=True, timeout=120)
-    path = f"cache/{screen}.png"
-    shell("run-as", PACKAGE, "rm", "-f", path)
-    report = shell("am", "instrument", "-w", "-e", "class", SCREENS[screen], "-e", "hermesCapture", "true",
+    paths = {name: f"cache/{name}.png" for name in targets}
+    shell("run-as", PACKAGE, "rm", "-f", *paths.values())
+    selector = ",".join(SCREEN_TESTS[name] for name in targets)
+    report = shell("am", "instrument", "-w", "-e", "class", selector, "-e", "hermesCapture", "true",
                    PACKAGE + ".test/androidx.test.runner.AndroidJUnitRunner")
     (directory / "instrumentation.log").write_text(report)
-    if "OK (1 test)" not in report.splitlines():
-        raise ValueError(f"Expected one successful {screen} capture")
-    data = subprocess.check_output([*adb, "exec-out", "run-as", PACKAGE, "cat", path], timeout=30)
-    if not data.startswith(b"\x89PNG\r\n\x1a\n") or snapshot() != inputs:
-        raise ValueError("Missing capture or source changed during capture")
-    (directory / "actual.png").write_bytes(data)
+    count = len(targets)
+    if f"OK ({count} test{'s' if count != 1 else ''})" not in report.splitlines():
+        raise ValueError(f"Expected {count} successful captures. See {directory}/instrumentation.log")
+    for name, target in targets.items():
+        data = subprocess.check_output([*adb, "exec-out", "run-as", PACKAGE, "cat", paths[name]], timeout=30)
+        if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise ValueError(f"Missing capture for {name}")
+        (target / "actual.png").write_bytes(data)
+    if snapshot() != inputs:
+        raise ValueError("Source changed during capture")
+
+
+def compare(targets):
+    failures = []
+    for name, target in targets.items():
+        if not (target / "expected.png").exists():
+            failures.append(f"{name}: missing reference")
+            continue
+        print(name, flush=True)
+        if subprocess.run(["java", ROOT / "Compare.java", target]).returncode:
+            failures.append(f"{name}: comparison failed")
+    if failures:
+        raise ValueError("; ".join(failures) + ". Review actual.png. No golden written.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--screen", choices=SCREENS, default="events")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--screen", choices=SCREEN_TESTS, default="events")
+    selection.add_argument("--matrix", action="store_true", help="Check all screens and variants")
     parser.add_argument("--reference", type=Path, help="Disposable control only, never golden verification")
     args = parser.parse_args()
+    if args.matrix and args.reference:
+        parser.error("--reference applies to a single screen only")
     serial = os.environ.get("HERMES_DISPOSABLE_SERIAL")
     if not serial or os.environ.get("ANDROID_SERIAL", serial) != serial:
         raise ValueError("Select one isolated HERMES_DISPOSABLE_SERIAL")
@@ -83,16 +121,17 @@ def main():
     directory = Path(tempfile.mkdtemp(dir=archive))
     print(directory, flush=True)
     with ownership(directory, serial, actions=["verify"], owner=directory.name) as handles:
-        reference = args.reference or ROOT / f"{args.screen}.png"
-        if reference.is_file():
-            shutil.copyfile(reference, directory / "expected.png")
+        targets = {name: directory / name for name in SCREEN_TESTS} if args.matrix else {args.screen: directory}
+        for name, target in targets.items():
+            target.mkdir(exist_ok=True)
+            reference = args.reference or ROOT / f"{name}.png"
+            if reference.is_file():
+                shutil.copyfile(reference, target / "expected.png")
         with claim("build", wait=True) as build:
-            render(directory, serial, (*handles, build), args.screen)
-        if not (directory / "expected.png").exists():
-            raise ValueError("Missing reference. Review actual.png. No golden written.")
+            render(directory, serial, (*handles, build), targets)
         if args.reference:
             print("Disposable comparison only", flush=True)
-        subprocess.run(["java", ROOT / "Compare.java", directory], check=True)
+        compare(targets)
 
 
 if __name__ == "__main__":

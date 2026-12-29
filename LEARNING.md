@@ -972,3 +972,15 @@ A Compose dialog has its own window. Capturing the host viewport could miss
 the form even when its fields pass semantic assertions. Targeting the dialog
 node checks its content and dimensions, leaving placement and the surrounding
 scrim outside the comparison. Screen captures retain their fixed viewport.
+
+### H6f — Visual configuration matrix
+
+A parent composition locale changed the progress title while the dialog window
+kept English controls. A configured view context gives both windows the same
+resources and font scale. Layout direction is a separate input, so verify it
+on the rendered viewport as well. Keeping the fixture text fixed across locales
+makes changes to translated UI and date formatting easier to spot.
+
+### Settings navigation in RTL
+
+Compose moves the trailing icon to the opposite edge in RTL, but a fixed chevron still points right. Choosing the glyph from the local layout direction keeps it aligned with forward navigation even when a fixture overrides the device locale.

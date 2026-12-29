@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -34,9 +35,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import com.rafaelfelipeac.hermes.R
 import com.rafaelfelipeac.hermes.core.ui.components.HelpIconButton
 import com.rafaelfelipeac.hermes.core.ui.theme.Dimens.ElevationSm
@@ -317,7 +320,12 @@ internal fun SettingsNavigationRow(
             Spacer(modifier = Modifier.width(SpacingMd))
 
             Icon(
-                imageVector = Icons.Outlined.ChevronRight,
+                imageVector =
+                    if (LocalLayoutDirection.current == LayoutDirection.Rtl) {
+                        Icons.Outlined.ChevronLeft
+                    } else {
+                        Icons.Outlined.ChevronRight
+                    },
                 contentDescription = null,
                 tint = colorScheme.onSurfaceVariant,
             )

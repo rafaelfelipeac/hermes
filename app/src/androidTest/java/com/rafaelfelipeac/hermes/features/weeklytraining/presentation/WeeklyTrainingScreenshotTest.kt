@@ -1,11 +1,16 @@
 package com.rafaelfelipeac.hermes.features.weeklytraining.presentation
 
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelfelipeac.hermes.R
+import com.rafaelfelipeac.hermes.core.ui.ScreenshotVariant
 import com.rafaelfelipeac.hermes.core.ui.captureIfRequested
 import com.rafaelfelipeac.hermes.core.ui.components.calendar.weeklytraining.WeeklyTrainingContent
-import com.rafaelfelipeac.hermes.core.ui.renderLight
+import com.rafaelfelipeac.hermes.core.ui.renderFixture
 import com.rafaelfelipeac.hermes.features.categories.domain.CategoryDefaults.COLOR_RUN
 import com.rafaelfelipeac.hermes.features.categories.domain.CategoryDefaults.COLOR_STRENGTH
 import com.rafaelfelipeac.hermes.features.categories.domain.CategoryDefaults.RUN_ID
@@ -19,17 +24,34 @@ import java.time.LocalDate
 
 private const val RUN = "Easy run"
 private const val STRENGTH = "Lower body"
-private const val OUTPUT = "weekly-training.png"
+private const val SCREEN = "weekly-training"
 
 class WeeklyTrainingScreenshotTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun populatedLight() {
+    fun populatedLight() = show(ScreenshotVariant.LIGHT)
+
+    @Test
+    fun dark() = show(ScreenshotVariant.DARK)
+
+    @Test
+    fun portugueseBrazil() = show(ScreenshotVariant.BRAZIL)
+
+    @Test
+    fun arabicRtl() = show(ScreenshotVariant.RTL)
+
+    @Test
+    fun largeText() = show(ScreenshotVariant.LARGE)
+
+    @Test
+    fun emptyLight() = show(ScreenshotVariant.NO_DATA)
+
+    private fun show(variant: ScreenshotVariant) {
         val monday = LocalDate.of(2026, 12, 28)
-        val workouts = workouts(monday)
-        compose.renderLight {
+        val workouts = if (variant == ScreenshotVariant.NO_DATA) emptyList() else workouts(monday)
+        compose.renderFixture(variant) {
             WeeklyTrainingContent(
                 selectedDate = monday,
                 workouts = workouts,
@@ -39,9 +61,14 @@ class WeeklyTrainingScreenshotTest {
                 onWorkoutDelete = {},
             )
         }
-        compose.onNodeWithText(RUN).assertIsDisplayed()
-        compose.onNodeWithText(STRENGTH).assertIsDisplayed()
-        compose.captureIfRequested(OUTPUT)
+        if (variant == ScreenshotVariant.NO_DATA) {
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            compose.onAllNodesWithText(context.getString(R.string.weekly_training_no_workouts))[0].assertIsDisplayed()
+        } else {
+            compose.onNodeWithText(RUN).assertIsDisplayed()
+            compose.onNodeWithText(STRENGTH).assertIsDisplayed()
+        }
+        compose.captureIfRequested(variant.file(SCREEN))
     }
 
     private fun workouts(monday: LocalDate): List<WorkoutUi> =
