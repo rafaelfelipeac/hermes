@@ -71,7 +71,7 @@ class Journey:
         if "mInputShown=true" in self.call("shell", "dumpsys", "input_method"):
             self.call("shell", "input", "keyevent", "BACK")
 
-    def restart(self):
+    def restart(self, home="Home", empty="Nothing planned yet."):
         old = self.call("shell", "pidof", PACKAGE)
         self.call("shell", "am", "force-stop", PACKAGE)
         stopped = subprocess.run([*self.adb, "shell", "pidof", PACKAGE], capture_output=True, timeout=10)
@@ -82,7 +82,7 @@ class Journey:
         if not (old.isdigit() and new.isdigit() and old != new and f"Activity: {COMPONENT}" in launch.splitlines()):
             raise ValueError("Expected a fresh Hermes process")
         self.record(f"PID {old} -> absent -> {new}")
-        self.wait("relaunch", lambda ui, raw: home_visible(raw) and "Nothing planned yet." in ui)
+        self.wait("relaunch", lambda ui, raw: home_visible(raw, home) and empty in ui)
 
     def assign_category(self, current, target):
         self.tap(current)
@@ -159,14 +159,14 @@ def row_contains(root, title, detail):
     return any(detail in lines for lines in row_details(root, title))
 
 
-def exact_history(ui, root, expected):
+def exact_history(ui, root, expected, heading="Activity Log", prefix="You "):
     for container in root.iter("node"):
         if container.get("scrollable") == "true" and any(
             child.get("text") in expected for child in container.iter("node")
         ):
             return False
-    actions = {label: len(nodes) for label, nodes in ui.items() if label.startswith("You ")}
-    return "Activity Log" in ui and actions == expected
+    actions = {label: len(nodes) for label, nodes in ui.items() if label.startswith(prefix)}
+    return heading in ui and actions == expected
 
 
 def history_matches(ui, xml):

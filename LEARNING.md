@@ -1004,3 +1004,11 @@ Hermes formats the progress entry that crosses the target as the completion acti
 ### What survives a backup round trip
 
 The export action is logged after Hermes takes the snapshot. Restoring that file should recover the workout’s original Activity entry and add one import entry. Keeping the export entry would suggest that newer history survived replacement. Changing the distance unit between clear and restore also checks the separate settings write, which can fail even when Room restores successfully.
+
+### Language and theme across process death
+
+Applying an app language can recreate the Activity while the same process stays alive. Checking localized Settings before force-stop separates that transition from loading the saved preferences in a new process. A dark-mode label alone cannot show that the theme reached the UI. Sampling the center of the same Settings screen before and after the change checks the rendered contrast without making a new screenshot golden.
+
+### AppCompat locale startup order
+
+On a fresh API 32 process, the resume callback can see an empty AppCompat locale before the saved language has been applied. Writing that value back competes with the saved preference and can repeatedly recreate MainActivity. Restricting resume-time imports to platforms with system per-app language controls keeps the existing post-apply category reconciliation. The device journey also checks lifecycle events so a loop that eventually settles cannot pass on a lucky UI capture.

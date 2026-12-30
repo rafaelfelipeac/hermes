@@ -29,14 +29,14 @@ def lease(serial):
         yield
 
 
-def home_visible(output):
+def home_visible(output, label="Home"):
     xml, end, _ = output.partition("</hierarchy>")
     if not end:
         return False
     nodes = ET.fromstring(xml + end).iter("node")
     for tab in nodes:
         if tab.get("package") == PACKAGE and tab.get("selected") == "true":
-            return any(child.get("package") == PACKAGE and "Home" in (child.get("text"), child.get("content-desc"))
+            return any(child.get("package") == PACKAGE and label in (child.get("text"), child.get("content-desc"))
                        for child in tab.iter("node"))
     return False
 
