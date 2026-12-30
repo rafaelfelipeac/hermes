@@ -357,15 +357,20 @@ print(json.dumps(latest_evidence()))
         self.assertEqual("failed", report["steps"][-1]["status"])
 
     def test_review_bounds_output_and_rejects_hidden_findings(self):
+        self.invoke("check")
+        baseline = json.loads(self.latest().read_text())
+        existing = next(s["findings"] for s in baseline["steps"] if s["name"] == "changes")
         self.file("Feature.kt", "// review this\n" * 9)
         self.invoke("check")
         output = self.invoke("review", "--profile", "check")
-        self.assertIn("4 omitted.", output)
-        self.assertIn("Feature.kt:2", output)
+        self.assertIn(f"{len(existing) + 4} omitted. See", output)
         path = self.latest()
         report = json.loads(path.read_text())
         step = next(s for s in report["steps"] if s["name"] == "changes")
-        self.assertEqual(9, len(step["findings"]))
+        added = [f"Feature.kt:{line} review added comment" for line in range(2, 11)]
+        self.assertCountEqual(existing + added, step["findings"])
+        shown = [line for line in output.splitlines() if line.startswith("Review: ")]
+        self.assertEqual([f"Review: {note}" for note in step["findings"][:5]], shown)
         step["findings"].clear()
         path.write_text(json.dumps(report))
         self.assertIn("Changed review findings", self.invoke("review", "--profile", "check", code=1))

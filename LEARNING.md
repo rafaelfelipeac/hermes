@@ -1016,3 +1016,7 @@ On a fresh API 32 process, the resume callback can see an empty AppCompat locale
 ### Testing Activity filters with mixed history
 
 A planning filter can look correct on a log containing only workouts even if the filter does nothing. Adding a theme change gives the filter a row to exclude and makes newest-first ordering observable. The Completions filter should then show “No matching activity.” Returning to All and reopening the log in a new process checks that filtering preserved both original entries without logging extra actions.
+
+### Proving an installed Room upgrade
+
+The v1.14.0 tag and the development build both use version code 22, yet they open different Room schemas. Comparing installed APK hashes proves replacement, while a read-only check of SQLite user_version and Room’s identity hash shows which schema the running app opened. Creating a categorized workout through the old UI gives the upgrade something observable to preserve. Checking its original Activity entry again after process death also catches a migration that loses or duplicates history.

@@ -178,7 +178,7 @@ def history_matches(ui, xml):
             and row_contains(root, 'You updated the workout "PilotRevised".', 'Category from "Run" to "Cycling".'))
 
 
-def run_journey(name, driver):
+def run_journey(name, driver, *, before_install=None):
     serial = os.environ.get("HERMES_DISPOSABLE_SERIAL")
     if not serial or os.environ.get("ANDROID_SERIAL", serial) != serial:
         raise ValueError("Select one isolated disposable emulator")
@@ -191,6 +191,8 @@ def run_journey(name, driver):
         journey = driver(directory, serial)
         if journey.call("shell", "pm", "list", "packages", "-u", PACKAGE):
             raise ValueError("Start a fresh disposable AVD without Hermes")
+        if before_install:
+            before_install(journey, env, handles)
         step = {"name": "smoke"}
         log = directory / "smoke.log"
         with claim("build", wait=True) as build:
