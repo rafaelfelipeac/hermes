@@ -1000,3 +1000,7 @@ A second result below the first distinguishes a higher-is-better rule from simpl
 ### Challenge completion in Activity
 
 Hermes formats the progress entry that crosses the target as the completion action. Expecting a separate completion row would reward double logging. Distinct increments below and up to the target let the journey check both the transition and which quantity belongs to each action.
+
+### What survives a backup round trip
+
+The export action is logged after Hermes takes the snapshot. Restoring that file should recover the workout’s original Activity entry and add one import entry. Keeping the export entry would suggest that newer history survived replacement. Changing the distance unit between clear and restore also checks the separate settings write, which can fail even when Room restores successfully.

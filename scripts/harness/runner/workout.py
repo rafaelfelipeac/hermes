@@ -52,7 +52,10 @@ class Journey:
 
     def tap(self, label):
         nodes = self.wait(label, lambda ui, _: len(ui.get(label, [])) == 1)
-        x, y, right, bottom = map(int, re.findall(r"-?\d+", nodes[label][0].get("bounds")))
+        self.tap_node(nodes[label][0])
+
+    def tap_node(self, node):
+        x, y, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
         self.call("shell", "input", "tap", str((x + right) // 2), str((y + bottom) // 2))
 
     def enter(self, label, value, previous=""):
@@ -87,22 +90,28 @@ class Journey:
         self.wait(f"selected-{target}", lambda ui, _: target in ui and current not in ui and "Title" in ui)
 
     def home(self, title=None, category=None):
-        self.call("shell", "input", "swipe", "540", "710", "540", "1600", "120")
+        def scroll_to_start():
+            self.call("shell", "input", "swipe", "540", "710", "540", "1600", "120")
 
         def matches(ui, raw):
             if not home_visible(raw):
+                return False
+            monday = any(label.startswith("Monday •") for label in ui)
+            if "To be defined" not in ui and (title or not monday):
+                scroll_to_start()
                 return False
             if title:
                 return ("To be defined" in ui and len(ui.get(title, [])) == 1
                         and len(ui.get("Delete workout", [])) == 1
                         and row_contains(ET.fromstring(raw), title, category)
                         and ("Pilot" not in ui or title == "Pilot"))
-            return (any(label.startswith("Monday •") for label in ui) and "Nothing planned yet." in ui
+            return (monday and "Nothing planned yet." in ui
                     and not ui.keys() & {"To be defined", "Pilot", "PilotRevised", "Delete workout"})
 
+        scroll_to_start()
         self.wait(title or "empty", matches)
 
-    def run(self):
+    def create_workout(self):
         self.home()
         self.tap("Add")
         self.tap("Add workout")
@@ -112,6 +121,9 @@ class Journey:
         self.wait("typed", lambda ui, _: "Pilot" in ui)
         self.tap("Add")
         self.wait("created", lambda ui, raw: home_visible(raw) and "Pilot" in ui)
+
+    def run(self):
+        self.create_workout()
         self.restart()
         self.home("Pilot", "Run")
         self.tap("Pilot")
