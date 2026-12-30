@@ -68,7 +68,12 @@ class Journey:
         self.record(f"PID {old} -> absent -> {new}")
         self.wait("relaunch", lambda ui, raw: home_visible(raw) and "Nothing planned yet." in ui)
 
-    def home(self, title=None):
+    def assign_category(self, current, target):
+        self.tap(current)
+        self.tap(target)
+        self.wait(f"selected-{target}", lambda ui, _: target in ui and current not in ui and "Title" in ui)
+
+    def home(self, title=None, category=None):
         self.call("shell", "input", "swipe", "540", "710", "540", "1600", "120")
 
         def matches(ui, raw):
@@ -77,6 +82,7 @@ class Journey:
             if title:
                 return ("To be defined" in ui and len(ui.get(title, [])) == 1
                         and len(ui.get("Delete workout", [])) == 1
+                        and row_contains(ET.fromstring(raw), title, category)
                         and ("Pilot" not in ui or title == "Pilot"))
             return (any(label.startswith("Monday •") for label in ui) and "Nothing planned yet." in ui
                     and not ui.keys() & {"To be defined", "Pilot", "PilotRevised", "Delete workout"})
@@ -87,15 +93,17 @@ class Journey:
         self.home()
         self.tap("Add")
         self.tap("Add workout")
+        self.assign_category("Uncategorized", "Run")
         self.tap("Title")
         self.call("shell", "input", "text", "Pilot")
         self.wait("typed", lambda ui, _: "Pilot" in ui)
         self.tap("Add")
         self.wait("created", lambda ui, raw: home_visible(raw) and "Pilot" in ui)
         self.restart()
-        self.home("Pilot")
+        self.home("Pilot", "Run")
         self.tap("Pilot")
-        self.wait("editor", lambda ui, _: "Edit workout" in ui)
+        self.wait("editor", lambda ui, _: "Edit workout" in ui and "Run" in ui)
+        self.assign_category("Run", "Cycling")
         self.tap("Pilot")
         self.call("shell", "input", "keyevent", "KEYCODE_MOVE_END")
         self.call("shell", "input", "text", "Revised")
@@ -103,7 +111,7 @@ class Journey:
         self.tap("Save")
         self.wait("saved", lambda ui, raw: home_visible(raw) and "PilotRevised" in ui)
         self.restart()
-        self.home("PilotRevised")
+        self.home("PilotRevised", "Cycling")
         self.tap("Delete workout")
         self.wait("confirm", lambda ui, _: "Delete workout?" in ui)
         self.tap("Delete workout")
@@ -113,18 +121,29 @@ class Journey:
         self.tap("Browse")
         self.tap("Activities")
         self.wait("history", history_matches)
+        self.record("Category history verified")
+
+
+def row_contains(root, title, detail):
+    for row in root.iter("node"):
+        if any(child.get("text") == title for child in row):
+            return any(detail in node.get("text", "").splitlines() for node in row.iter("node"))
+    return False
 
 
 def history_matches(ui, xml):
     expected = {'You created the workout "Pilot".', 'You updated the workout "PilotRevised".',
                 'You deleted the workout "PilotRevised".'}
-    for container in ET.fromstring(xml).iter("node"):
+    root = ET.fromstring(xml)
+    for container in root.iter("node"):
         if container.get("scrollable") == "true" and any(
             child.get("text") in expected for child in container.iter("node")
         ):
             return False
     return ("Activity Log" in ui and {label for label in ui if label.startswith("You ")} == expected
-            and all(len(ui[label]) == 1 for label in expected))
+            and all(len(ui[label]) == 1 for label in expected)
+            and row_contains(root, 'You created the workout "Pilot".', 'Category "Run".')
+            and row_contains(root, 'You updated the workout "PilotRevised".', 'Category from "Run" to "Cycling".'))
 
 
 def main():
