@@ -26,9 +26,10 @@ class NotesTest(unittest.TestCase):
         self.assertFalse(matches(*screen(HEADER, KEEP, scrollable=True)))
 
     def test_search_preserves_query_and_isolates_target(self):
-        self.assertTrue(search_result(*screen(HEADER, ("riDge",), EDITED)))
-        self.assertFalse(search_result(*screen(HEADER, ("RiDge",), EDITED)))
-        self.assertFalse(search_result(*screen(HEADER, ("riDge",), KEEP, EDITED)))
+        matches = search_result("riDge", EDITED[:2])
+        self.assertTrue(matches(*screen(HEADER, ("riDge",), EDITED)))
+        self.assertFalse(matches(*screen(HEADER, ("RiDge",), EDITED)))
+        self.assertFalse(matches(*screen(HEADER, ("riDge",), KEEP, EDITED)))
 
     def test_history_excludes_cancelled_actions_and_duplicates(self):
         title = ("Activity Log",)

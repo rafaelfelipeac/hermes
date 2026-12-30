@@ -1024,3 +1024,7 @@ The v1.14.0 tag and the development build both use version code 22, yet they ope
 ### Clipboard and standalone notes
 
 Copying a mixed-case word from Knowledge Base search gives the emulator a known clipboard value without a helper app. The same text exercises two different rules. Search preserves the query verbatim, while pasting into a title or body capitalizes only the first character. Keeping a second note through deletion makes accidental removal of both notes observable. Activity supplies an independent count of committed changes because cancelled edits and deletions should leave no entry.
+
+### Checking a workout note from both screens
+
+A missing Knowledge Base row can mean the note was removed, the workout was deleted or a filter hid the row. Reopening the workout after process death lets the test distinguish these cases. The labelled reflection field must first contain the edited text and later be present and empty on the same categorized workout. A standalone note also gives Activity two identical creation titles. Only the session entry should name the workout, and neither should reveal the note body.

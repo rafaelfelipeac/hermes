@@ -24,8 +24,8 @@ def library(*rows):
     return matches
 
 
-def search_result(ui, xml):
-    return ("riDge" in ui and KEEP[0] not in ui and library(EDITED)(ui, xml))
+def search_result(query, target):
+    return lambda ui, xml: query in ui and KEEP[0] not in ui and library(target)(ui, xml)
 
 
 def history(ui, xml):
@@ -71,6 +71,25 @@ class NotesJourney(Journey):
         self.wait("pasted", lambda ui, _: expected in ui and "Save" in ui)
         self.dismiss_keyboard()
 
+    def cancel_then_delete(self, target, query):
+        self.wait("persisted", library(KEEP, target))
+        self.tap(target[1])
+        self.enter(target[1], "Discard", target[1])
+        self.tap("Cancel")
+        self.wait("cancelled", library(KEEP, target))
+        self.enter("Search notes", query)
+        filtered = search_result(query, target)
+        self.wait("filtered", filtered)
+        self.tap(DELETE)
+        self.tap("Cancel")
+        self.wait("retained", filtered)
+        self.tap(DELETE)
+        self.wait("confirm", lambda ui, _: "Delete note?" in ui)
+        self.tap(DELETE)
+        self.wait("removed", lambda ui, _: "No matches found." in ui and target[0] not in ui)
+        self.tap("Clear search")
+        self.wait("remaining", library(KEEP))
+
     def run(self):
         self.open_library()
         self.wait("empty-library", lambda ui, _: "No notes yet." in ui)
@@ -94,22 +113,7 @@ class NotesJourney(Journey):
         self.wait("edited", library(KEEP, EDITED))
         self.restart()
         self.open_library()
-        self.wait("persisted", library(KEEP, EDITED))
-        self.tap(EDITED[0])
-        self.enter(EDITED[1], "Discard", EDITED[1])
-        self.tap("Cancel")
-        self.wait("cancelled", library(KEEP, EDITED))
-        self.enter("Search notes", "riDge")
-        self.wait("filtered", search_result)
-        self.tap(DELETE)
-        self.tap("Cancel")
-        self.wait("retained", search_result)
-        self.tap(DELETE)
-        self.wait("confirm", lambda ui, _: "Delete note?" in ui)
-        self.tap(DELETE)
-        self.wait("removed", lambda ui, _: "No matches found." in ui and EDITED[0] not in ui)
-        self.tap("Clear search")
-        self.wait("remaining", library(KEEP))
+        self.cancel_then_delete(EDITED, "riDge")
         self.restart()
         self.open_library()
         self.wait("survived", library(KEEP))
