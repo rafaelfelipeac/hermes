@@ -1012,3 +1012,7 @@ Applying an app language can recreate the Activity while the same process stays 
 ### AppCompat locale startup order
 
 On a fresh API 32 process, the resume callback can see an empty AppCompat locale before the saved language has been applied. Writing that value back competes with the saved preference and can repeatedly recreate MainActivity. Restricting resume-time imports to platforms with system per-app language controls keeps the existing post-apply category reconciliation. The device journey also checks lifecycle events so a loop that eventually settles cannot pass on a lucky UI capture.
+
+### Testing Activity filters with mixed history
+
+A planning filter can look correct on a log containing only workouts even if the filter does nothing. Adding a theme change gives the filter a row to exclude and makes newest-first ordering observable. The Completions filter should then show “No matching activity.” Returning to All and reopening the log in a new process checks that filtering preserved both original entries without logging extra actions.

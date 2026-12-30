@@ -65,7 +65,7 @@ class PreferencesJourney(Journey):
         self.call("shell", "input", "swipe", "540", "1540", "540", "380", "200")
         self.tap(title)
 
-    def run(self):
+    def select_dark_theme(self):
         self.settings("Browse", "Activities", "Settings")
         ui = self.wait("defaults", lambda ui, _: len(ui.get("Uses system default", [])) == 2)
         self.check_theme("light", False)
@@ -74,6 +74,9 @@ class PreferencesJourney(Journey):
         self.tap("Back")
         self.wait("theme", lambda ui, _: "Dark" in ui and "Language" in ui)
         self.check_theme("dark", True)
+
+    def run(self):
+        self.select_dark_theme()
         self.tap("Uses system default")
         pid = self.call("shell", "pidof", PACKAGE)
         self.tap("Portuguese (Brazil)")
