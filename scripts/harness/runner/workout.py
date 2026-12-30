@@ -124,39 +124,46 @@ class Journey:
         self.record("Category history verified")
 
 
-def row_contains(root, title, detail):
+def row_details(root, title):
     for row in root.iter("node"):
         if any(child.get("text") == title for child in row):
-            return any(detail in node.get("text", "").splitlines() for node in row.iter("node"))
-    return False
+            yield [line for node in row.iter("node") for line in node.get("text", "").splitlines()]
+
+
+def row_contains(root, title, detail):
+    return any(detail in lines for lines in row_details(root, title))
+
+
+def exact_history(ui, root, expected):
+    for container in root.iter("node"):
+        if container.get("scrollable") == "true" and any(
+            child.get("text") in expected for child in container.iter("node")
+        ):
+            return False
+    actions = {label: len(nodes) for label, nodes in ui.items() if label.startswith("You ")}
+    return "Activity Log" in ui and actions == expected
 
 
 def history_matches(ui, xml):
     expected = {'You created the workout "Pilot".', 'You updated the workout "PilotRevised".',
                 'You deleted the workout "PilotRevised".'}
     root = ET.fromstring(xml)
-    for container in root.iter("node"):
-        if container.get("scrollable") == "true" and any(
-            child.get("text") in expected for child in container.iter("node")
-        ):
-            return False
-    return ("Activity Log" in ui and {label for label in ui if label.startswith("You ")} == expected
-            and all(len(ui[label]) == 1 for label in expected)
+    return (exact_history(ui, root, dict.fromkeys(expected, 1))
             and row_contains(root, 'You created the workout "Pilot".', 'Category "Run".')
             and row_contains(root, 'You updated the workout "PilotRevised".', 'Category from "Run" to "Cycling".'))
 
 
-def main():
+def run_journey(name, driver):
     serial = os.environ.get("HERMES_DISPOSABLE_SERIAL")
     if not serial or os.environ.get("ANDROID_SERIAL", serial) != serial:
         raise ValueError("Select one isolated disposable emulator")
-    archive = Path(".superpowers/workout")
+    archive = Path(".superpowers") / name
     archive.mkdir(parents=True, exist_ok=True)
     directory = Path(tempfile.mkdtemp(dir=archive))
     print(directory, flush=True)
     with ownership(directory, serial, actions=["verify"], owner=directory.name) as handles:
         env = device_environment(serial)
-        journey = Journey(directory, serial)
+        journey = driver(directory, serial)
         if journey.call("shell", "pm", "list", "packages", "-u", PACKAGE):
             raise ValueError("Start a fresh disposable AVD without Hermes")
         step = {"name": "smoke"}
@@ -171,11 +178,11 @@ def main():
             crash = journey.call("logcat", "-b", "crash", "-d")
             (directory / "crash.log").write_text(sanitize(crash))
             raise
-        journey.record("Workout journey passed")
+        journey.record(f"{name.replace('_', ' ').capitalize()} journey passed")
 
 
 if __name__ == "__main__":
     try:
-        main()
+        run_journey("workout", Journey)
     except ERRORS as error:
         raise SystemExit(f"Workout journey failed. {error}")

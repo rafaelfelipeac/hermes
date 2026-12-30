@@ -992,3 +992,7 @@ A Compose callback test and an in-memory Room transaction test can both pass whi
 ### Category assignment in a journey
 
 Home already shows default category names in its filters. A screen-wide match can pass even if the workout never saved its category. Checking the title and category within the same row after process death ties the assertion to the workout. Pairing each Activity subtitle with its action also catches swapped creation and edit metadata.
+
+### Distinguishing personal records from recent results
+
+A second result below the first distinguishes a higher-is-better rule from simply displaying the latest entry. The editor prefilled the prior value during the journey, so appending digits could accidentally turn a weaker result into a stronger one. Checking the replacement before saving protects the fixture. Two valid Activity rows share a title, so their individual values distinguish the intended pair from a duplicate.
