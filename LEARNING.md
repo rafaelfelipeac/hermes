@@ -996,3 +996,7 @@ Home already shows default category names in its filters. A screen-wide match ca
 ### Distinguishing personal records from recent results
 
 A second result below the first distinguishes a higher-is-better rule from simply displaying the latest entry. The editor prefilled the prior value during the journey, so appending digits could accidentally turn a weaker result into a stronger one. Checking the replacement before saving protects the fixture. Two valid Activity rows share a title, so their individual values distinguish the intended pair from a duplicate.
+
+### Challenge completion in Activity
+
+Hermes formats the progress entry that crosses the target as the completion action. Expecting a separate completion row would reward double logging. Distinct increments below and up to the target let the journey check both the transition and which quantity belongs to each action.

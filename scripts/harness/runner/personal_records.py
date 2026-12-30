@@ -7,19 +7,6 @@ from workout import Journey, exact_history, row_contains, row_details, run_journ
 
 
 class RecordsJourney(Journey):
-    def enter(self, label, value, previous=""):
-        self.tap(label)
-        self.wait("focused", lambda _, xml: any(
-            node.get("focused") == "true" and node.get("class") == "android.widget.EditText"
-            and node.get("text") == previous for node in ET.fromstring(xml).iter("node")
-        ))
-        if previous:
-            self.call("shell", "input", "keyevent", "MOVE_END", *(["DEL"] * len(previous)))
-        self.call("shell", "input", "text", value)
-        self.wait("typed", lambda ui, _: value in ui)
-        if "mInputShown=true" in self.call("shell", "dumpsys", "input_method"):
-            self.call("shell", "input", "keyevent", "BACK")
-
     def add_result(self, value, previous=""):
         self.tap("Add result")
         self.enter("Value", value, previous)

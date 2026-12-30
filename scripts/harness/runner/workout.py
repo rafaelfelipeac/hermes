@@ -55,6 +55,19 @@ class Journey:
         x, y, right, bottom = map(int, re.findall(r"-?\d+", nodes[label][0].get("bounds")))
         self.call("shell", "input", "tap", str((x + right) // 2), str((y + bottom) // 2))
 
+    def enter(self, label, value, previous=""):
+        self.tap(label)
+        self.wait("focused", lambda _, xml: any(
+            node.get("focused") == "true" and node.get("class") == "android.widget.EditText"
+            and node.get("text") == previous for node in ET.fromstring(xml).iter("node")
+        ))
+        if previous:
+            self.call("shell", "input", "keyevent", "MOVE_END", *(["DEL"] * len(previous)))
+        self.call("shell", "input", "text", value)
+        self.wait("typed", lambda ui, _: value in ui)
+        if "mInputShown=true" in self.call("shell", "dumpsys", "input_method"):
+            self.call("shell", "input", "keyevent", "BACK")
+
     def restart(self):
         old = self.call("shell", "pidof", PACKAGE)
         self.call("shell", "am", "force-stop", PACKAGE)
