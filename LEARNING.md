@@ -984,3 +984,55 @@ makes changes to translated UI and date formatting easier to spot.
 ### Settings navigation in RTL
 
 Compose moves the trailing icon to the opposite edge in RTL, but a fixed chevron still points right. Choosing the glyph from the local layout direction keeps it aligned with forward navigation even when a fixture overrides the device locale.
+
+### Workout persistence across process death
+
+A Compose callback test and an in-memory Room transaction test can both pass while a cold launch still loses the workout. A host driver can observe the app PID disappear and change, then read the same Home and Activity surfaces a user sees. The unscheduled section sits above today's rows, so an absence check needs a positive landmark at the start of the week. A fresh disposable install also makes duplicate history entries observable without deleting an existing user's data.
+
+### Category assignment in a journey
+
+Home already shows default category names in its filters. A screen-wide match can pass even if the workout never saved its category. Checking the title and category within the same row after process death ties the assertion to the workout. Pairing each Activity subtitle with its action also catches swapped creation and edit metadata.
+
+### Distinguishing personal records from recent results
+
+A second result below the first distinguishes a higher-is-better rule from simply displaying the latest entry. The editor prefilled the prior value during the journey, so appending digits could accidentally turn a weaker result into a stronger one. Checking the replacement before saving protects the fixture. Two valid Activity rows share a title, so their individual values distinguish the intended pair from a duplicate.
+
+### Challenge completion in Activity
+
+Hermes formats the progress entry that crosses the target as the completion action. Expecting a separate completion row would reward double logging. Distinct increments below and up to the target let the journey check both the transition and which quantity belongs to each action.
+
+### What survives a backup round trip
+
+The export action is logged after Hermes takes the snapshot. Restoring that file should recover the workout’s original Activity entry and add one import entry. Keeping the export entry would suggest that newer history survived replacement. Changing the distance unit between clear and restore also checks the separate settings write, which can fail even when Room restores successfully.
+
+### Language and theme across process death
+
+Applying an app language can recreate the Activity while the same process stays alive. Checking localized Settings before force-stop separates that transition from loading the saved preferences in a new process. A dark-mode label alone cannot show that the theme reached the UI. Sampling the center of the same Settings screen before and after the change checks the rendered contrast without making a new screenshot golden.
+
+### AppCompat locale startup order
+
+On a fresh API 32 process, the resume callback can see an empty AppCompat locale before the saved language has been applied. Writing that value back competes with the saved preference and can repeatedly recreate MainActivity. Restricting resume-time imports to platforms with system per-app language controls keeps the existing post-apply category reconciliation. The device journey also checks lifecycle events so a loop that eventually settles cannot pass on a lucky UI capture.
+
+### Testing Activity filters with mixed history
+
+A planning filter can look correct on a log containing only workouts even if the filter does nothing. Adding a theme change gives the filter a row to exclude and makes newest-first ordering observable. The Completions filter should then show “No matching activity.” Returning to All and reopening the log in a new process checks that filtering preserved both original entries without logging extra actions.
+
+### Proving an installed Room upgrade
+
+The v1.14.0 tag and the development build both use version code 22, yet they open different Room schemas. Comparing installed APK hashes proves replacement, while a read-only check of SQLite user_version and Room’s identity hash shows which schema the running app opened. Creating a categorized workout through the old UI gives the upgrade something observable to preserve. Checking its original Activity entry again after process death also catches a migration that loses or duplicates history.
+
+### Clipboard and standalone notes
+
+Copying a mixed-case word from Knowledge Base search gives the emulator a known clipboard value without a helper app. The same text exercises two different rules. Search preserves the query verbatim, while pasting into a title or body capitalizes only the first character. Keeping a second note through deletion makes accidental removal of both notes observable. Activity supplies an independent count of committed changes because cancelled edits and deletions should leave no entry.
+
+### Checking a workout note from both screens
+
+A missing Knowledge Base row can mean the note was removed, the workout was deleted or a filter hid the row. Reopening the workout after process death lets the test distinguish these cases. The labelled reflection field must first contain the edited text and later be present and empty on the same categorized workout. A standalone note also gives Activity two identical creation titles. Only the session entry should name the workout, and neither should reveal the note body.
+
+### Following a race note across screens
+
+The Events list and the session picker show a race date, while Activity groups the creation under the week containing that date. Scheduling the 15th of next month on the emulator keeps the event selectable even at month end and outside the current training week. Checking the date and category after each restart connects the Knowledge Base edit to the scheduled race. The empty reflection field after deletion confirms that the event itself survived.
+
+### Note trophies after deletion
+
+Hermes derives note milestones from creation history. Deleting the only note makes the library empty while leaving one creation in Activity. That difference lets the device test distinguish an earned trophy from a count of current notes. Checking the unlock date and progress on all three tiers immediately after deletion and again in a new process covers both the live update and reconstruction from storage.

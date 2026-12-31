@@ -29,29 +29,29 @@ def lease(serial):
         yield
 
 
-def home_visible(output):
+def home_visible(output, label="Home"):
     xml, end, _ = output.partition("</hierarchy>")
     if not end:
         return False
     nodes = ET.fromstring(xml + end).iter("node")
     for tab in nodes:
         if tab.get("package") == PACKAGE and tab.get("selected") == "true":
-            return any(child.get("package") == PACKAGE and "Home" in (child.get("text"), child.get("content-desc"))
+            return any(child.get("package") == PACKAGE and label in (child.get("text"), child.get("content-desc"))
                        for child in tab.iter("node"))
     return False
 
 
-def validate_runtime(step, serial):
+def validate_runtime(step, serial, *, apk=APK):
     proof = step["runtime"]
     if not (re.fullmatch(r"emulator-\d+", serial) and proof["serial"] == serial
-            and proof["builtSha256"] == proof["installedSha256"] == digest(APK)
+            and proof["builtSha256"] == proof["installedSha256"] == digest(apk)
             and proof["activity"] == COMPONENT and proof["selectedTab"] == "Home"):
         raise ValueError("Invalid smoke evidence or changed debug APK")
 
 
-def smoke(step, serial, log, sanitize):
+def smoke(step, serial, log, sanitize, *, apk=APK):
     adb = Path(sdk_root()) / "platform-tools/adb"
-    proof = step["runtime"] = {"serial": serial, "builtSha256": digest(APK)}
+    proof = step["runtime"] = {"serial": serial, "builtSha256": digest(apk)}
 
     def call(*args, timeout=30):
         proc = subprocess.run([adb, "-s", serial, *args], capture_output=True, text=True,
@@ -63,7 +63,7 @@ def smoke(step, serial, log, sanitize):
     try:
         if call("shell", "getprop", "ro.build.version.sdk") != "32":
             raise ValueError("Smoke requires a running API 32 emulator")
-        install = call("install", "-r", str(APK), timeout=120)
+        install = call("install", "-r", str(apk), timeout=120)
         if "Success" not in install.splitlines():
             raise ValueError(f"Debug APK install failed: {install}")
         path = call("shell", "pm", "path", PACKAGE)
@@ -82,7 +82,7 @@ def smoke(step, serial, log, sanitize):
         for _ in range(5):
             if home_visible(call("exec-out", "uiautomator", "dump", "/dev/tty")):
                 proof["selectedTab"] = "Home"
-                validate_runtime(step, serial)
+                validate_runtime(step, serial, apk=apk)
                 return
             time.sleep(1)
         raise ValueError("Expected selected Home tab in debug app after launch")

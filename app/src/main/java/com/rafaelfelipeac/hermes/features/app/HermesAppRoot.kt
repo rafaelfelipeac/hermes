@@ -1,6 +1,8 @@
 package com.rafaelfelipeac.hermes.features.app
 
 import android.app.Activity
+import android.os.Build.VERSION.SDK_INT
+import android.os.Build.VERSION_CODES.TIRAMISU
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -44,7 +46,7 @@ fun HermesAppRoot() {
     DisposableEffect(context, lifecycleOwner, settingsViewModel) {
         val observer =
             LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) {
+                if (event == Lifecycle.Event.ON_RESUME && SDK_INT >= TIRAMISU) {
                     settingsViewModel.syncLanguageFromPlatform(currentPlatformAppLanguage(context))
                 }
             }
