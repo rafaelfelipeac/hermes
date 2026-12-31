@@ -1028,3 +1028,7 @@ Copying a mixed-case word from Knowledge Base search gives the emulator a known 
 ### Checking a workout note from both screens
 
 A missing Knowledge Base row can mean the note was removed, the workout was deleted or a filter hid the row. Reopening the workout after process death lets the test distinguish these cases. The labelled reflection field must first contain the edited text and later be present and empty on the same categorized workout. A standalone note also gives Activity two identical creation titles. Only the session entry should name the workout, and neither should reveal the note body.
+
+### Following a race note across screens
+
+The Events list and the session picker show a race date, while Activity groups the creation under the week containing that date. Scheduling the 15th of next month on the emulator keeps the event selectable even at month end and outside the current training week. Checking the date and category after each restart connects the Knowledge Base edit to the scheduled race. The empty reflection field after deletion confirms that the event itself survived.

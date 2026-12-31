@@ -13,8 +13,8 @@ EDITED = ("You edited a note.", "Pilot")
 DELETED = ("You removed a note.", "Pilot")
 
 
-def workout(value, label="How did it go?", category="Run"):
-    ui, xml = screen(("Edit workout", "Pilot", category))
+def workout(value, label="How did it go?", category="Run", heading="Edit workout"):
+    ui, xml = screen((heading, "Pilot", category))
     root = ET.fromstring(xml)
     field = ET.SubElement(root, "node", {"class": "android.widget.EditText", "text": value})
     ET.SubElement(field, "node", text=label)
