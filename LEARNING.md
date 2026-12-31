@@ -1032,3 +1032,7 @@ A missing Knowledge Base row can mean the note was removed, the workout was dele
 ### Following a race note across screens
 
 The Events list and the session picker show a race date, while Activity groups the creation under the week containing that date. Scheduling the 15th of next month on the emulator keeps the event selectable even at month end and outside the current training week. Checking the date and category after each restart connects the Knowledge Base edit to the scheduled race. The empty reflection field after deletion confirms that the event itself survived.
+
+### Note trophies after deletion
+
+Hermes derives note milestones from creation history. Deleting the only note makes the library empty while leaving one creation in Activity. That difference lets the device test distinguish an earned trophy from a count of current notes. Checking the unlock date and progress on all three tiers immediately after deletion and again in a new process covers both the live update and reconstruction from storage.
