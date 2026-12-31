@@ -1036,3 +1036,12 @@ The Events list and the session picker show a race date, while Activity groups t
 ### Note trophies after deletion
 
 Hermes derives note milestones from creation history. Deleting the only note makes the library empty while leaving one creation in Activity. That difference lets the device test distinguish an earned trophy from a count of current notes. Checking the unlock date and progress on all three tiers immediately after deletion and again in a new process covers both the live update and reconstruction from storage.
+
+### H5c — Observing language changes
+
+The one-minute timeout reproduced both alone and after the units test. The
+stack only identified the test deadline, so the exact cause remains open.
+Reading the initial System value from one subscription before writing makes
+each later assertion check the next emission. Returning to System last also
+exercises a real change. Check the stored spelling separately because a
+case-insensitive read can hide a change from `pt-BR` to `pt-br`.
