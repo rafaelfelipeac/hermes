@@ -1057,3 +1057,15 @@ An empty history after rollback proves that a failed edit left no new row.
 Starting with a committed edit also proves the earlier history survived.
 Checking its exact metadata before formatting catches private text even
 when the current title and subtitle would never display it.
+
+## Full verification and independent controls
+
+A run and its reviewer can agree on an incomplete profile when both trust
+the same edited list. Pin the mandatory order and compare it with the
+reviewed base. Compare Room exports directly with the released commit too.
+A passing upgrade alone cannot detect edits to an older export.
+
+An instrumentation pass can exercise Compose fixtures without comparing
+their pixels. Keep that result distinct on x86. ARM full verification pays
+for a fresh emulator per journey so backups, language and installed versions
+cannot leak across cases. Keep each case with the run that produced it.

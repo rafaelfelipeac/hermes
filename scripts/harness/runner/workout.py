@@ -188,24 +188,29 @@ def run_journey(name, driver, *, before_install=None):
     print(directory, flush=True)
     with ownership(directory, serial, actions=["verify"], owner=directory.name) as handles:
         env = device_environment(serial)
-        journey = driver(directory, serial)
-        if journey.call("shell", "pm", "list", "packages", "-u", PACKAGE):
-            raise ValueError("Start a fresh disposable AVD without Hermes")
-        if before_install:
-            before_install(journey, env, handles)
-        step = {"name": "smoke"}
-        log = directory / "smoke.log"
-        with claim("build", wait=True) as build:
-            execute(command("smoke", None), log, env, step, (*handles, build))
-            smoke(step, serial, log, sanitize)
-        (directory / "runtime.json").write_text(json.dumps(step["runtime"], indent=2))
-        try:
-            journey.run()
-        except ERRORS:
-            crash = journey.call("logcat", "-b", "crash", "-d")
-            (directory / "crash.log").write_text(sanitize(crash))
-            raise
-        journey.record(f"{name.replace('_', ' ').capitalize()} journey passed")
+        drive(name, driver, directory, env, handles, before_install)
+
+
+def drive(name, driver, directory, env, handles, before_install=None):
+    serial = env["ANDROID_SERIAL"]
+    journey = driver(directory, serial)
+    if journey.call("shell", "pm", "list", "packages", "-u", PACKAGE):
+        raise ValueError("Start a fresh disposable AVD without Hermes")
+    if before_install:
+        before_install(journey, env, handles)
+    step = {"name": "smoke"}
+    log = directory / "smoke.log"
+    with claim("build", wait=True) as build:
+        execute(command("smoke", None), log, env, step, (*handles, build))
+        smoke(step, serial, log, sanitize)
+    (directory / "runtime.json").write_text(json.dumps(step["runtime"], indent=2))
+    try:
+        journey.run()
+    except ERRORS:
+        crash = journey.call("logcat", "-b", "crash", "-d")
+        (directory / "crash.log").write_text(sanitize(crash))
+        raise
+    journey.record(f"{name.replace('_', ' ').capitalize()} journey passed")
 
 
 if __name__ == "__main__":

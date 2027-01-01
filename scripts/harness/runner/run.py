@@ -33,33 +33,52 @@ TASKS = {"architecture": ":app:checkHermesArchitecture",
 ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, ET.ParseError, subprocess.SubprocessError)
 
 
-def required(profile):
-    if profile not in ("check", "host", "full", "smoke"):
+MINIMUM = {
+    "check": ["diff", "changes", "schemas", "inventory", "localization", "detekt", "ktlint", "architecture"],
+    "host": ["build", "lint", "jvm"],
+    "full": ["selfTests", "inventoryTests", "smoke", "device", "screenshots", "journeys"],
+}
+
+
+def required(profile, base):
+    if profile not in ("check", "host", "full", "instrumented", "smoke"):
         raise ValueError("Expected a resolved verification profile")
     policy = json.loads(POLICY.read_text())
-    if any(not isinstance(policy[key], list) or not policy[key] for key in ("check", "host", "full")):
-        raise ValueError("Empty profile policy")
-    checks = policy["check"]
+    if policy != MINIMUM:
+        raise ValueError("Profile differs from mandatory checks or order")
+    reviewed = json.loads(git("show", f"{base}:{POLICY}"))
+    for group, checks in reviewed.items():
+        if group not in policy or [item for item in policy[group] if item in checks] != checks:
+            raise ValueError(f"Removed or reordered reviewed {group} checks")
     if profile == "smoke":
         return ["inventory", "smoke"]
+    checks = policy["check"]
     if profile != "check":
         checks += policy["host"]
-    if profile == "full":
+    if profile in ("full", "instrumented"):
         checks += policy["full"]
-        if checks[-2:] != ["smoke", "device"]:
-            raise ValueError("Full verification requires smoke before instrumentation")
-    if len(set(checks)) != len(checks) or set(checks) - set(TASKS) - {"inventory", "diff", "selfTests", "localization", "changes"}:
-        raise ValueError("Unknown or duplicate policy check")
-    return checks
+    return checks[:checks.index("screenshots")] if profile == "instrumented" else checks
+
+
+def released_schemas():
+    from upgrade import RELEASE, SCHEMAS
+
+    for version in range(1, 8):
+        path = SCHEMAS / f"{version}.json"
+        if path.is_symlink() or not path.is_file() or path.read_bytes() != git("show", f"{RELEASE}:{path}"):
+            raise ValueError(f"Released schema differs from v1.14.0: {path}")
+    return f"Verified Room schemas 1-7 against {RELEASE}"
 
 
 def command(name, base):
-    if name in ("changes", "inventory"):
+    if name in ("changes", "schemas", "inventory", "screenshots", "journeys"):
         return ["internal", name]
     if name == "diff":
         return ["git", "diff", "--check", base]
     if name == "localization":
         return [sys.executable, "-I", "-B", "scripts/harness/runner/localization.py", base]
+    if name == "inventoryTests":
+        return [sys.executable, "-B", "scripts/test_harness_inventory.py"]
     if name == "selfTests":
         return [sys.executable, "-B", "-m", "unittest", "discover", "-s", "scripts/harness/runner"]
     cmd = ["./gradlew", TASKS[name], "--rerun"]
@@ -142,6 +161,14 @@ def run_step(result, name, directory, handles):
             step.update(findings=notes, exitCode=int(bool(errors)))
             if errors:
                 raise ValueError(f"{errors[0]} ({len(errors)} violations, see {log})")
+        elif name == "schemas":
+            log.write_text(released_schemas())
+            step["exitCode"] = 0
+        elif name in ("screenshots", "journeys"):
+            from matrix import run_matrix
+
+            run_matrix(result, step, directory, handles)
+            step["exitCode"] = 0
         elif name == "inventory":
             log.write_text(inventory(result))
             step["exitCode"] = 0
@@ -162,7 +189,7 @@ def run_step(result, name, directory, handles):
                                 or "AndroidTestRunner failed on" in line), None)
                 if failure:
                     result["blockers"].append(failure[:220])
-            if name == "selfTests" and not re.search(r"Ran [1-9]\d* tests? .*\s+OK\s*$", output):
+            if name in ("selfTests", "inventoryTests") and not re.search(r"Ran [1-9]\d* tests? .*\s+OK\s*$", output):
                 raise ValueError(f"Missing or skipped runner tests. See {log}")
             if name in TASKS:
                 task = TASKS[name].split(":")[-1]
@@ -213,7 +240,7 @@ def run(profile):
         if profile == "changed":
             result["route"] = route(changed_paths(before["base"]))
             scope = result["route"]["scope"]
-        result["requiredChecks"] = required(scope)
+        result["requiredChecks"] = required(scope, before["base"])
         result["policyDigest"] = digest(POLICY)
         prerequisites(result)
         blockers = result["lanes"]["host"][:]
@@ -260,6 +287,8 @@ def summary(result):
     for step in result["steps"]:
         if step["name"] == "smoke" and step["status"] == "passed":
             print(f"{result['device']} Home selected • APK SHA-256 {step['runtime']['builtSha256']}")
+        if "matrix" in step:
+            print(f"{step['name']} {len(step['matrix']['cases'])} cases")
         if step.get("findings"):
             print(f"{len(step['findings'])} items for review • {step['findings'][0]} (see changes.log)")
         if step.get("warnings"):
@@ -322,10 +351,11 @@ def main():
     verify = commands.add_parser("verify")
     flags = verify.add_mutually_exclusive_group()
     flags.add_argument("--full", action="store_const", dest="profile", const="full")
+    flags.add_argument("--instrumented", action="store_const", dest="profile", const="instrumented")
     flags.add_argument("--changed", action="store_const", dest="profile", const="changed")
     review = commands.add_parser("review")
     review.add_argument("report", nargs="?", type=Path)
-    review.add_argument("--profile", choices=["check", "smoke", "host", "full", "changed"], default="full")
+    review.add_argument("--profile", choices=["check", "smoke", "host", "full", "instrumented", "changed"], default="full")
     configure(commands)
     args = parser.parse_args()
     if args.command == "integration":
