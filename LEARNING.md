@@ -1109,3 +1109,10 @@ A lock can work in isolation while two worktrees use different keys.
 Pausing one build until the other reports contention makes the ordering
 observable even on a slow machine. Checking both reports afterward catches
 a queue that blocks the second build but never lets it finish.
+
+## H9d — Verification and approval answer different questions
+
+A fresh owner can recheck the same passing report while the commit decision
+is still pending. Keeping different staged and unstaged versions in the
+rehearsal makes an accidental change to the proposed commit visible even
+when the working file looks unchanged.

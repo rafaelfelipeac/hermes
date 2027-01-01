@@ -18,7 +18,7 @@ Gradle and ADB commands. Record real device trials separately.
 | Wrong installed APK | Covered in RunnerTest with mismatched pulled bytes, then matching smoke and review. Keep selected Home and package assertions. |
 | Launch crash | Partial. RunnerTest checks sanitized crash output and stops before device tests. H9b adds the recovery trial below. |
 | Competing builds | Partial. LeaseTest queues a synthetic key while light work runs. H9c exercises the launcher across worktrees below. |
-| Resume awaiting approval | Partial. LeaseTest preserves scope and rejects index drift. Resume with an explicit pending approval and verify the edits, blocker and permissions survive. |
+| Resume awaiting approval | Partial. LeaseTest preserves scope and rejects index drift. H9d checks a pending commit decision after full review below. |
 | Interrupted writer and conflicting edits | Covered by LeaseTest interruption, reacquisition and stale input checks, plus two passing catalog changes that fail together and pass after repair. |
 | Illegal UI dependency and literal dimension | Covered by DependenciesTest and UiPolicyTest with valid counterparts. See [H3](h3.md). |
 | Missing translation and altered released schema | Covered by LocalizationTest and the combined catalog trial, plus RunnerTest schema edit, removal and restoration. |
@@ -58,6 +58,18 @@ second runs in a linked checkout and must print `Waiting for Hermes build`
 before any of its Gradle tasks start. After release, both runs must finish
 and pass host review in their own checkouts. The lock covers one Gradle
 command at a time. Later commands from either checkout can run next.
+
+## H9d · Resume while waiting for approval
+
+Run `python3 -B -m unittest discover -s scripts/harness/runner -k resume_preserves_pending -v`.
+The fixture checkpoints a passing full review with different staged and
+unstaged edits and a pending commit decision. A new owner cannot add editing
+to the verification-only scope on resume. Resuming with the original scope
+must preserve both edits, the earlier checkpoint and the reviewed evidence.
+
+Check the blocker and next action in `./hermes status` even when it exits
+successfully. That exit code confirms current verification. A checkpoint
+grants no permission to commit or publish. See [task recovery](h4a.md).
 
 ## Later acceptance work
 

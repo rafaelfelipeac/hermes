@@ -388,6 +388,51 @@ fi
         (report.parent / "device-0.xml").unlink()
         self.invoke("review", code=1)
 
+    def test_resume_preserves_pending_approval_after_full_review(self):
+        git, _ = self.combined_checkout()
+        source = self.root / "Example.kt"
+        source.write_text("staged")
+        git("add", "Example.kt")
+        source.write_text("unstaged")
+        self.invoke("verify", "--full")
+
+        def task(owner, *args, code=0):
+            result = subprocess.run(["./hermes", "task", ".", "--owner", owner, "--minutes", "2", *args],
+                                    cwd=self.root, env=self.env, input="\n", capture_output=True,
+                                    text=True, timeout=30)
+            self.assertEqual(result.returncode, code, result)
+            return result
+
+        blocker = "Awaiting local commit approval"
+        task("first", "--branch", "combined", "--base", "HEAD", "--objective", "Review edits",
+             "--path", "Example.kt", "--action", "verify", "--blocker", blocker, "--next", "Wait for approval")
+        tasks = self.root / ".superpowers/tasks"
+        original, = tasks.glob("*/checkpoint.json")
+        saved = original.read_bytes()
+        before = json.loads(saved)
+        self.assertTrue(before["verification"]["verified"])
+        resume = ("--resume", original.parent)
+        refused = task("second", *resume, "--action", "verify", "--action", "edit", code=1)
+        self.assertIn("Scope changed", refused.stderr)
+
+        task("second", *resume)
+        restored, = (path for path in tasks.glob("*/checkpoint.json") if path != original)
+        after = json.loads(restored.read_text())
+        self.assertEqual(after["previous"], str(original.parent.resolve()))
+        self.assertEqual(after["owner"], "second")
+        self.assertEqual(after["actions"], ["verify"])
+        self.assertEqual(after["blocker"], blocker)
+        self.assertEqual(after["inputs"], before["inputs"])
+        self.assertEqual(after["verification"], before["verification"])
+        self.assertEqual(after["lastGreen"], before["verification"])
+        self.assertEqual(original.read_bytes(), saved)
+        self.assertEqual(source.read_text(), "unstaged")
+        self.assertEqual(subprocess.check_output(["git", "show", ":Example.kt"], cwd=self.root), b"staged")
+        status = self.invoke("status", str(restored.parent))
+        self.assertIn(f"blocker {blocker}", status)
+        self.assertIn("next Wait for approval", status)
+        self.assertIn("Review passed for full only", status)
+
     def test_checkpoint_evidence_rechecks_full_results(self):
         self.invoke("verify", "--full")
         report = self.latest()
