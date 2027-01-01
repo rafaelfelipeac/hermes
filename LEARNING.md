@@ -1116,3 +1116,10 @@ A fresh owner can recheck the same passing report while the commit decision
 is still pending. Keeping different staged and unstaged versions in the
 rehearsal makes an accidental change to the proposed commit visible even
 when the working file looks unchanged.
+
+## H9e — Catch empty discovery before execution
+
+Test files can survive a change that makes every test invisible to the
+scanner. Leaving the files and previous reports in place isolates that
+failure. Checking the recovered IDs against the original run also catches
+a partial restoration that would otherwise look healthy.

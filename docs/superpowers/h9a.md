@@ -24,7 +24,7 @@ Gradle and ADB commands. Record real device trials separately.
 | Missing translation and altered released schema | Covered by LocalizationTest and the combined catalog trial, plus RunnerTest schema edit, removal and restoration. |
 | Missing decoder | Partial. BackupSchemaRoutingTest exercises schemas 1–8. Demonstrate a missing registration fails for the intended version and restore it. |
 | Omitted source tree | Uncovered. The [inventory](h0a.md) lists source sets. Prove a tree outside the configured checks cannot escape coverage. |
-| Empty discovery | Uncovered. Trigger the empty lane diagnostic in evidence.discover and restore the sources. Existing zero XML trials exercise collection. |
+| Empty discovery | Uncovered. The original zero XML trials exercise collection. H9e adds discovery and recovery for each Kotlin lane below. |
 | Stale XML | Partial. RunnerTest rejects old device XML and recovers stale architecture fixtures. Add explicit fresh device recovery. |
 | Pending device lane | Partial. RunnerTest rejects host promotion and missing checks. Exercise an otherwise valid full report with device pending and restore it. |
 | Compact output and evidence | Partial. RunnerTest bounds output and checks noisy exit 23, skips, stale inputs and lost artifacts. Check omitted lanes and evidence pointers on failures. |
@@ -70,6 +70,16 @@ must preserve both edits, the earlier checkpoint and the reviewed evidence.
 Check the blocker and next action in `./hermes status` even when it exits
 successfully. That exit code confirms current verification. A checkpoint
 grants no permission to commit or publish. See [task recovery](h4a.md).
+
+## H9e · Reject empty test discovery
+
+Run `python3 -B -m unittest discover -s scripts/harness/runner -k empty_discovery -v`.
+Start with a passing fixture run so earlier reports exist. Remove the test
+annotations from one source set at a time, keeping the Kotlin files in place.
+For JVM, device and architecture in turn, expect inventory to report
+`Empty or duplicate <lane> discovery` and no test execution credit. Full
+review must reject the failed result. After each restoration a new full run
+must match the original input fingerprint and test IDs and pass review.
 
 ## Later acceptance work
 

@@ -524,6 +524,42 @@ print(json.dumps(latest_evidence()))
         self.file("extra.kt", "new")
         self.assertIn("Stale", self.invoke("review", "--profile", "host", code=1))
 
+    def test_empty_discovery_stops_inventory_and_recovers_each_lane(self):
+        roots = {"jvm": "app/src/test", "device": "app/src/androidTest",
+                 "architecture": "scripts/harness/architecture/src/test"}
+        self.invoke("verify", "--full")
+        baseline = json.loads(self.latest().read_text())
+        successful_runs = {baseline["runId"]}
+        for lane, root in roots.items():
+            with self.subTest(lane=lane):
+                sources = {p: p.read_bytes() for p in (self.root / root).rglob("*.kt")}
+                try:
+                    for path, content in sources.items():
+                        path.write_bytes(content.replace(b"@Test", b""))
+                    output = self.invoke("verify", "--full", code=1)
+                    report = self.latest()
+                    failed = json.loads(report.read_text())
+                    diagnostic = f"Empty or duplicate {lane} discovery"
+                    self.assertIn(diagnostic, output)
+                    self.assertIn("No test execution credited", output)
+                    self.assertIn(str(report.relative_to(self.root)), output)
+                    self.assertEqual(failed["blockers"], [diagnostic])
+                    self.assertFalse(any("executed" in step for step in failed["steps"]))
+                    last = failed["steps"][-1]
+                    self.assertEqual((last["name"], last["status"]), ("inventory", "failed"))
+                    self.assertIn("Run status failed", self.invoke("review", code=1))
+                finally:
+                    for path, content in sources.items():
+                        path.write_bytes(content)
+
+                self.invoke("verify", "--full")
+                restored = json.loads(self.latest().read_text())
+                self.assertNotIn(restored["runId"], successful_runs)
+                successful_runs.add(restored["runId"])
+                self.assertEqual(restored["inputFingerprint"], baseline["inputFingerprint"])
+                self.assertEqual(restored["discovered"], baseline["discovered"])
+                self.invoke("review", "--profile", "full")
+
     def test_zero_exit_and_old_xml_do_not_credit_device(self):
         self.env["MODE"] = "empty"
         self.assertIn("AndroidTestRunner failed on emulator-5554", self.invoke("verify", "--changed", code=1))
