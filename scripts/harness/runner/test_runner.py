@@ -20,6 +20,13 @@ class RunnerTest(unittest.TestCase):
                         dirs_exist_ok=True, ignore=shutil.ignore_patterns("test_*.py", "__pycache__", "src", "build"))
         with (self.root / "scripts/harness/runner/leases.py").open("a") as fixture:
             fixture.write("\nLOCKS = Path(os.environ['TMPDIR'])\n")
+        shutil.copytree(test_doctor.ROOT / "app/schemas", self.root / "app/schemas")
+        self.file("scripts/test_harness_inventory.py",
+                  "import unittest\nclass Inventory(unittest.TestCase):\n    def test_ok(self): pass\nunittest.main()")
+        shutil.copy(test_doctor.ROOT / "scripts/harness/runner/test_matrix_fixture.py",
+                    self.root / "scripts/harness/runner/fake_device.py")
+        with (self.root / "scripts/harness/runner/matrix.py").open("a") as fixture:
+            fixture.write("\nfrom fake_device import journeys, screenshots\n")
         for locale in ("values", "values-fr"):
             strings = self.root / "app/src/main/res" / locale / "strings.xml"
             strings.parent.mkdir(parents=True)
@@ -217,6 +224,63 @@ exec "{shutil.which('git')}" "$@"
         git("checkout", "combined")
         self.invoke("verify", "--full")
         self.assertIn("review passed", self.invoke("integration"))
+
+    def test_policy_cannot_drop_required_checks(self):
+        path = self.root / "scripts/harness/policy/profiles.json"
+        original = path.read_text()
+        for group, checks in json.loads(original).items():
+            for check in checks:
+                policy = json.loads(original)
+                policy[group].remove(check)
+                path.write_text(json.dumps(policy))
+                with self.subTest(check=check):
+                    self.assertIn("mandatory checks", self.invoke("verify", "--full", code=1))
+        path.write_text(original)
+        self.invoke("verify", "--full")
+        self.invoke("review")
+
+    def test_released_schema_change_or_deletion_blocks_check(self):
+        path, = (self.root / "app/schemas").glob("*/3.json")
+        original = path.read_bytes()
+        path.write_bytes(original + b" ")
+        self.assertIn("Released schema", self.invoke("check", code=1))
+        path.unlink()
+        self.assertIn("Released schema", self.invoke("check", code=1))
+        path.write_bytes(original)
+        self.invoke("check")
+
+    def test_instrumented_is_not_full(self):
+        self.invoke("verify", "--instrumented")
+        checks = json.loads(self.latest().read_text())["requiredChecks"]
+        self.assertEqual(checks[-4:], ["selfTests", "inventoryTests", "smoke", "device"])
+        self.invoke("review", "--profile", "instrumented")
+        self.assertIn("Expected full", self.invoke("review", code=1))
+
+    def test_full_requires_fresh_screens_and_journey_artifacts(self):
+        self.invoke("verify", "--full")
+        report = self.latest()
+        data = json.loads(report.read_text())
+        screens, journeys = data["steps"][-2:]
+        self.assertEqual(len(screens["matrix"]["cases"]), 28)
+        self.assertEqual(len(journeys["matrix"]["cases"]), 11)
+        for relative in ("screenshots/events/actual.png", "journeys/notes/events.log",
+                         "journeys/upgrade/release.json", "journeys/backup/01-history.xml"):
+            with self.subTest(relative=relative):
+                path = report.parent / relative
+                original = path.read_bytes()
+                path.unlink()
+                self.invoke("review", code=1)
+                path.write_bytes(original)
+        for step in (screens, journeys):
+            matrix = step["matrix"]
+            for key in ("runId", "fingerprint"):
+                old = matrix[key]
+                matrix[key] = "other"
+                report.write_text(json.dumps(data))
+                self.invoke("review", code=1)
+                matrix[key] = old
+        report.write_text(json.dumps(data))
+        self.invoke("review")
 
     def test_full_review_rejects_changed_evidence(self):
         self.invoke("verify", "--full")

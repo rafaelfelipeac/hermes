@@ -60,7 +60,7 @@ def validate(path, profile, required, policy, command):
             require(result["route"] == selection, "Changed routing mismatch")
             scope = selection["scope"]
             print(f"Changed → {scope} • {selection['reason']} • integration requires a full run")
-        checks = required(scope)
+        checks = required(scope, current["base"])
         require(result["requiredChecks"] == checks == [s["name"] for s in result["steps"]],
                 "Missing or unexpected checks")
         require(result["discovered"] == discover(current["base"]), "Discovery changed")
@@ -71,6 +71,12 @@ def validate(path, profile, required, policy, command):
             require(step["status"] == "passed" and step["exitCode"] == 0, name)
             require(step["log"] == name + ".log" and digest(path.parent / step["log"]) == step["digest"],
                     f"Missing or changed {name} log")
+            if name == "schemas":
+                from run import released_schemas
+                require((path.parent / step["log"]).read_text() == released_schemas(), "Schema evidence mismatch")
+            if name in ("screenshots", "journeys"):
+                from matrix import validate_matrix
+                validate_matrix(result, step, path.parent)
             if name == "changes":
                 errors, notes = findings(current["base"])
                 archived = json.loads((path.parent / step["log"]).read_text())

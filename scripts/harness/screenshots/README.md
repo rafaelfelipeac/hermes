@@ -24,9 +24,23 @@ Only after explicit reviewer approval of the exact image and its SHA-256
 may a maintainer copy it here as `<screen>.png`. Review that file in the diff
 and rerun without overrides. There is no update mode.
 
-The approved ARM pilot runs separately from full verification.
-The CI x86_64 image has no approved baseline. Do not reuse the ARM reference
-there without independent rendering evidence.
+Full verification runs this matrix after unfiltered instrumentation. The
+manual x86_64 workflow uses `./hermes verify --instrumented` and
+`./hermes review --profile instrumented`. That profile includes host checks,
+harness and inventory tests, smoke and unfiltered instrumentation. It cannot
+authorize integration. The x86_64 image has no approved baseline.
+
+For `./hermes verify --full`, keep the isolated ADB server running and leave
+port pair 5584/5585 free (5582/5583 if the primary uses 5584). Each of the
+11 journeys boots its own leased, temporary ARM AVD on that port. The primary
+remains leased throughout. Allow memory for both emulators and keep full Git
+history including v1.14.0 for the upgrade and released schema checks.
+
+Run `./hermes review --profile full` before integration. Keep the screenshots
+and journeys directories alongside result.json in the run directory. Review
+checks each case, the APK and Home evidence, and the archived file digests.
+For the two-order H7 rehearsal, repeat the standalone drivers in reverse
+order on fresh AVDs.
 
 Events remains the default. Run the same command with `--screen weekly-training`
 for the populated week of December 28, 2026. This compares one screen.

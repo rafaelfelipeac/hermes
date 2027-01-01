@@ -21,7 +21,7 @@ jobs:
       - name: Enable emulator acceleration
         run: sudo chown "$(id -u)" /dev/kvm && sudo chmod u+rw /dev/kvm
 
-      - name: Verify full profile on disposable API 32
+      - name: Verify instrumented profile on disposable API 32
         uses: reactivecircus/android-emulator-runner@v2
         env:
           HERMES_DISPOSABLE_SERIAL: emulator-5554
@@ -31,18 +31,18 @@ jobs:
           arch: x86_64
           emulator-port: 5554
           emulator-boot-timeout: 1200
-          script: bash scripts/harness/ci-full.sh
+          script: bash scripts/harness/ci-instrumented.sh
 
-      - name: Upload full evidence
+      - name: Upload instrumented evidence
         if: always()
         id: evidence
         uses: actions/upload-artifact@v4
         with:
-          name: full-evidence-${{ github.run_attempt }}
+          name: instrumented-evidence-${{ github.run_attempt }}
           if-no-files-found: error
           include-hidden-files: true
           path: |
-            .superpowers/full.txt
+            .superpowers/instrumented.txt
             .superpowers/runs/
             app/build/reports/
             app/build/test-results/
@@ -55,16 +55,16 @@ jobs:
           ARTIFACT_URL: ${{ steps.evidence.outputs.artifact-url }}
         run: |
           {
-            echo '### Hermes full verification'
+            echo '### Hermes instrumented verification'
             echo
-            if [[ -s .superpowers/full.txt ]]; then
-              sed 's/^/    /' .superpowers/full.txt
+            if [[ -s .superpowers/instrumented.txt ]]; then
+              sed 's/^/    /' .superpowers/instrumented.txt
             else
-              echo 'No full summary. Check setup and emulator logs.'
+              echo 'No instrumented summary. Check setup and emulator logs.'
             fi
             echo
             if [[ -n "$ARTIFACT_URL" ]]; then
-              echo "[Download full evidence]($ARTIFACT_URL)"
+              echo "[Download instrumented evidence]($ARTIFACT_URL)"
             else
               echo 'Evidence unavailable. Check the upload step.'
               exit 1

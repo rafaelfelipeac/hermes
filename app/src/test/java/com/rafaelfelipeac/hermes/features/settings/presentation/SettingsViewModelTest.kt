@@ -9,6 +9,7 @@ import com.rafaelfelipeac.hermes.core.useraction.metadata.UserActionMetadataKeys
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionEntityType.APP
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionEntityType.SETTINGS
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionType.CHANGE_DISTANCE_UNIT
+import com.rafaelfelipeac.hermes.core.useraction.model.UserActionType.CHANGE_LANGUAGE
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionType.CHANGE_PACE_UNIT
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionType.CHANGE_WEIGHT_UNIT
 import com.rafaelfelipeac.hermes.core.useraction.model.UserActionType.SEED_DEMO_DATA
@@ -35,6 +36,7 @@ import com.rafaelfelipeac.hermes.features.settings.domain.repository.SettingsRep
 import com.rafaelfelipeac.hermes.test.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,8 +44,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("LargeClass")
@@ -408,6 +413,56 @@ class SettingsViewModelTest {
                 )
             }
         }
+
+    @Test
+    fun repeatedLanguageSelectionUpdatesLoadedStateAndLocalizesAndLogsOnlyOnce() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val stored = MutableStateFlow(ENGLISH)
+            val repository = createSettingsRepository()
+            every { repository.language } returns stored
+            coEvery { repository.setLanguage(any()) } answers { stored.value = firstArg() }
+            val seeder = mockk<CategorySeeder>(relaxed = true)
+            val logger = mockk<UserActionLogger>(relaxed = true)
+            val viewModel = SettingsViewModel(repository, seeder, logger, mockk(relaxed = true))
+
+            viewModel.state.test {
+                assertEquals(false, awaitItem().isLoaded)
+                val loaded = awaitItem()
+                assertEquals(true, loaded.isLoaded)
+                assertEquals(ENGLISH, loaded.language)
+                viewModel.setLanguage(PORTUGUESE_BRAZIL).join()
+                assertEquals(loaded.copy(language = PORTUGUESE_BRAZIL), awaitItem())
+                viewModel.setLanguage(PORTUGUESE_BRAZIL).join()
+                advanceUntilIdle()
+                expectNoEvents()
+            }
+
+            coVerify(exactly = 1) { seeder.syncLocalizedNames(ENGLISH, PORTUGUESE_BRAZIL, false) }
+            coVerify(exactly = 1) {
+                logger.log(CHANGE_LANGUAGE, SETTINGS, null, mapOf(OLD_VALUE to "en", NEW_VALUE to "pt-BR"), any())
+            }
+            confirmVerified(logger, seeder)
+        }
+
+    @Test
+    fun failedLanguageWriteDoesNotLogOrRelocalize() {
+        val repository = createSettingsRepository()
+        val failure = IOException("write failed")
+        coEvery { repository.setLanguage(PORTUGUESE_BRAZIL) } throws failure
+        val seeder = mockk<CategorySeeder>(relaxed = true)
+        val logger = mockk<UserActionLogger>(relaxed = true)
+
+        val thrown =
+            assertThrows(IOException::class.java) {
+                runTest(mainDispatcherRule.testDispatcher) {
+                    val viewModel = SettingsViewModel(repository, seeder, logger, mockk(relaxed = true))
+                    viewModel.setLanguage(PORTUGUESE_BRAZIL).join()
+                }
+            }
+
+        assertSame(failure, thrown)
+        confirmVerified(logger, seeder)
+    }
 
     @Test
     fun setLanguage_triggersCategoryLocalizationSync() =
