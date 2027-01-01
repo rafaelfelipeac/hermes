@@ -1,0 +1,12 @@
+{
+  "pace": {
+    "source": "app/src/main/java/com/rafaelfelipeac/hermes/features/pacecalculator/domain/PaceCalculator.kt",
+    "line": "return timeSeconds / (distanceMeters / paceUnitDistanceMeters)",
+    "test": "com.rafaelfelipeac.hermes.features.pacecalculator.domain.PaceCalculatorPropertyTest#paceRecoversTimeAndDistanceInEachUnit"
+  },
+  "quantity": {
+    "source": "app/src/main/java/com/rafaelfelipeac/hermes/features/challenges/domain/model/ChallengeQuantity.kt",
+    "line": "if (decimal.signum() <= 0 || decimal.stripTrailingZeros().scale() > 0) return null",
+    "test": "com.rafaelfelipeac.hermes.features.challenges.domain.ChallengeCalculatorTest#quantityParserRejectsZeroAndNegativeValues"
+  }
+}

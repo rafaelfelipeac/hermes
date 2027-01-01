@@ -74,6 +74,9 @@ def validate(path, profile, required, policy, command):
             if name == "schemas":
                 from run import released_schemas
                 require((path.parent / step["log"]).read_text() == released_schemas(), "Schema evidence mismatch")
+            if name == "mutations":
+                from mutations import validate_mutations
+                validate_mutations(result, step, path.parent)
             if name in ("screenshots", "journeys"):
                 from matrix import validate_matrix
                 validate_matrix(result, step, path.parent)

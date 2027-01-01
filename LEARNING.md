@@ -1078,3 +1078,14 @@ even though it first appeared on the sixteenth input. Run the fixed cases
 after a successful replay so a leftover environment variable cannot narrow
 verification. Keep an independent check of the unit scale alongside inverse
 operations because two conversions can agree on the same wrong scale.
+
+## H8b — Interpreting survivors
+
+A passing suite after a mutation can mean that no input distinguishes the
+two rules. A parse position can reach the end of its input but cannot pass
+it. Changing how those two bounds are compared gave us no useful new test.
+Zero, on the other hand, distinguished the quantity rules immediately.
+
+A failing build alone gives little evidence about a test. Running the same
+method before, during and after a single change lets us check its assertion
+and catch failures caused by a broken build or stale output.

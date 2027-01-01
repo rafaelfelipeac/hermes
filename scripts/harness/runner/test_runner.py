@@ -5,6 +5,7 @@ import subprocess
 import unittest
 
 import test_doctor
+from test_mutations import install_fixture
 from smoke import home_visible, lease
 
 
@@ -107,6 +108,7 @@ if [ "$task" = connectedDebugAndroidTest ]; then
 fi
 echo '<testsuite tests="1"><testcase classname="demo.ExampleTest" name="works">'"${CASE}"'</testcase></testsuite>' > "$dir/TEST-demo.xml"
 """)
+        install_fixture(self)
         self.file("app/.gitignore", "/build")
         self.file("bin/git", f"""
 if [ "$1" = ls-tree ]; then exit 0; fi
@@ -249,9 +251,28 @@ exec "{shutil.which('git')}" "$@"
         path.write_bytes(original)
         self.invoke("check")
 
+    def test_mutations_require_controls_and_unchanged_evidence(self):
+        self.assertIn("Mutations killed 2", self.invoke("verify", "--full"))
+        path = self.latest()
+        data = json.loads(path.read_text())
+        step = next(s for s in data["steps"] if s["name"] == "mutations")
+        self.assertEqual([0, 1, 0, 0, 1, 0], [c["exitCode"] for c in step["cases"]])
+        self.invoke("review")
+        restored = step["cases"].pop()
+        path.write_text(json.dumps(data))
+        self.assertIn("Incomplete mutation", self.invoke("review", code=1))
+        step["cases"].append(restored)
+        path.write_text(json.dumps(data))
+        xml = path.parent / "mutations/pace-mutant/test.xml"
+        xml.write_text(xml.read_text() + " ")
+        self.assertIn("Changed mutation", self.invoke("review", code=1))
+        self.env["MODE"] = "survive"
+        self.assertIn("Survived pace-mutant", self.invoke("verify", "--full", code=1))
+
     def test_instrumented_is_not_full(self):
         self.invoke("verify", "--instrumented")
         checks = json.loads(self.latest().read_text())["requiredChecks"]
+        self.assertNotIn("mutations", checks)
         self.assertEqual(checks[-4:], ["selfTests", "inventoryTests", "smoke", "device"])
         self.invoke("review", "--profile", "instrumented")
         self.assertIn("Expected full", self.invoke("review", code=1))

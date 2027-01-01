@@ -24,6 +24,15 @@ class ChallengeCalculatorTest {
     }
 
     @Test
+    fun quantityParserRejectsZeroAndNegativeValues() {
+        val locale = java.util.Locale.US
+
+        assertNull(ChallengeQuantity.parseLocalized("0", locale))
+        assertNull(ChallengeQuantity.parseLocalized("-1", locale))
+        assertEquals(1L, ChallengeQuantity.parseLocalized("1", locale))
+    }
+
+    @Test
     fun quickAddValues_returnsThreePositiveIncreasingIntegerValues() {
         assertEquals(
             listOf(
