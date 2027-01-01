@@ -36,7 +36,7 @@ ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, ET.ParseErro
 MINIMUM = {
     "check": ["diff", "changes", "schemas", "inventory", "localization", "detekt", "ktlint", "architecture"],
     "host": ["build", "lint", "jvm"],
-    "full": ["selfTests", "inventoryTests", "smoke", "device", "screenshots", "journeys"],
+    "full": ["selfTests", "inventoryTests", "smoke", "device", "mutations", "screenshots", "journeys"],
 }
 
 
@@ -57,7 +57,7 @@ def required(profile, base):
         checks += policy["host"]
     if profile in ("full", "instrumented"):
         checks += policy["full"]
-    return checks[:checks.index("screenshots")] if profile == "instrumented" else checks
+    return checks[:checks.index("mutations")] if profile == "instrumented" else checks
 
 
 def released_schemas():
@@ -71,7 +71,7 @@ def released_schemas():
 
 
 def command(name, base):
-    if name in ("changes", "schemas", "inventory", "screenshots", "journeys"):
+    if name in ("changes", "schemas", "inventory", "mutations", "screenshots", "journeys"):
         return ["internal", name]
     if name == "diff":
         return ["git", "diff", "--check", base]
@@ -163,6 +163,11 @@ def run_step(result, name, directory, handles):
                 raise ValueError(f"{errors[0]} ({len(errors)} violations, see {log})")
         elif name == "schemas":
             log.write_text(released_schemas())
+            step["exitCode"] = 0
+        elif name == "mutations":
+            from mutations import run_mutations
+
+            run_mutations(result, step, directory, handles)
             step["exitCode"] = 0
         elif name in ("screenshots", "journeys"):
             from matrix import run_matrix
@@ -287,6 +292,9 @@ def summary(result):
     for step in result["steps"]:
         if step["name"] == "smoke" and step["status"] == "passed":
             print(f"{result['device']} Home selected • APK SHA-256 {step['runtime']['builtSha256']}")
+        if step["name"] == "mutations" and step["status"] == "passed":
+            killed = [case["name"] for case in step["cases"] if case["exitCode"] == 1]
+            print(f"Mutations killed {len(killed)} • {', '.join(killed)} • {step['durationSeconds']}s")
         if "matrix" in step:
             print(f"{step['name']} {len(step['matrix']['cases'])} cases")
         if step.get("findings"):
