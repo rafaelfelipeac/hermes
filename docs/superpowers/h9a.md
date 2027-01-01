@@ -16,7 +16,7 @@ Gradle and ADB commands. Record real device trials separately.
 | --- | --- |
 | Remote movement | Partial. RunnerTest checks a moved tip before review and a refreshed candidate. H9a targets movement during review. |
 | Wrong installed APK | Covered in RunnerTest with mismatched pulled bytes, then matching smoke and review. Keep selected Home and package assertions. |
-| Launch crash | Partial. RunnerTest checks sanitized crash output and stops before device tests. Pair the failure with a restored full run. |
+| Launch crash | Partial. RunnerTest checks sanitized crash output and stops before device tests. H9b adds the recovery trial below. |
 | Competing builds | Partial. LeaseTest queues a synthetic key while light work runs. Prove two runner builds contend for the same build lock and both finish. |
 | Resume awaiting approval | Partial. LeaseTest preserves scope and rejects index drift. Resume with an explicit pending approval and verify the edits, blocker and permissions survive. |
 | Interrupted writer and conflicting edits | Covered by LeaseTest interruption, reacquisition and stale input checks, plus two passing catalog changes that fail together and pass after repair. |
@@ -38,6 +38,16 @@ Only the live tip changes. Expect `Revisions changed during integration review`,
 then `Remote main moved` on retry and `Stale inputs` after fetching. A fresh
 fixture verification must restore integration. Follow [H4](h4a.md) for a real
 candidate. This trial grants no integration or publication approval.
+
+## H9b · Rehearse launch failure and recovery
+
+Run `python3 -B -m unittest discover -s scripts/harness/runner -k launch_failure -v`.
+The ADB fixture fails the launch after the installed APK matches. Check that
+smoke stops the full run before instrumentation and points to a sanitized
+crash log. Restoring ADB must produce a separate full report that passes
+review. The original log and failed report must survive unchanged and the
+failed report must still fail review. See [runtime proof](h2b.md) for device
+requirements.
 
 ## Later acceptance work
 

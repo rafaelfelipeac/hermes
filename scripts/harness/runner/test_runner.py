@@ -51,7 +51,9 @@ devices) printf 'List of devices attached\\nemulator-5554\\tdevice\\n';;
     "install -r") echo Success;;
     "shell pm") echo package:/data/app/demo/base.apk;;
     "pull "*) if [ "$MODE" = wrong ]; then echo old > "$5"; else cp app/build/outputs/apk/debug/app-debug.apk "$5"; fi;;
-    "shell am") [ "$MODE" != crash ] || exit 1; echo "Status: ok"; echo "Activity: $9";;
+    "shell am")
+        if [ "$MODE" = crash ]; then echo "Launch crashed token=hidden" >&2; exit 1; fi
+        echo "Status: ok"; echo "Activity: $9";;
     "exec-out uiautomator") echo '<hierarchy><node package="com.rafaelfelipeac.hermes.dev" selected="true" text="Home"/></hierarchy>';;
     "logcat -b") echo "FATAL EXCEPTION token=hidden";;
     *) exit 12;;
@@ -393,11 +395,31 @@ print(json.dumps(latest_evidence()))
 
     def test_launch_failure_archives_sanitized_crash_log_and_stops_full(self):
         self.env["MODE"] = "crash"
-        self.assertIn("smoke=failed", self.invoke("verify", "--full", code=1))
-        log = (self.latest().parent / "smoke.log").read_text()
-        self.assertIn("FATAL EXCEPTION", log)
-        self.assertNotIn("hidden", log)
-        self.assertFalse((self.latest().parent / "device.log").exists())
+        output = self.invoke("verify", "--full", code=1)
+        failed = self.latest()
+        report = failed.read_text()
+        log = failed.parent / "smoke.log"
+        crash = log.read_text()
+        self.assertIn("smoke=failed", output)
+        self.assertIn("Launch crashed", output)
+        self.assertIn(str(log.relative_to(self.root)), output)
+        self.assertIn("FATAL EXCEPTION", crash)
+        self.assertNotIn("hidden", crash + output + report)
+        self.assertFalse((failed.parent / "device.log").exists())
+        smoke = json.loads(report)["steps"][-1]
+        self.assertEqual((smoke["name"], smoke["status"], smoke["exitCode"]), ("smoke", "failed", 1))
+        proof = smoke["runtime"]
+        self.assertEqual(proof["installedSha256"], proof["builtSha256"])
+        self.assertNotIn("selectedTab", proof)
+
+        self.env.pop("MODE")
+        self.invoke("verify", "--full")
+        recovered = self.latest()
+        self.assertNotEqual(recovered, failed)
+        self.assertIn(str(recovered.relative_to(self.root)), self.invoke("review", "--profile", "full"))
+        self.assertEqual(failed.read_text(), report)
+        self.assertEqual(log.read_text(), crash)
+        self.assertIn("Run status failed", self.invoke("review", str(failed), "--profile", "full", code=1))
 
     def test_host_cannot_be_promoted_or_reused_after_edit(self):
         self.invoke("verify")

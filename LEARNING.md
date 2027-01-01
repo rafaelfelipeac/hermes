@@ -1096,3 +1096,9 @@ A candidate can keep the same files and HEAD while the remote advances.
 Moving only the disposable remote during test discovery isolates the final
 freshness check. Fetching then changes the evidence base even when the
 candidate already contains the new tip, so recovery needs a fresh run.
+
+## H9b — Keep the failed launch available after recovery
+
+An APK digest proves which build reached the device. The process can still
+crash before Home appears. Reviewing the fresh run and then reopening the
+failed one checks both recovery and whether the original diagnosis survives.
