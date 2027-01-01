@@ -1102,3 +1102,10 @@ candidate already contains the new tip, so recovery needs a fresh run.
 An APK digest proves which build reached the device. The process can still
 crash before Home appears. Reviewing the fresh run and then reopening the
 failed one checks both recovery and whether the original diagnosis survives.
+
+## H9c — Test contention through the launcher
+
+A lock can work in isolation while two worktrees use different keys.
+Pausing one build until the other reports contention makes the ordering
+observable even on a slow machine. Checking both reports afterward catches
+a queue that blocks the second build but never lets it finish.

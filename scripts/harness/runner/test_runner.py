@@ -2,6 +2,7 @@ import json
 import os
 import shutil
 import subprocess
+import time
 import unittest
 
 import test_doctor
@@ -207,6 +208,56 @@ exec "{shutil.which('git')}" "$@"
         self.root = original / ".superpowers/combined"
         self.env["PATH"] = str(self.root / "bin") + os.pathsep + os.environ["PATH"]
         return git, original
+
+    def test_competing_host_builds_queue_across_worktrees(self):
+        self.file("gradlew", """
+if [ "$MODE" = holder ] && [ "$1" = build ]; then
+    echo "holder entered build" >> "$TMPDIR/events"
+    read -r release || exit 1
+    echo "holder leaving build" >> "$TMPDIR/events"
+elif [ "$MODE" = waiter ]; then
+    echo "waiter entered $1" >> "$TMPDIR/events"
+fi
+""" + (self.root / "gradlew").read_text())
+        _, original = self.combined_checkout()
+        events = original / ".superpowers/tmp/events"
+
+        def start(tree, mode):
+            with events.open("a") as log:
+                proc = subprocess.Popen(["./hermes", "verify"], cwd=tree, env=dict(self.env, MODE=mode),
+                                        stdin=subprocess.PIPE, stdout=log, stderr=log, text=True)
+            self.addCleanup(stop, proc)
+            return proc
+
+        def stop(proc):
+            if proc.poll() is None:
+                proc.kill()
+            proc.communicate(timeout=10)
+
+        def wait_for(proc, message):
+            deadline = time.monotonic() + 30
+            while message not in events.read_text():
+                if proc.poll() is not None or time.monotonic() >= deadline:
+                    self.fail(f"Expected {message} while running. Saw {events.read_text()}")
+                time.sleep(0.05)
+
+        holder = start(original, "holder")
+        wait_for(holder, "holder entered build")
+        waiter = start(self.root, "waiter")
+        wait_for(waiter, "Waiting for Hermes build")
+        self.assertIsNone(holder.poll())
+        self.assertIsNone(waiter.poll())
+        self.assertNotIn("waiter entered", events.read_text())
+        holder.communicate("release\n", timeout=30)
+        waiter.communicate(timeout=30)
+        trace = events.read_text()
+        self.assertEqual((holder.returncode, waiter.returncode), (0, 0), trace)
+        self.assertIn("waiter entered build", trace)
+        self.assertLess(trace.index("holder leaving build"), trace.index("waiter entered "))
+        for tree in (original, self.root):
+            review = subprocess.run(["./hermes", "review", "--profile", "host"], cwd=tree, env=self.env,
+                                    text=True, capture_output=True, timeout=30)
+            self.assertEqual(review.returncode, 0, review)
 
     def test_integration_rechecks_remote_after_evidence_review(self):
         git, _ = self.combined_checkout()

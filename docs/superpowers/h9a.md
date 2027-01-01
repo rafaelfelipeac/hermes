@@ -17,7 +17,7 @@ Gradle and ADB commands. Record real device trials separately.
 | Remote movement | Partial. RunnerTest checks a moved tip before review and a refreshed candidate. H9a targets movement during review. |
 | Wrong installed APK | Covered in RunnerTest with mismatched pulled bytes, then matching smoke and review. Keep selected Home and package assertions. |
 | Launch crash | Partial. RunnerTest checks sanitized crash output and stops before device tests. H9b adds the recovery trial below. |
-| Competing builds | Partial. LeaseTest queues a synthetic key while light work runs. Prove two runner builds contend for the same build lock and both finish. |
+| Competing builds | Partial. LeaseTest queues a synthetic key while light work runs. H9c exercises the launcher across worktrees below. |
 | Resume awaiting approval | Partial. LeaseTest preserves scope and rejects index drift. Resume with an explicit pending approval and verify the edits, blocker and permissions survive. |
 | Interrupted writer and conflicting edits | Covered by LeaseTest interruption, reacquisition and stale input checks, plus two passing catalog changes that fail together and pass after repair. |
 | Illegal UI dependency and literal dimension | Covered by DependenciesTest and UiPolicyTest with valid counterparts. See [H3](h3.md). |
@@ -48,6 +48,16 @@ crash log. Restoring ADB must produce a separate full report that passes
 review. The original log and failed report must survive unchanged and the
 failed report must still fail review. See [runtime proof](h2b.md) for device
 requirements.
+
+## H9c · Rehearse competing builds
+
+Run `python3 -B -m unittest discover -s scripts/harness/runner -k competing_host -v`.
+Two host verifications share a private lock directory in a disposable Git
+repository. The first pauses inside the Gradle fixture's build task. The
+second runs in a linked checkout and must print `Waiting for Hermes build`
+before any of its Gradle tasks start. After release, both runs must finish
+and pass host review in their own checkouts. The lock covers one Gradle
+command at a time. Later commands from either checkout can run next.
 
 ## Later acceptance work
 
