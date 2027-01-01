@@ -1,0 +1,57 @@
+# H9a · Harness acceptance map
+
+Baseline [PR 41](https://github.com/rafaelfelipeac/hermes/pull/41) merged at
+`11654cdedbdd87554a49ca1c9d26d21eda9f01de`. The identical candidate tree passed
+109 Python harness tests, two inventory tests and 17 architecture fixtures.
+[Main CI](https://github.com/rafaelfelipeac/hermes/actions/runs/53146702826)
+covered host and filtered migrations only. See the [rehearsal requirements](specs/2026-12-23-hermes-engineering-harness.md#final-rehearsal-and-kmp-handoff).
+
+Covered means a matching fault and passing control exist at the indicated
+level. Partial means a specific assertion or recovery is still needed.
+Uncovered means no direct trial was identified. Python tests below live in
+`scripts/harness/runner`. RunnerTest uses disposable Git repositories and fake
+Gradle and ADB commands. Record real device trials separately.
+
+| Control | Baseline evidence and remaining work |
+| --- | --- |
+| Remote movement | Partial. RunnerTest checks a moved tip before review and a refreshed candidate. H9a targets movement during review. |
+| Wrong installed APK | Covered in RunnerTest with mismatched pulled bytes, then matching smoke and review. Keep selected Home and package assertions. |
+| Launch crash | Partial. RunnerTest checks sanitized crash output and stops before device tests. Pair the failure with a restored full run. |
+| Competing builds | Partial. LeaseTest queues a synthetic key while light work runs. Prove two runner builds contend for the same build lock and both finish. |
+| Resume awaiting approval | Partial. LeaseTest preserves scope and rejects index drift. Resume with an explicit pending approval and verify the edits, blocker and permissions survive. |
+| Interrupted writer and conflicting edits | Covered by LeaseTest interruption, reacquisition and stale input checks, plus two passing catalog changes that fail together and pass after repair. |
+| Illegal UI dependency and literal dimension | Covered by DependenciesTest and UiPolicyTest with valid counterparts. See [H3](h3.md). |
+| Missing translation and altered released schema | Covered by LocalizationTest and the combined catalog trial, plus RunnerTest schema edit, removal and restoration. |
+| Missing decoder | Partial. BackupSchemaRoutingTest exercises schemas 1–8. Demonstrate a missing registration fails for the intended version and restore it. |
+| Omitted source tree | Uncovered. The [inventory](h0a.md) lists source sets. Prove a tree outside the configured checks cannot escape coverage. |
+| Empty discovery | Uncovered. Trigger the empty lane diagnostic in evidence.discover and restore the sources. Existing zero XML trials exercise collection. |
+| Stale XML | Partial. RunnerTest rejects old device XML and recovers stale architecture fixtures. Add explicit fresh device recovery. |
+| Pending device lane | Partial. RunnerTest rejects host promotion and missing checks. Exercise an otherwise valid full report with device pending and restore it. |
+| Compact output and evidence | Partial. RunnerTest bounds output and checks noisy exit 23, skips, stale inputs and lost artifacts. Check omitted lanes and evidence pointers on failures. |
+
+## Rehearse remote movement
+
+Run `python3 -B -m unittest discover -s scripts/harness/runner -k integration_ -v`.
+The new RunnerTest first passes with a candidate one commit ahead. During
+evidence discovery the Git fixture advances its local remote to that candidate.
+Only the live tip changes. Expect `Revisions changed during integration review`,
+then `Remote main moved` on retry and `Stale inputs` after fetching. A fresh
+fixture verification must restore integration. Follow [H4](h4a.md) for a real
+candidate. This trial grants no integration or publication approval.
+
+## Later acceptance work
+
+- Repeat [H0b](h0b.md) clean and warm on comparable hardware. Record SHA,
+  profile, workload, cache reuse, timings, combined lines and bytes, repeated
+  reads and actual token counts where available. H0 lacks read and token
+  telemetry. Explain regressions and distinguish fresh executions from reuse.
+- Reconcile policy order, discovered IDs, executed XML and filtered migrations
+  against the full reports. Keep skips, retries, diagnostics and artifact
+  digests visible. Retain seed replay, mutation controls, screenshots and journeys.
+- Consolidate [recovery](h4a.md) and agent instructions. After H9 merges,
+  run doctor and fresh full verification and review on clean main. Record
+  the SHA, CI, digests, totals, timings, recovery and unresolved limitations.
+  Resolve missing checks and unexplained failures before sign-off.
+- Refresh migration inventory only on that verified SHA. Include efficiency
+  results, Android references, platform differences and necessary native tests
+  in the handoff. Review migration decisions before branching.

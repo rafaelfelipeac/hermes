@@ -1089,3 +1089,10 @@ Zero, on the other hand, distinguished the quantity rules immediately.
 A failing build alone gives little evidence about a test. Running the same
 method before, during and after a single change lets us check its assertion
 and catch failures caused by a broken build or stale output.
+
+## H9a — Main can advance during review
+
+A candidate can keep the same files and HEAD while the remote advances.
+Moving only the disposable remote during test discovery isolates the final
+freshness check. Fetching then changes the evidence base even when the
+candidate already contains the new tip, so recovery needs a fresh run.

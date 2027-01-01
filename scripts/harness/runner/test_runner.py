@@ -111,7 +111,12 @@ echo '<testsuite tests="1"><testcase classname="demo.ExampleTest" name="works">'
         install_fixture(self)
         self.file("app/.gitignore", "/build")
         self.file("bin/git", f"""
-if [ "$1" = ls-tree ]; then exit 0; fi
+if [ "$1" = ls-tree ]; then
+    if [ "$MODE" = advanceMain ]; then
+        exec "{shutil.which('git')}" update-ref refs/heads/main HEAD
+    fi
+    exit 0
+fi
 exec "{shutil.which('git')}" "$@"
 """)
         self.env["PATH"] = str(self.root / "bin") + os.pathsep + self.env["PATH"]
@@ -184,12 +189,11 @@ exec "{shutil.which('git')}" "$@"
             self.assertIn(skill, output)
         self.assertIn("Expected full", self.invoke("review", code=1))
 
-    def test_integration_requires_clean_combined_head_and_current_main(self):
+    def combined_checkout(self):
         def git(*args):
             subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
                             *args], cwd=self.root, capture_output=True, check=True)
 
-        self.assertIn("linked worktree", self.invoke("integration", code=1))
         original = self.root
         git("checkout", "-qb", "fixture")
         git("add", "-A")
@@ -200,6 +204,27 @@ exec "{shutil.which('git')}" "$@"
         git("worktree", "add", "-q", "-b", "combined", ".superpowers/combined")
         self.root = original / ".superpowers/combined"
         self.env["PATH"] = str(self.root / "bin") + os.pathsep + os.environ["PATH"]
+        return git, original
+
+    def test_integration_rechecks_remote_after_evidence_review(self):
+        git, _ = self.combined_checkout()
+        git("commit", "--allow-empty", "-qm", "next candidate")
+        self.invoke("verify", "--full")
+        self.assertIn("review passed", self.invoke("integration"))
+
+        self.env["MODE"] = "advanceMain"
+        self.assertIn("Revisions changed during integration review", self.invoke("integration", code=1))
+        self.env.pop("MODE")
+        self.assertIn("Remote main moved", self.invoke("integration", code=1))
+
+        git("fetch", "origin", "main")
+        self.assertIn("Stale inputs", self.invoke("integration", code=1))
+        self.invoke("verify", "--full")
+        self.assertIn("review passed", self.invoke("integration"))
+
+    def test_integration_requires_clean_combined_head_and_current_main(self):
+        self.assertIn("linked worktree", self.invoke("integration", code=1))
+        git, original = self.combined_checkout()
         self.assertIn("No evidence", self.invoke("integration", code=1))
         self.invoke("verify", "--full")
         self.assertIn("review passed", self.invoke("integration"))
