@@ -1069,3 +1069,12 @@ An instrumentation pass can exercise Compose fixtures without comparing
 their pixels. Keep that result distinct on x86. ARM full verification pays
 for a fresh emulator per journey so backups, language and installed versions
 cannot leak across cases. Keep each case with the run that produced it.
+
+## H8a — Replaying one generated case
+
+A seed for a whole suite ties a failure to the order of all earlier draws.
+Giving each case its own seed let us replay a rounding error immediately,
+even though it first appeared on the sixteenth input. Run the fixed cases
+after a successful replay so a leftover environment variable cannot narrow
+verification. Keep an independent check of the unit scale alongside inverse
+operations because two conversions can agree on the same wrong scale.
