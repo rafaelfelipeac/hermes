@@ -25,7 +25,7 @@ Gradle and ADB commands. Record real device trials separately.
 | Missing decoder | Partial. BackupSchemaRoutingTest exercises schemas 1–8. Demonstrate a missing registration fails for the intended version and restore it. |
 | Omitted source tree | Uncovered. The [inventory](h0a.md) lists source sets. Prove a tree outside the configured checks cannot escape coverage. |
 | Empty discovery | Uncovered. The original zero XML trials exercise collection. H9e adds discovery and recovery for each Kotlin lane below. |
-| Stale XML | Partial. RunnerTest rejects old device XML and recovers stale architecture fixtures. Add explicit fresh device recovery. |
+| Stale XML | Partial. RunnerTest rejects old device XML and recovers stale architecture fixtures. H9f adds a silent device run and fresh recovery below. |
 | Pending device lane | Partial. RunnerTest rejects host promotion and missing checks. Exercise an otherwise valid full report with device pending and restore it. |
 | Compact output and evidence | Partial. RunnerTest bounds output and checks noisy exit 23, skips, stale inputs and lost artifacts. Check omitted lanes and evidence pointers on failures. |
 
@@ -80,6 +80,15 @@ For JVM, device and architecture in turn, expect inventory to report
 `Empty or duplicate <lane> discovery` and no test execution credit. Full
 review must reject the failed result. After each restoration a new full run
 must match the original input fingerprint and test IDs and pass review.
+
+## H9f · Reject stale device XML and recover
+
+Run `python3 -B -m unittest discover -s scripts/harness/runner -k stale_device_xml -v`.
+Keep the complete device reports from a passing fixture run. Make the next
+device command exit zero without writing XML or printing a runner error.
+Expect only `Stale device XML`, no credited device IDs or reports, and a
+failed full review. Restore normal execution. A new run must reproduce the
+original IDs and report digests, pass review and preserve the failed result.
 
 ## Later acceptance work
 

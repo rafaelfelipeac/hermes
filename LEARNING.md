@@ -1123,3 +1123,10 @@ Test files can survive a change that makes every test invisible to the
 scanner. Leaving the files and previous reports in place isolates that
 failure. Checking the recovered IDs against the original run also catches
 a partial restoration that would otherwise look healthy.
+
+## H9f — Separate report freshness from test coverage
+
+A silent device command can exit successfully while leaving every expected
+test ID on disk from a previous run. Starting with a complete passing suite
+isolates the freshness check. Rewriting the same results must then pass,
+because a legitimate rerun can produce byte-identical evidence.

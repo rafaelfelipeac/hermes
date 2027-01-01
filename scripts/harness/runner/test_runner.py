@@ -95,6 +95,7 @@ testDebugUnitTest)
     dir=app/build/test-results/testDebugUnitTest;;
 connectedDebugAndroidTest)
     [ "$ANDROID_SERIAL" = emulator-5554 ] || exit 11
+    [ "$MODE" != staleDevice ] || exit 0
     if [ "$MODE" = empty ]; then echo "AndroidTestRunner failed on $ANDROID_SERIAL"; exit 0; fi
     dir=app/build/outputs/androidTest-results/connected/debug;;
 *) exit 0;;
@@ -567,6 +568,32 @@ print(json.dumps(latest_evidence()))
         previous.parent.mkdir(parents=True, exist_ok=True)
         previous.write_text((self.root / "app/build/test-results/testDebugUnitTest/TEST-demo.xml").read_text())
         self.assertIn("Stale", self.invoke("verify", "--full", code=1))
+
+    def test_stale_device_xml_requires_fresh_matching_reports(self):
+        self.invoke("verify", "--full")
+        baseline = json.loads(self.latest().read_text())
+        original = next(step for step in baseline["steps"] if step["name"] == "device")
+
+        self.env["MODE"] = "staleDevice"
+        self.assertIn("Stale device XML", self.invoke("verify", "--full", code=1))
+        failed = self.latest()
+        report = json.loads(failed.read_text())
+        self.assertEqual(report["blockers"], ["Stale device XML"])
+        step = report["steps"][-1]
+        self.assertEqual((step["name"], step["status"], step["exitCode"]), ("device", "failed", 0))
+        self.assertEqual(step["executed"], [])
+        self.assertEqual(step["reports"], {})
+        self.assertIn("Run status failed", self.invoke("review", "--profile", "full", code=1))
+
+        self.env.pop("MODE")
+        self.invoke("verify", "--full")
+        recovered = json.loads(self.latest().read_text())
+        self.assertNotIn(recovered["runId"], (baseline["runId"], report["runId"]))
+        device = next(step for step in recovered["steps"] if step["name"] == "device")
+        self.assertEqual(sorted(device["executed"]), baseline["discovered"]["device"])
+        self.assertEqual(device["reports"], original["reports"])
+        self.invoke("review", "--profile", "full")
+        self.assertEqual(json.loads(failed.read_text()), report)
 
     def test_device_equal_count_cannot_hide_missing_migration(self):
         self.env["MODE"] = "duplicate"
