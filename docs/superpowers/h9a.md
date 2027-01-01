@@ -26,7 +26,7 @@ Gradle and ADB commands. Record real device trials separately.
 | Omitted source tree | Uncovered. The [inventory](h0a.md) lists source sets. Prove a tree outside the configured checks cannot escape coverage. |
 | Empty discovery | Uncovered. The original zero XML trials exercise collection. H9e adds discovery and recovery for each Kotlin lane below. |
 | Stale XML | Partial. RunnerTest rejects old device XML and recovers stale architecture fixtures. H9f adds a silent device run and fresh recovery below. |
-| Pending device lane | Partial. RunnerTest rejects host promotion and missing checks. Exercise an otherwise valid full report with device pending and restore it. |
+| Pending device lane | Partial. RunnerTest rejects host promotion and missing checks. H9g covers pending execution and unresolved device prerequisites below. |
 | Compact output and evidence | Partial. RunnerTest bounds output and checks noisy exit 23, skips, stale inputs and lost artifacts. Check omitted lanes and evidence pointers on failures. |
 
 ## Rehearse remote movement
@@ -89,6 +89,17 @@ device command exit zero without writing XML or printing a runner error.
 Expect only `Stale device XML`, no credited device IDs or reports, and a
 failed full review. Restore normal execution. A new run must reproduce the
 original IDs and report digests, pass review and preserve the failed result.
+
+## H9g · Reject pending device evidence
+
+Run `python3 -B -m unittest discover -s scripts/harness/runner -k pending_device -v`.
+Review a host run without a disposable serial, then a full fixture run with
+one. Keep the full report's passing summary, exit codes and test IDs intact.
+Mark only the device step pending and expect `Review failed: device.` In a
+separate trial copy only the host run's device blockers into the full report
+and expect `Device prerequisites incomplete`. Restore the original fixture
+bytes and require full review to pass after each trial. For a real blocked
+run, resolve the prerequisite and rerun verification.
 
 ## Later acceptance work
 

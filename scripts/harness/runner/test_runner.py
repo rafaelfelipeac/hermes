@@ -356,6 +356,34 @@ fi
         self.invoke("review", "--profile", "instrumented")
         self.assertIn("Expected full", self.invoke("review", code=1))
 
+    def test_full_review_rejects_pending_device_and_recovers(self):
+        serial = self.env.pop("HERMES_DISPOSABLE_SERIAL")
+        self.invoke("verify")
+        blockers = json.loads(self.latest().read_text())["lanes"]["device"]
+        self.assertTrue(blockers)
+        self.invoke("review", "--profile", "host")
+
+        self.env["HERMES_DISPOSABLE_SERIAL"] = serial
+        self.invoke("verify", "--full")
+        report = self.latest()
+        original = report.read_bytes()
+        review = ("review", str(report), "--profile", "full")
+        self.invoke(*review)
+        for fault, diagnostic in (("step", "device"), ("lane", "Device prerequisites incomplete")):
+            with self.subTest(fault=fault):
+                data = json.loads(original)
+                if fault == "step":
+                    device = next(step for step in data["steps"] if step["name"] == "device")
+                    device["status"] = "pending"
+                else:
+                    data["lanes"]["device"] = blockers
+                try:
+                    report.write_text(json.dumps(data))
+                    self.assertIn(f"Review failed: {diagnostic}.", self.invoke(*review, code=1))
+                finally:
+                    report.write_bytes(original)
+                self.invoke(*review)
+
     def test_full_requires_fresh_screens_and_journey_artifacts(self):
         self.invoke("verify", "--full")
         report = self.latest()

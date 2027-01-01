@@ -63,6 +63,8 @@ def validate(path, profile, required, policy, command):
         checks = required(scope, current["base"])
         require(result["requiredChecks"] == checks == [s["name"] for s in result["steps"]],
                 "Missing or unexpected checks")
+        if "smoke" in checks:
+            require(result["lanes"]["device"] == [], "Device prerequisites incomplete")
         require(result["discovered"] == discover(current["base"]), "Discovery changed")
         for step in result["steps"]:
             name = step["name"]

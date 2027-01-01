@@ -1130,3 +1130,11 @@ A silent device command can exit successfully while leaving every expected
 test ID on disk from a previous run. Starting with a complete passing suite
 isolates the freshness check. Rewriting the same results must then pass,
 because a legitimate rerun can produce byte-identical evidence.
+
+## H9g — Recheck device prerequisites during review
+
+A host run can legitimately record an unavailable emulator. Copying that
+blocker into an otherwise passing full report exposed a gap between
+execution and review. Both now use the required smoke check to decide when
+device prerequisites matter. A pending instrumentation step and an unmet
+prerequisite each block sign-off independently.
