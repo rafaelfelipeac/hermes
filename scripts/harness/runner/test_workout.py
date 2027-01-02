@@ -1,7 +1,10 @@
+import tempfile
 import unittest
+from pathlib import Path
 from xml.etree import ElementTree as ET
 
-from workout import history_matches, row_contains
+from smoke import PACKAGE
+from workout import Journey, history_matches, row_contains
 
 
 class WorkoutHistoryTest(unittest.TestCase):
@@ -41,3 +44,64 @@ class WorkoutHistoryTest(unittest.TestCase):
                              '<node><node text="Cycling"/></node></node></node>')
         self.assertFalse(row_contains(root, "Pilot", "Run"))
         self.assertTrue(row_contains(root, "Pilot", "Cycling"))
+
+
+class WorkoutTitleTest(unittest.TestCase):
+    def field(self, value="", label="Title", focused="true", package=PACKAGE):
+        return (f'<node package="{package}" class="android.widget.EditText" focused="{focused}" text="{value}">'
+                f'<node text="{label}"/></node>')
+
+    def driver(self, *frames):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        calls = []
+        snapshots = iter(frames)
+
+        class Driver(Journey):
+            def __init__(self):
+                self.directory = Path(temp.name)
+                self.count = 0
+
+            def record(self, message):
+                calls.append(("stage", message))
+
+            def tap(self, label):
+                calls.append(("tap", label))
+
+            def call(self, *args):
+                if args[0] == "exec-out":
+                    frame = next(snapshots, None)
+                    if frame is None:
+                        raise ValueError("No more UI captures")
+                    calls.append(("dump", frame))
+                    return f"<hierarchy>{frame}</hierarchy>"
+                calls.append(args)
+
+        return Driver(), calls
+
+    def test_delayed_title_focus_and_exact_input(self):
+        pending = [self.field(focused="false"), self.field(label="Description"),
+                   self.field(package="other"), self.field("stale"), self.field()]
+        typed = self.field("Pilot")
+        driver, calls = self.driver(*pending, typed)
+        driver.type_workout_title("Pilot")
+        self.assertEqual(calls, [("tap", "Title"), *(("dump", frame) for frame in pending),
+                                 ("stage", "focused-title"), ("shell", "input", "text", "Pilot"),
+                                 ("dump", typed), ("stage", "typed")])
+
+    def test_reordered_title_cannot_pass_via_another_label_or_retype(self):
+        wrong = self.field("IPlot") + f'<node package="{PACKAGE}" text="Pilot"/>'
+        driver, calls = self.driver(self.field(), wrong, wrong)
+        with self.assertRaisesRegex(ValueError, "No more UI captures"):
+            driver.type_workout_title("Pilot")
+        self.assertEqual(calls.count(("shell", "input", "text", "Pilot")), 1)
+        self.assertEqual(calls.count(("dump", wrong)), 2)
+
+    def test_edit_waits_for_original_title_before_appending(self):
+        original, edited = self.field("Pilot"), self.field("PilotRevised")
+        driver, calls = self.driver(self.field(), original, edited)
+        driver.type_workout_title("Revised", previous="Pilot")
+        self.assertEqual(calls, [("tap", "Pilot"), ("dump", self.field()), ("dump", original),
+                                 ("stage", "focused-title"),
+                                 ("shell", "input", "keyevent", "KEYCODE_MOVE_END"),
+                                 ("shell", "input", "text", "Revised"), ("dump", edited), ("stage", "edited")])

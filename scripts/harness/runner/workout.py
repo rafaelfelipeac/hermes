@@ -111,14 +111,20 @@ class Journey:
         scroll_to_start()
         self.wait(title or "empty", matches)
 
+    def type_workout_title(self, value, previous=""):
+        self.tap(previous or "Title")
+        self.wait("focused-title", focused_title(previous))
+        if previous:
+            self.call("shell", "input", "keyevent", "KEYCODE_MOVE_END")
+        self.call("shell", "input", "text", value)
+        self.wait("edited" if previous else "typed", focused_title(previous + value))
+
     def create_workout(self):
         self.home()
         self.tap("Add")
         self.tap("Add workout")
         self.assign_category("Uncategorized", "Run")
-        self.tap("Title")
-        self.call("shell", "input", "text", "Pilot")
-        self.wait("typed", lambda ui, _: "Pilot" in ui)
+        self.type_workout_title("Pilot")
         self.tap("Add")
         self.wait("created", lambda ui, raw: home_visible(raw) and "Pilot" in ui)
 
@@ -129,10 +135,7 @@ class Journey:
         self.tap("Pilot")
         self.wait("editor", lambda ui, _: "Edit workout" in ui and "Run" in ui)
         self.assign_category("Run", "Cycling")
-        self.tap("Pilot")
-        self.call("shell", "input", "keyevent", "KEYCODE_MOVE_END")
-        self.call("shell", "input", "text", "Revised")
-        self.wait("edited", lambda ui, _: "PilotRevised" in ui)
+        self.type_workout_title("Revised", previous="Pilot")
         self.tap("Save")
         self.wait("saved", lambda ui, raw: home_visible(raw) and "PilotRevised" in ui)
         self.restart()
@@ -147,6 +150,18 @@ class Journey:
         self.tap("Activities")
         self.wait("history", history_matches)
         self.record("Category history verified")
+
+
+def focused_title(expected):
+    def matches(_, xml):
+        return any(
+            node.get("package") == PACKAGE and node.get("class") == "android.widget.EditText"
+            and node.get("focused") == "true" and node.get("text") == expected
+            and any(child.get("text") == "Title" for child in node)
+            for node in ET.fromstring(xml).iter("node")
+        )
+
+    return matches
 
 
 def row_details(root, title):

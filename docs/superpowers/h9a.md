@@ -126,6 +126,19 @@ probe is a later observation and can see a reconnected device. Resolve the
 issue on isolated hardware and rerun the entire requested profile. Keep
 the [APK and launch requirements](h2b.md) intact.
 
+## H9j · Check workout title input
+
+Run `python3 -B -m unittest discover -s scripts/harness/runner -k WorkoutTitleTest -v`.
+The driver must wait for the focused Hermes Title editor with its expected
+starting text, send the input once and verify the exact result in that field.
+A different field, another package or a matching label beside a reordered
+title must not satisfy the check. Editing must append to the original title.
+
+On failure inspect the journey's `events.log` and numbered `focused-title`,
+`typed` or `edited` XML captures. Compare focus, field label and text before
+and after input. Preserve the failed run. Reproduce on a fresh leased AVD
+without correcting the title or retrying the keystrokes in place.
+
 ## Later acceptance work
 
 - Repeat [H0b](h0b.md) clean and warm on comparable hardware. Record SHA,

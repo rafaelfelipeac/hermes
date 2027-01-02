@@ -1159,3 +1159,12 @@ with an error. Querying the same serial immediately afterward helps
 distinguish an offline device from a local write error. That observation
 can change as the transport reconnects, so preserve the original failure
 and both output streams. Only a fresh successful run can establish identity.
+
+## H9j — Observe the workout title before and after input
+
+Ten captures showed the same focused field containing `IPlot` after the
+driver requested `Pilot`. They tell us what was on screen after typing,
+but cannot tell us when the field gained focus or why the letters changed.
+Waiting for the labeled editor and its original text gives us that missing
+checkpoint. Checking the same field afterward prevents an unrelated label
+from hiding a bad edit. Retyping would erase the evidence.
