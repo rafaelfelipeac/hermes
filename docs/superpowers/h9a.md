@@ -183,6 +183,20 @@ Expect exit 1 and a single failure in the supported-schema test reporting
 error or missing report invalidates the trial. Restore the original bytes
 and require the same test IDs to pass without skips. Discard the archive.
 
+## H9n · Diagnose missing Home after launch
+
+Run `python3 -B -m unittest discover -s scripts/harness/runner -k home -v`.
+After five unsuccessful captures, read the ordered categories in the
+failure summary and smoke log. An incomplete dump lacks a closing hierarchy.
+A complete dump can lack Hermes nodes, have no selected Hermes node or
+show a first selected Hermes subtree without the expected Home label.
+These observations do not identify the cause or prove a crash.
+
+Preserve the failed report and crash buffer. Verify the leased image,
+locale and foreground window before reproducing on a fresh guest. Keep
+the installed APK digest and selected Home checks. Never credit a launch
+from process presence or Bluetooth service state alone.
+
 ## Later acceptance work
 
 - Repeat [H0b](h0b.md) clean and warm on comparable hardware. Record SHA,

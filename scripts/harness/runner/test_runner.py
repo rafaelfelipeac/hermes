@@ -68,7 +68,18 @@ devices) printf 'List of devices attached\\nemulator-5554\\tdevice\\n';;
         if [ "$MODE" = offline ]; then echo launch >> .superpowers/attempts; fi
         if [ "$MODE" = crash ]; then echo "Launch crashed token=hidden" >&2; exit 1; fi
         echo "Status: ok"; echo "Activity: $9";;
-    "exec-out uiautomator") echo '<hierarchy><node package="com.rafaelfelipeac.hermes.dev" selected="true" text="Home"/></hierarchy>';;
+    "exec-out uiautomator")
+        if [ "$MODE" = obscured ]; then
+            echo capture >> .superpowers/captures
+            case $(wc -l < .superpowers/captures | tr -d ' ') in
+                1) echo incomplete;;
+                2) echo '<hierarchy><node package="other" selected="true" text="Home"/></hierarchy>';;
+                3) echo '<hierarchy><node package="com.rafaelfelipeac.hermes.dev" text="Home"/></hierarchy>';;
+                *) echo '<hierarchy><node package="com.rafaelfelipeac.hermes.dev" selected="true" text="private-label"/></hierarchy>';;
+            esac
+            exit 0
+        fi
+        echo '<hierarchy><node package="com.rafaelfelipeac.hermes.dev" selected="true" text="Home"/></hierarchy>';;
     "logcat -b") echo "FATAL EXCEPTION token=hidden";;
     *) exit 12;;
     esac;;
@@ -508,6 +519,23 @@ print(json.dumps(latest_evidence()))
         self.assertFalse(home_visible(ui.replace(' content-desc="Home"/>', '/>' + label)))
         for invalid in (ui.replace(".dev", ""), ui.replace("true", "false"), ui.replace("Home", "Browse"), ""):
             self.assertFalse(home_visible(invalid))
+
+    def test_missing_home_reports_capture_sequence_and_recovers(self):
+        self.env["MODE"] = "obscured"
+        output = self.invoke("smoke", code=1)
+        report = self.latest()
+        log = (report.parent / "smoke.log").read_text()
+        diagnostic = "incomplete, no Hermes, no selection, other selection, other selection"
+        self.assertIn(diagnostic, output)
+        self.assertIn(diagnostic, log)
+        self.assertNotIn("private-label", output + log + report.read_text())
+        self.assertEqual((self.root / ".superpowers/captures").read_text().splitlines(), ["capture"] * 5)
+        self.assertNotIn("selectedTab", json.loads(report.read_text())["steps"][-1]["runtime"])
+        self.assertIn("Run status failed", self.invoke("review", "--profile", "smoke", code=1))
+        self.env.pop("MODE")
+        self.invoke("smoke")
+        self.assertNotEqual(self.latest(), report)
+        self.invoke("review", "--profile", "smoke")
 
     def test_smoke_lease_excludes_another_owner_until_release(self):
         serial = f"emulator-{os.getpid()}"

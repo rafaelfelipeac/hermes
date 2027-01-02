@@ -1194,3 +1194,11 @@ specific compatibility failure for schema 7. Deleting the class could
 have stopped the build before any backup was decoded. The existing
 routing test identified the version and error, so the rehearsal needed
 no new fixture or production change.
+
+## H9n — Distinguish startup symptoms from UI evidence
+
+The Bluetooth shell command failed on two fresh guests that still
+launched into Home. Two other guests showed repeated Bluetooth crashes
+and also passed. A crash buffer alone cannot explain a missing tab.
+Recording a category for each unsuccessful capture preserves the order
+of observations without copying screen text into the failure report.
