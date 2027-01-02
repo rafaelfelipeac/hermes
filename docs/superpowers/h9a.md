@@ -22,7 +22,7 @@ Gradle and ADB commands. Record real device trials separately.
 | Interrupted writer and conflicting edits | Covered by LeaseTest interruption, reacquisition and stale input checks, plus two passing catalog changes that fail together and pass after repair. |
 | Illegal UI dependency and literal dimension | Covered by DependenciesTest and UiPolicyTest with valid counterparts. See [H3](h3.md). |
 | Missing translation and altered released schema | Covered by LocalizationTest and the combined catalog trial, plus RunnerTest schema edit, removal and restoration. |
-| Missing decoder | Partial. BackupSchemaRoutingTest exercises schemas 1–8. Demonstrate a missing registration fails for the intended version and restore it. |
+| Missing decoder | H9m removed the V7 route in a disposable archive. Only the supported-schema test failed. All five routing tests passed again after restoration. |
 | Omitted source tree | H9l rejects Kotlin and Java outside the three reviewed app source sets. See the recovery trial below. |
 | Empty discovery | Uncovered. The original zero XML trials exercise collection. H9e adds discovery and recovery for each Kotlin lane below. |
 | Stale XML | Partial. RunnerTest rejects old device XML and recovers stale architecture fixtures. H9f adds a silent device run and fresh recovery below. |
@@ -165,6 +165,23 @@ ktlint, architecture and test discovery. Move misplaced files to the
 appropriate existing tree. For an intentional new set, extend the relevant
 checks and prove coverage before admitting it. This guard covers Kotlin
 and Java under `app/src`. Custom source roots elsewhere need separate review.
+
+## H9m · Rehearse a missing decoder
+
+Under the build lease, extract a disposable Git archive of the candidate.
+Run the following command there before, during and after the trial.
+
+```sh
+./gradlew :app:testDebugUnitTest --tests '*BackupSchemaRoutingTest' --no-build-cache
+```
+
+Archive the JUnit XML after each run and clear the disposable report
+before the next. Remove only the V7 branch of the schema switch in the
+archived `BackupJsonCodec.kt`. Keep the decoder class and fixtures intact.
+Expect exit 1 and a single failure in the supported-schema test reporting
+`Schema 7 without appVersion` and `UNSUPPORTED_SCHEMA_VERSION`. A compile
+error or missing report invalidates the trial. Restore the original bytes
+and require the same test IDs to pass without skips. Discard the archive.
 
 ## Later acceptance work
 

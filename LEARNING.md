@@ -1186,3 +1186,11 @@ Three disposable examples passed full verification with fake Gradle
 before the guard. Scanning app sources first makes new variant trees
 visible for review even when they contain no test annotations. Supporting
 a new tree also means checking which build and quality tasks cover it.
+
+## H9m — Test decoder registration separately from implementation
+
+Removing only the V7 route kept the decoder compilable and exposed a
+specific compatibility failure for schema 7. Deleting the class could
+have stopped the build before any backup was decoded. The existing
+routing test identified the version and error, so the rehearsal needed
+no new fixture or production change.
