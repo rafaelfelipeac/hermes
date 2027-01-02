@@ -1177,3 +1177,12 @@ twelve captures. Configurações was still below the viewport.
 Using the row as a landmark lets the driver continue a partial scroll
 once. A stalled list still fails. The measured distance explains the
 missed target, but the cause of the shortened scroll remains unknown.
+
+## H9l — Check the boundaries of discovery
+
+A complete match between discovered and executed test IDs can hide an
+entire source set when both sides look only in familiar directories.
+Three disposable examples passed full verification with fake Gradle
+before the guard. Scanning app sources first makes new variant trees
+visible for review even when they contain no test annotations. Supporting
+a new tree also means checking which build and quality tasks cover it.

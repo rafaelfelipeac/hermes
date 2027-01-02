@@ -589,6 +589,28 @@ print(json.dumps(latest_evidence()))
         self.file("extra.kt", "new")
         self.assertIn("Stale", self.invoke("review", "--profile", "host", code=1))
 
+    def test_omitted_source_tree_blocks_inventory_and_recovers(self):
+        for name in ("debug/java/Feature.kt", "testDebug/kotlin/FeatureTest.kt", "demo/java/Feature.java"):
+            with self.subTest(name=name):
+                path = self.root / "app/src" / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("package demo;")
+                try:
+                    output = self.invoke("verify", "--full", code=1)
+                    failed = json.loads(self.latest().read_text())
+                    diagnostic = f"Unverified source tree: app/src/{name}"
+                    self.assertIn(diagnostic, output)
+                    self.assertEqual(failed["blockers"], [diagnostic])
+                    self.assertEqual(failed["steps"][-1]["name"], "inventory")
+                    self.assertFalse(any("executed" in step for step in failed["steps"]))
+                    self.assertIn("Run status failed", self.invoke("review", code=1))
+                finally:
+                    path.unlink()
+
+                self.invoke("verify", "--full")
+                self.assertNotEqual(json.loads(self.latest().read_text())["runId"], failed["runId"])
+                self.invoke("review", "--profile", "full")
+
     def test_empty_discovery_stops_inventory_and_recovers_each_lane(self):
         roots = {"jvm": "app/src/test", "device": "app/src/androidTest",
                  "architecture": "scripts/harness/architecture/src/test"}

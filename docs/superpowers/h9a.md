@@ -23,7 +23,7 @@ Gradle and ADB commands. Record real device trials separately.
 | Illegal UI dependency and literal dimension | Covered by DependenciesTest and UiPolicyTest with valid counterparts. See [H3](h3.md). |
 | Missing translation and altered released schema | Covered by LocalizationTest and the combined catalog trial, plus RunnerTest schema edit, removal and restoration. |
 | Missing decoder | Partial. BackupSchemaRoutingTest exercises schemas 1–8. Demonstrate a missing registration fails for the intended version and restore it. |
-| Omitted source tree | Uncovered. The [inventory](h0a.md) lists source sets. Prove a tree outside the configured checks cannot escape coverage. |
+| Omitted source tree | H9l rejects Kotlin and Java outside the three reviewed app source sets. See the recovery trial below. |
 | Empty discovery | Uncovered. The original zero XML trials exercise collection. H9e adds discovery and recovery for each Kotlin lane below. |
 | Stale XML | Partial. RunnerTest rejects old device XML and recovers stale architecture fixtures. H9f adds a silent device run and fresh recovery below. |
 | Pending device lane | Partial. RunnerTest rejects host promotion and missing checks. H9g covers pending execution and unresolved device prerequisites below. |
@@ -152,6 +152,19 @@ For a timeout, compare the Activities or Atividades bounds in the numbered
 Browse and target XML captures with the swipe positions in `events.log`.
 Keep the failed run. On a fresh leased AVD, confirm both settings after
 restart, dark rendering, the localized Activity entries and launch count.
+
+## H9l · Detect omitted app source sets
+
+Run `python3 -B -m unittest discover -s scripts/harness/runner -k omitted_source_tree -v`.
+The fixture adds a file under debug, testDebug and demo in separate trials.
+Each must stop inventory with the offending path, credit no tests and fail
+review. Removing the fixture must allow a new full run and review.
+
+For a real failure, check the source set against Gradle compilation,
+ktlint, architecture and test discovery. Move misplaced files to the
+appropriate existing tree. For an intentional new set, extend the relevant
+checks and prove coverage before admitting it. This guard covers Kotlin
+and Java under `app/src`. Custom source roots elsewhere need separate review.
 
 ## Later acceptance work
 
