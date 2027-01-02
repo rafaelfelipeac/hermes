@@ -1138,3 +1138,15 @@ blocker into an otherwise passing full report exposed a gap between
 execution and review. Both now use the required smoke check to decide when
 device prerequisites matter. A pending instrumentation step and an unmet
 prerequisite each block sign-off independently.
+
+## H9h — Follow the evidence paths a reader sees
+
+A test that locates the latest log on disk can pass even when the printed
+link is broken. Following the summary's paths and checking the log digest
+ties the diagnostic to that run. Counting attempted and unrun checks
+together also exposes a missing lane or a duplicate in the summary.
+
+Redaction deliberately masks the rest of a line after a secret. When the
+runner sanitized the assembled blocker, that also erased the appended log
+count and path. Putting those details first preserves them without relaxing
+the redaction rule.

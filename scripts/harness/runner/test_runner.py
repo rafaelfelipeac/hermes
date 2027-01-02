@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import shutil
@@ -654,6 +655,45 @@ print(json.dumps(latest_evidence()))
         self.assertGreater(len(log.splitlines()), 240)
         self.assertNotIn("hidden", log + output)
         self.assertEqual(json.loads(self.latest().read_text())["exitCode"], 23)
+
+    def test_compact_failure_lists_unrun_checks_and_links_evidence(self):
+        self.env["MODE"] = "noise"
+        output = self.invoke("verify", "--full", code=23)
+        self.assertIn("full failed", output)
+        self.assertIn("detekt=failed", output)
+
+        def field(prefix):
+            matches = [line.removeprefix(prefix) for line in output.splitlines() if line.startswith(prefix)]
+            self.assertEqual(len(matches), 1, output)
+            return matches[0]
+
+        report = self.root / field("Retries 0 • ")
+        log = self.root / field("Last check log ")
+        self.assertEqual(report, self.latest())
+        failed = json.loads(report.read_bytes())
+        self.assertEqual((failed["status"], failed["exitCode"]), ("failed", 23))
+        step = failed["steps"][-1]
+        self.assertEqual((step["name"], step["status"], step["exitCode"]), ("detekt", "failed", 23))
+        self.assertEqual(log, report.parent / step["log"])
+        contents = log.read_bytes()
+        self.assertEqual(hashlib.sha256(contents).hexdigest(), step["digest"])
+        self.assertIn(b"Example.kt:42", contents)
+        self.assertIn("Example.kt:42 token=<redacted>", output)
+        self.assertNotIn("hidden", output + report.read_text())
+        location = f"({len(contents.splitlines())} log lines at {log.relative_to(self.root)})"
+        self.assertIn(location, output)
+        self.assertIn(location, failed["blockers"][0])
+        omitted = field("Not run: ").split(", ")
+        self.assertIn("device", omitted)
+        attempted = [step["name"] for step in failed["steps"]]
+        self.assertCountEqual(attempted + omitted, failed["requiredChecks"])
+
+        self.env.pop("MODE")
+        self.assertNotIn("Not run:", self.invoke("verify", "--full"))
+        recovered = json.loads(self.latest().read_bytes())
+        self.assertNotEqual(recovered["runId"], failed["runId"])
+        self.assertEqual([step["name"] for step in recovered["steps"]], failed["requiredChecks"])
+        self.invoke("review", "--profile", "full")
 
     def test_skip_and_interruption(self):
         self.env["CASE"] = "<skipped/>"

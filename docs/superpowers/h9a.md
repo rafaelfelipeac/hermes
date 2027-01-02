@@ -27,7 +27,7 @@ Gradle and ADB commands. Record real device trials separately.
 | Empty discovery | Uncovered. The original zero XML trials exercise collection. H9e adds discovery and recovery for each Kotlin lane below. |
 | Stale XML | Partial. RunnerTest rejects old device XML and recovers stale architecture fixtures. H9f adds a silent device run and fresh recovery below. |
 | Pending device lane | Partial. RunnerTest rejects host promotion and missing checks. H9g covers pending execution and unresolved device prerequisites below. |
-| Compact output and evidence | Partial. RunnerTest bounds output and checks noisy exit 23, skips, stale inputs and lost artifacts. Check omitted lanes and evidence pointers on failures. |
+| Compact output and evidence | Partial. RunnerTest bounds output and checks noisy exit 23, skips, stale inputs and lost artifacts. H9h checks unrun lanes and evidence paths below. |
 
 ## Rehearse remote movement
 
@@ -100,6 +100,16 @@ separate trial copy only the host run's device blockers into the full report
 and expect `Device prerequisites incomplete`. Restore the original fixture
 bytes and require full review to pass after each trial. For a real blocked
 run, resolve the prerequisite and rerun verification.
+
+## H9h · Follow a compact failure summary
+
+Run `python3 -B -m unittest discover -s scripts/harness/runner -k compact_failure -v`.
+The full fixture stops at Detekt with exit 23. Follow the printed report and
+last check log paths. Verify the log digest, line count and source location.
+The log count and path must survive redaction in the summary and JSON blocker.
+The attempted checks and the `Not run` list must account for every required
+check exactly once, including device verification. Remove the noisy failure
+and require a new full run with all checks, no unrun list and passing review.
 
 ## Later acceptance work
 
