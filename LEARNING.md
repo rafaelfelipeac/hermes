@@ -1210,3 +1210,11 @@ and dependency caches in play. A slow build coincided with repeated
 code cache exhaustion. A separate single-use daemon finished much
 faster on the same revision. Keeping both results makes the uncertainty
 visible and avoids treating the faster control as the original baseline.
+
+## H9p — Recover from the latest observation
+
+A checkpoint can retain an earlier full pass after the next run stops.
+Checking the latest report against the current inputs prevents a resume
+from silently skipping unfinished work. The short agent entry point
+links to one recovery guide so operators can find the right evidence
+without replaying every rollout note.

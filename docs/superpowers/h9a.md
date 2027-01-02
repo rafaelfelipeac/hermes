@@ -197,16 +197,14 @@ locale and foreground window before reproducing on a fresh guest. Keep
 the installed APK digest and selected Home checks. Never credit a launch
 from process presence or Bluetooth service state alone.
 
-## Later acceptance work
+## Comparison and remaining acceptance work
 
-- Repeat [H0b](h0b.md) clean and warm on comparable hardware. Record SHA,
-  profile, workload, cache reuse, timings, combined lines and bytes, repeated
-  reads and actual token counts where available. H0 lacks read and token
-  telemetry. Explain regressions and distinguish fresh executions from reuse.
+- [H9o](h9o.md) compares clean and warm H0 commands, output volume,
+  cache reuse, discovery reads and measurement limits.
 - Reconcile policy order, discovered IDs, executed XML and filtered migrations
   against the full reports. Keep skips, retries, diagnostics and artifact
   digests visible. Retain seed replay, mutation controls, screenshots and journeys.
-- Consolidate [recovery](h4a.md) and agent instructions. After H9 merges,
+- Follow [Harness recovery](../engineering/harness.md). After H9 merges,
   run doctor and fresh full verification and review on clean main. Record
   the SHA, CI, digests, totals, timings, recovery and unresolved limitations.
   Resolve missing checks and unexplained failures before sign-off.
