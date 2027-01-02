@@ -1,7 +1,9 @@
+import hashlib
 import json
 import os
 import shutil
 import subprocess
+import time
 import unittest
 
 import test_doctor
@@ -50,9 +52,34 @@ devices) printf 'List of devices attached\\nemulator-5554\\tdevice\\n';;
     "shell getprop") if [ "$5" = ro.build.version.sdk ]; then echo 32; else echo 1; fi;;
     "install -r") echo Success;;
     "shell pm") echo package:/data/app/demo/base.apk;;
-    "pull "*) if [ "$MODE" = wrong ]; then echo old > "$5"; else cp app/build/outputs/apk/debug/app-debug.apk "$5"; fi;;
-    "shell am") [ "$MODE" != crash ] || exit 1; echo "Status: ok"; echo "Activity: $9";;
-    "exec-out uiautomator") echo '<hierarchy><node package="com.rafaelfelipeac.hermes.dev" selected="true" text="Home"/></hierarchy>';;
+    "get-state ")
+        if [ "$MODE" = offline ]; then echo "error: device offline" >&2; exit 1; fi
+        echo device;;
+    "pull "*)
+        if [ "$MODE" = wrong ]; then echo old > "$5"; exit 0; fi
+        cp app/build/outputs/apk/debug/app-debug.apk "$5" || exit 1
+        if [ "$MODE" = offline ]; then
+            echo pull >> .superpowers/attempts
+            echo "[  0%] /data/app/demo/base.apk" >&2
+            echo "transfer stopped token=hidden"
+            exit 1
+        fi;;
+    "shell am")
+        if [ "$MODE" = offline ]; then echo launch >> .superpowers/attempts; fi
+        if [ "$MODE" = crash ]; then echo "Launch crashed token=hidden" >&2; exit 1; fi
+        echo "Status: ok"; echo "Activity: $9";;
+    "exec-out uiautomator")
+        if [ "$MODE" = obscured ]; then
+            echo capture >> .superpowers/captures
+            case $(wc -l < .superpowers/captures | tr -d ' ') in
+                1) echo incomplete;;
+                2) echo '<hierarchy><node package="other" selected="true" text="Home"/></hierarchy>';;
+                3) echo '<hierarchy><node package="com.rafaelfelipeac.hermes.dev" text="Home"/></hierarchy>';;
+                *) echo '<hierarchy><node package="com.rafaelfelipeac.hermes.dev" selected="true" text="private-label"/></hierarchy>';;
+            esac
+            exit 0
+        fi
+        echo '<hierarchy><node package="com.rafaelfelipeac.hermes.dev" selected="true" text="Home"/></hierarchy>';;
     "logcat -b") echo "FATAL EXCEPTION token=hidden";;
     *) exit 12;;
     esac;;
@@ -92,6 +119,7 @@ testDebugUnitTest)
     dir=app/build/test-results/testDebugUnitTest;;
 connectedDebugAndroidTest)
     [ "$ANDROID_SERIAL" = emulator-5554 ] || exit 11
+    [ "$MODE" != staleDevice ] || exit 0
     if [ "$MODE" = empty ]; then echo "AndroidTestRunner failed on $ANDROID_SERIAL"; exit 0; fi
     dir=app/build/outputs/androidTest-results/connected/debug;;
 *) exit 0;;
@@ -111,7 +139,12 @@ echo '<testsuite tests="1"><testcase classname="demo.ExampleTest" name="works">'
         install_fixture(self)
         self.file("app/.gitignore", "/build")
         self.file("bin/git", f"""
-if [ "$1" = ls-tree ]; then exit 0; fi
+if [ "$1" = ls-tree ]; then
+    if [ "$MODE" = advanceMain ]; then
+        exec "{shutil.which('git')}" update-ref refs/heads/main HEAD
+    fi
+    exit 0
+fi
 exec "{shutil.which('git')}" "$@"
 """)
         self.env["PATH"] = str(self.root / "bin") + os.pathsep + self.env["PATH"]
@@ -184,12 +217,11 @@ exec "{shutil.which('git')}" "$@"
             self.assertIn(skill, output)
         self.assertIn("Expected full", self.invoke("review", code=1))
 
-    def test_integration_requires_clean_combined_head_and_current_main(self):
+    def combined_checkout(self):
         def git(*args):
             subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
                             *args], cwd=self.root, capture_output=True, check=True)
 
-        self.assertIn("linked worktree", self.invoke("integration", code=1))
         original = self.root
         git("checkout", "-qb", "fixture")
         git("add", "-A")
@@ -200,6 +232,77 @@ exec "{shutil.which('git')}" "$@"
         git("worktree", "add", "-q", "-b", "combined", ".superpowers/combined")
         self.root = original / ".superpowers/combined"
         self.env["PATH"] = str(self.root / "bin") + os.pathsep + os.environ["PATH"]
+        return git, original
+
+    def test_competing_host_builds_queue_across_worktrees(self):
+        self.file("gradlew", """
+if [ "$MODE" = holder ] && [ "$1" = build ]; then
+    echo "holder entered build" >> "$TMPDIR/events"
+    read -r release || exit 1
+    echo "holder leaving build" >> "$TMPDIR/events"
+elif [ "$MODE" = waiter ]; then
+    echo "waiter entered $1" >> "$TMPDIR/events"
+fi
+""" + (self.root / "gradlew").read_text())
+        _, original = self.combined_checkout()
+        events = original / ".superpowers/tmp/events"
+
+        def start(tree, mode):
+            with events.open("a") as log:
+                proc = subprocess.Popen(["./hermes", "verify"], cwd=tree, env=dict(self.env, MODE=mode),
+                                        stdin=subprocess.PIPE, stdout=log, stderr=log, text=True)
+            self.addCleanup(stop, proc)
+            return proc
+
+        def stop(proc):
+            if proc.poll() is None:
+                proc.kill()
+            proc.communicate(timeout=10)
+
+        def wait_for(proc, message):
+            deadline = time.monotonic() + 30
+            while message not in events.read_text():
+                if proc.poll() is not None or time.monotonic() >= deadline:
+                    self.fail(f"Expected {message} while running. Saw {events.read_text()}")
+                time.sleep(0.05)
+
+        holder = start(original, "holder")
+        wait_for(holder, "holder entered build")
+        waiter = start(self.root, "waiter")
+        wait_for(waiter, "Waiting for Hermes build")
+        self.assertIsNone(holder.poll())
+        self.assertIsNone(waiter.poll())
+        self.assertNotIn("waiter entered", events.read_text())
+        holder.communicate("release\n", timeout=30)
+        waiter.communicate(timeout=30)
+        trace = events.read_text()
+        self.assertEqual((holder.returncode, waiter.returncode), (0, 0), trace)
+        self.assertIn("waiter entered build", trace)
+        self.assertLess(trace.index("holder leaving build"), trace.index("waiter entered "))
+        for tree in (original, self.root):
+            review = subprocess.run(["./hermes", "review", "--profile", "host"], cwd=tree, env=self.env,
+                                    text=True, capture_output=True, timeout=30)
+            self.assertEqual(review.returncode, 0, review)
+
+    def test_integration_rechecks_remote_after_evidence_review(self):
+        git, _ = self.combined_checkout()
+        git("commit", "--allow-empty", "-qm", "next candidate")
+        self.invoke("verify", "--full")
+        self.assertIn("review passed", self.invoke("integration"))
+
+        self.env["MODE"] = "advanceMain"
+        self.assertIn("Revisions changed during integration review", self.invoke("integration", code=1))
+        self.env.pop("MODE")
+        self.assertIn("Remote main moved", self.invoke("integration", code=1))
+
+        git("fetch", "origin", "main")
+        self.assertIn("Stale inputs", self.invoke("integration", code=1))
+        self.invoke("verify", "--full")
+        self.assertIn("review passed", self.invoke("integration"))
+
+    def test_integration_requires_clean_combined_head_and_current_main(self):
+        self.assertIn("linked worktree", self.invoke("integration", code=1))
+        git, original = self.combined_checkout()
         self.assertIn("No evidence", self.invoke("integration", code=1))
         self.invoke("verify", "--full")
         self.assertIn("review passed", self.invoke("integration"))
@@ -277,6 +380,34 @@ exec "{shutil.which('git')}" "$@"
         self.invoke("review", "--profile", "instrumented")
         self.assertIn("Expected full", self.invoke("review", code=1))
 
+    def test_full_review_rejects_pending_device_and_recovers(self):
+        serial = self.env.pop("HERMES_DISPOSABLE_SERIAL")
+        self.invoke("verify")
+        blockers = json.loads(self.latest().read_text())["lanes"]["device"]
+        self.assertTrue(blockers)
+        self.invoke("review", "--profile", "host")
+
+        self.env["HERMES_DISPOSABLE_SERIAL"] = serial
+        self.invoke("verify", "--full")
+        report = self.latest()
+        original = report.read_bytes()
+        review = ("review", str(report), "--profile", "full")
+        self.invoke(*review)
+        for fault, diagnostic in (("step", "device"), ("lane", "Device prerequisites incomplete")):
+            with self.subTest(fault=fault):
+                data = json.loads(original)
+                if fault == "step":
+                    device = next(step for step in data["steps"] if step["name"] == "device")
+                    device["status"] = "pending"
+                else:
+                    data["lanes"]["device"] = blockers
+                try:
+                    report.write_text(json.dumps(data))
+                    self.assertIn(f"Review failed: {diagnostic}.", self.invoke(*review, code=1))
+                finally:
+                    report.write_bytes(original)
+                self.invoke(*review)
+
     def test_full_requires_fresh_screens_and_journey_artifacts(self):
         self.invoke("verify", "--full")
         report = self.latest()
@@ -309,6 +440,51 @@ exec "{shutil.which('git')}" "$@"
         report = self.latest()
         (report.parent / "device-0.xml").unlink()
         self.invoke("review", code=1)
+
+    def test_resume_preserves_pending_approval_after_full_review(self):
+        git, _ = self.combined_checkout()
+        source = self.root / "Example.kt"
+        source.write_text("staged")
+        git("add", "Example.kt")
+        source.write_text("unstaged")
+        self.invoke("verify", "--full")
+
+        def task(owner, *args, code=0):
+            result = subprocess.run(["./hermes", "task", ".", "--owner", owner, "--minutes", "2", *args],
+                                    cwd=self.root, env=self.env, input="\n", capture_output=True,
+                                    text=True, timeout=30)
+            self.assertEqual(result.returncode, code, result)
+            return result
+
+        blocker = "Awaiting local commit approval"
+        task("first", "--branch", "combined", "--base", "HEAD", "--objective", "Review edits",
+             "--path", "Example.kt", "--action", "verify", "--blocker", blocker, "--next", "Wait for approval")
+        tasks = self.root / ".superpowers/tasks"
+        original, = tasks.glob("*/checkpoint.json")
+        saved = original.read_bytes()
+        before = json.loads(saved)
+        self.assertTrue(before["verification"]["verified"])
+        resume = ("--resume", original.parent)
+        refused = task("second", *resume, "--action", "verify", "--action", "edit", code=1)
+        self.assertIn("Scope changed", refused.stderr)
+
+        task("second", *resume)
+        restored, = (path for path in tasks.glob("*/checkpoint.json") if path != original)
+        after = json.loads(restored.read_text())
+        self.assertEqual(after["previous"], str(original.parent.resolve()))
+        self.assertEqual(after["owner"], "second")
+        self.assertEqual(after["actions"], ["verify"])
+        self.assertEqual(after["blocker"], blocker)
+        self.assertEqual(after["inputs"], before["inputs"])
+        self.assertEqual(after["verification"], before["verification"])
+        self.assertEqual(after["lastGreen"], before["verification"])
+        self.assertEqual(original.read_bytes(), saved)
+        self.assertEqual(source.read_text(), "unstaged")
+        self.assertEqual(subprocess.check_output(["git", "show", ":Example.kt"], cwd=self.root), b"staged")
+        status = self.invoke("status", str(restored.parent))
+        self.assertIn(f"blocker {blocker}", status)
+        self.assertIn("next Wait for approval", status)
+        self.assertIn("Review passed for full only", status)
 
     def test_checkpoint_evidence_rechecks_full_results(self):
         self.invoke("verify", "--full")
@@ -344,6 +520,23 @@ print(json.dumps(latest_evidence()))
         for invalid in (ui.replace(".dev", ""), ui.replace("true", "false"), ui.replace("Home", "Browse"), ""):
             self.assertFalse(home_visible(invalid))
 
+    def test_missing_home_reports_capture_sequence_and_recovers(self):
+        self.env["MODE"] = "obscured"
+        output = self.invoke("smoke", code=1)
+        report = self.latest()
+        log = (report.parent / "smoke.log").read_text()
+        diagnostic = "incomplete, no Hermes, no selection, other selection, other selection"
+        self.assertIn(diagnostic, output)
+        self.assertIn(diagnostic, log)
+        self.assertNotIn("private-label", output + log + report.read_text())
+        self.assertEqual((self.root / ".superpowers/captures").read_text().splitlines(), ["capture"] * 5)
+        self.assertNotIn("selectedTab", json.loads(report.read_text())["steps"][-1]["runtime"])
+        self.assertIn("Run status failed", self.invoke("review", "--profile", "smoke", code=1))
+        self.env.pop("MODE")
+        self.invoke("smoke")
+        self.assertNotEqual(self.latest(), report)
+        self.invoke("review", "--profile", "smoke")
+
     def test_smoke_lease_excludes_another_owner_until_release(self):
         serial = f"emulator-{os.getpid()}"
         with lease(serial):
@@ -366,13 +559,56 @@ print(json.dumps(latest_evidence()))
         report.write_text(json.dumps(data))
         self.invoke("review", "--profile", "smoke", code=1)
 
+    def test_failed_apk_pull_records_transport_state_without_retry_or_launch(self):
+        self.env["MODE"] = "offline"
+        output = self.invoke("smoke", code=1)
+        report = self.latest()
+        log = (report.parent / "smoke.log").read_text()
+        for text in (output, log):
+            self.assertIn("ADB pull failed (1)", text)
+            self.assertIn("device offline", text)
+            self.assertIn("transfer stopped token=<redacted>", text)
+        self.assertIn("[  0%]", log)
+        self.assertIn("FATAL EXCEPTION", log)
+        self.assertNotIn("hidden", log + output + report.read_text())
+        self.assertEqual((self.root / ".superpowers/attempts").read_text().splitlines(), ["pull"])
+        step = json.loads(report.read_text())["steps"][-1]
+        self.assertEqual(step["status"], "failed")
+        self.assertEqual(set(step["runtime"]), {"serial", "builtSha256"})
+        self.assertIn("Run status failed", self.invoke("review", "--profile", "smoke", code=1))
+
+        self.env.pop("MODE")
+        self.invoke("smoke")
+        self.assertNotEqual(self.latest(), report)
+        self.invoke("review", "--profile", "smoke")
+
     def test_launch_failure_archives_sanitized_crash_log_and_stops_full(self):
         self.env["MODE"] = "crash"
-        self.assertIn("smoke=failed", self.invoke("verify", "--full", code=1))
-        log = (self.latest().parent / "smoke.log").read_text()
-        self.assertIn("FATAL EXCEPTION", log)
-        self.assertNotIn("hidden", log)
-        self.assertFalse((self.latest().parent / "device.log").exists())
+        output = self.invoke("verify", "--full", code=1)
+        failed = self.latest()
+        report = failed.read_text()
+        log = failed.parent / "smoke.log"
+        crash = log.read_text()
+        self.assertIn("smoke=failed", output)
+        self.assertIn("Launch crashed", output)
+        self.assertIn(str(log.relative_to(self.root)), output)
+        self.assertIn("FATAL EXCEPTION", crash)
+        self.assertNotIn("hidden", crash + output + report)
+        self.assertFalse((failed.parent / "device.log").exists())
+        smoke = json.loads(report)["steps"][-1]
+        self.assertEqual((smoke["name"], smoke["status"], smoke["exitCode"]), ("smoke", "failed", 1))
+        proof = smoke["runtime"]
+        self.assertEqual(proof["installedSha256"], proof["builtSha256"])
+        self.assertNotIn("selectedTab", proof)
+
+        self.env.pop("MODE")
+        self.invoke("verify", "--full")
+        recovered = self.latest()
+        self.assertNotEqual(recovered, failed)
+        self.assertIn(str(recovered.relative_to(self.root)), self.invoke("review", "--profile", "full"))
+        self.assertEqual(failed.read_text(), report)
+        self.assertEqual(log.read_text(), crash)
+        self.assertIn("Run status failed", self.invoke("review", str(failed), "--profile", "full", code=1))
 
     def test_host_cannot_be_promoted_or_reused_after_edit(self):
         self.invoke("verify")
@@ -381,6 +617,64 @@ print(json.dumps(latest_evidence()))
         self.file("extra.kt", "new")
         self.assertIn("Stale", self.invoke("review", "--profile", "host", code=1))
 
+    def test_omitted_source_tree_blocks_inventory_and_recovers(self):
+        for name in ("debug/java/Feature.kt", "testDebug/kotlin/FeatureTest.kt", "demo/java/Feature.java"):
+            with self.subTest(name=name):
+                path = self.root / "app/src" / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("package demo;")
+                try:
+                    output = self.invoke("verify", "--full", code=1)
+                    failed = json.loads(self.latest().read_text())
+                    diagnostic = f"Unverified source tree: app/src/{name}"
+                    self.assertIn(diagnostic, output)
+                    self.assertEqual(failed["blockers"], [diagnostic])
+                    self.assertEqual(failed["steps"][-1]["name"], "inventory")
+                    self.assertFalse(any("executed" in step for step in failed["steps"]))
+                    self.assertIn("Run status failed", self.invoke("review", code=1))
+                finally:
+                    path.unlink()
+
+                self.invoke("verify", "--full")
+                self.assertNotEqual(json.loads(self.latest().read_text())["runId"], failed["runId"])
+                self.invoke("review", "--profile", "full")
+
+    def test_empty_discovery_stops_inventory_and_recovers_each_lane(self):
+        roots = {"jvm": "app/src/test", "device": "app/src/androidTest",
+                 "architecture": "scripts/harness/architecture/src/test"}
+        self.invoke("verify", "--full")
+        baseline = json.loads(self.latest().read_text())
+        successful_runs = {baseline["runId"]}
+        for lane, root in roots.items():
+            with self.subTest(lane=lane):
+                sources = {p: p.read_bytes() for p in (self.root / root).rglob("*.kt")}
+                try:
+                    for path, content in sources.items():
+                        path.write_bytes(content.replace(b"@Test", b""))
+                    output = self.invoke("verify", "--full", code=1)
+                    report = self.latest()
+                    failed = json.loads(report.read_text())
+                    diagnostic = f"Empty or duplicate {lane} discovery"
+                    self.assertIn(diagnostic, output)
+                    self.assertIn("No test execution credited", output)
+                    self.assertIn(str(report.relative_to(self.root)), output)
+                    self.assertEqual(failed["blockers"], [diagnostic])
+                    self.assertFalse(any("executed" in step for step in failed["steps"]))
+                    last = failed["steps"][-1]
+                    self.assertEqual((last["name"], last["status"]), ("inventory", "failed"))
+                    self.assertIn("Run status failed", self.invoke("review", code=1))
+                finally:
+                    for path, content in sources.items():
+                        path.write_bytes(content)
+
+                self.invoke("verify", "--full")
+                restored = json.loads(self.latest().read_text())
+                self.assertNotIn(restored["runId"], successful_runs)
+                successful_runs.add(restored["runId"])
+                self.assertEqual(restored["inputFingerprint"], baseline["inputFingerprint"])
+                self.assertEqual(restored["discovered"], baseline["discovered"])
+                self.invoke("review", "--profile", "full")
+
     def test_zero_exit_and_old_xml_do_not_credit_device(self):
         self.env["MODE"] = "empty"
         self.assertIn("AndroidTestRunner failed on emulator-5554", self.invoke("verify", "--changed", code=1))
@@ -388,6 +682,32 @@ print(json.dumps(latest_evidence()))
         previous.parent.mkdir(parents=True, exist_ok=True)
         previous.write_text((self.root / "app/build/test-results/testDebugUnitTest/TEST-demo.xml").read_text())
         self.assertIn("Stale", self.invoke("verify", "--full", code=1))
+
+    def test_stale_device_xml_requires_fresh_matching_reports(self):
+        self.invoke("verify", "--full")
+        baseline = json.loads(self.latest().read_text())
+        original = next(step for step in baseline["steps"] if step["name"] == "device")
+
+        self.env["MODE"] = "staleDevice"
+        self.assertIn("Stale device XML", self.invoke("verify", "--full", code=1))
+        failed = self.latest()
+        report = json.loads(failed.read_text())
+        self.assertEqual(report["blockers"], ["Stale device XML"])
+        step = report["steps"][-1]
+        self.assertEqual((step["name"], step["status"], step["exitCode"]), ("device", "failed", 0))
+        self.assertEqual(step["executed"], [])
+        self.assertEqual(step["reports"], {})
+        self.assertIn("Run status failed", self.invoke("review", "--profile", "full", code=1))
+
+        self.env.pop("MODE")
+        self.invoke("verify", "--full")
+        recovered = json.loads(self.latest().read_text())
+        self.assertNotIn(recovered["runId"], (baseline["runId"], report["runId"]))
+        device = next(step for step in recovered["steps"] if step["name"] == "device")
+        self.assertEqual(sorted(device["executed"]), baseline["discovered"]["device"])
+        self.assertEqual(device["reports"], original["reports"])
+        self.invoke("review", "--profile", "full")
+        self.assertEqual(json.loads(failed.read_text()), report)
 
     def test_device_equal_count_cannot_hide_missing_migration(self):
         self.env["MODE"] = "duplicate"
@@ -420,6 +740,45 @@ print(json.dumps(latest_evidence()))
         self.assertGreater(len(log.splitlines()), 240)
         self.assertNotIn("hidden", log + output)
         self.assertEqual(json.loads(self.latest().read_text())["exitCode"], 23)
+
+    def test_compact_failure_lists_unrun_checks_and_links_evidence(self):
+        self.env["MODE"] = "noise"
+        output = self.invoke("verify", "--full", code=23)
+        self.assertIn("full failed", output)
+        self.assertIn("detekt=failed", output)
+
+        def field(prefix):
+            matches = [line.removeprefix(prefix) for line in output.splitlines() if line.startswith(prefix)]
+            self.assertEqual(len(matches), 1, output)
+            return matches[0]
+
+        report = self.root / field("Retries 0 • ")
+        log = self.root / field("Last check log ")
+        self.assertEqual(report, self.latest())
+        failed = json.loads(report.read_bytes())
+        self.assertEqual((failed["status"], failed["exitCode"]), ("failed", 23))
+        step = failed["steps"][-1]
+        self.assertEqual((step["name"], step["status"], step["exitCode"]), ("detekt", "failed", 23))
+        self.assertEqual(log, report.parent / step["log"])
+        contents = log.read_bytes()
+        self.assertEqual(hashlib.sha256(contents).hexdigest(), step["digest"])
+        self.assertIn(b"Example.kt:42", contents)
+        self.assertIn("Example.kt:42 token=<redacted>", output)
+        self.assertNotIn("hidden", output + report.read_text())
+        location = f"({len(contents.splitlines())} log lines at {log.relative_to(self.root)})"
+        self.assertIn(location, output)
+        self.assertIn(location, failed["blockers"][0])
+        omitted = field("Not run: ").split(", ")
+        self.assertIn("device", omitted)
+        attempted = [step["name"] for step in failed["steps"]]
+        self.assertCountEqual(attempted + omitted, failed["requiredChecks"])
+
+        self.env.pop("MODE")
+        self.assertNotIn("Not run:", self.invoke("verify", "--full"))
+        recovered = json.loads(self.latest().read_bytes())
+        self.assertNotEqual(recovered["runId"], failed["runId"])
+        self.assertEqual([step["name"] for step in recovered["steps"]], failed["requiredChecks"])
+        self.invoke("review", "--profile", "full")
 
     def test_skip_and_interruption(self):
         self.env["CASE"] = "<skipped/>"

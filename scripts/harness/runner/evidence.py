@@ -41,6 +41,11 @@ def ids(source):
 
 
 def discover(base):
+    roots = (Path("app/src/main"), SOURCES["jvm"], SOURCES["device"])
+    for path in sorted(Path("app/src").rglob("*")):
+        if path.suffix in {".kt", ".java"} and not any(path.is_relative_to(root) for root in roots):
+            raise ValueError(f"Unverified source tree: {path}")
+
     lanes = {}
     for lane, root in SOURCES.items():
         found = []

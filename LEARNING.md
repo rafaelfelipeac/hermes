@@ -1089,3 +1089,132 @@ Zero, on the other hand, distinguished the quantity rules immediately.
 A failing build alone gives little evidence about a test. Running the same
 method before, during and after a single change lets us check its assertion
 and catch failures caused by a broken build or stale output.
+
+## H9a — Main can advance during review
+
+A candidate can keep the same files and HEAD while the remote advances.
+Moving only the disposable remote during test discovery isolates the final
+freshness check. Fetching then changes the evidence base even when the
+candidate already contains the new tip, so recovery needs a fresh run.
+
+## H9b — Keep the failed launch available after recovery
+
+An APK digest proves which build reached the device. The process can still
+crash before Home appears. Reviewing the fresh run and then reopening the
+failed one checks both recovery and whether the original diagnosis survives.
+
+## H9c — Test contention through the launcher
+
+A lock can work in isolation while two worktrees use different keys.
+Pausing one build until the other reports contention makes the ordering
+observable even on a slow machine. Checking both reports afterward catches
+a queue that blocks the second build but never lets it finish.
+
+## H9d — Verification and approval answer different questions
+
+A fresh owner can recheck the same passing report while the commit decision
+is still pending. Keeping different staged and unstaged versions in the
+rehearsal makes an accidental change to the proposed commit visible even
+when the working file looks unchanged.
+
+## H9e — Catch empty discovery before execution
+
+Test files can survive a change that makes every test invisible to the
+scanner. Leaving the files and previous reports in place isolates that
+failure. Checking the recovered IDs against the original run also catches
+a partial restoration that would otherwise look healthy.
+
+## H9f — Separate report freshness from test coverage
+
+A silent device command can exit successfully while leaving every expected
+test ID on disk from a previous run. Starting with a complete passing suite
+isolates the freshness check. Rewriting the same results must then pass,
+because a legitimate rerun can produce byte-identical evidence.
+
+## H9g — Recheck device prerequisites during review
+
+A host run can legitimately record an unavailable emulator. Copying that
+blocker into an otherwise passing full report exposed a gap between
+execution and review. Both now use the required smoke check to decide when
+device prerequisites matter. A pending instrumentation step and an unmet
+prerequisite each block sign-off independently.
+
+## H9h — Follow the evidence paths a reader sees
+
+A test that locates the latest log on disk can pass even when the printed
+link is broken. Following the summary's paths and checking the log digest
+ties the diagnostic to that run. Counting attempted and unrun checks
+together also exposes a missing lane or a duplicate in the summary.
+
+Redaction deliberately masks the rest of a line after a secret. When the
+runner sanitized the assembled blocker, that also erased the appended log
+count and path. Putting those details first preserves them without relaxing
+the redaction rule.
+
+## H9i — Separate APK transfer failures from identity mismatches
+
+An ADB progress line can be the last output before a disconnect. Even a
+complete-looking local file cannot establish identity when the pull exits
+with an error. Querying the same serial immediately afterward helps
+distinguish an offline device from a local write error. That observation
+can change as the transport reconnects, so preserve the original failure
+and both output streams. Only a fresh successful run can establish identity.
+
+## H9j — Observe the workout title before and after input
+
+Ten captures showed the same focused field containing `IPlot` after the
+driver requested `Pilot`. They tell us what was on screen after typing,
+but cannot tell us when the field gained focus or why the letters changed.
+Waiting for the labeled editor and its original text gives us that missing
+checkpoint. Checking the same field afterward prevents an unrelated label
+from hiding a bad edit. Retyping would erase the evidence.
+
+## H9k — Measure progress while scrolling to Settings
+
+A successful swipe command says little about how far the list moved.
+After restart, Atividades moved up 359 pixels and stayed there across
+twelve captures. Configurações was still below the viewport.
+Using the row as a landmark lets the driver continue a partial scroll
+once. A stalled list still fails. The measured distance explains the
+missed target, but the cause of the shortened scroll remains unknown.
+
+## H9l — Check the boundaries of discovery
+
+A complete match between discovered and executed test IDs can hide an
+entire source set when both sides look only in familiar directories.
+Three disposable examples passed full verification with fake Gradle
+before the guard. Scanning app sources first makes new variant trees
+visible for review even when they contain no test annotations. Supporting
+a new tree also means checking which build and quality tasks cover it.
+
+## H9m — Test decoder registration separately from implementation
+
+Removing only the V7 route kept the decoder compilable and exposed a
+specific compatibility failure for schema 7. Deleting the class could
+have stopped the build before any backup was decoded. The existing
+routing test identified the version and error, so the rehearsal needed
+no new fixture or production change.
+
+## H9n — Distinguish startup symptoms from UI evidence
+
+The Bluetooth shell command failed on two fresh guests that still
+launched into Home. Two other guests showed repeated Bluetooth crashes
+and also passed. A crash buffer alone cannot explain a missing tab.
+Recording a category for each unsuccessful capture preserves the order
+of observations without copying screen text into the failure report.
+
+## H9o — Separate build output state from daemon health
+
+Gradle clean removes project outputs but leaves the compiler process
+and dependency caches in play. A slow build coincided with repeated
+code cache exhaustion. A separate single-use daemon finished much
+faster on the same revision. Keeping both results makes the uncertainty
+visible and avoids treating the faster control as the original baseline.
+
+## H9p — Recover from the latest observation
+
+A checkpoint can retain an earlier full pass after the next run stops.
+Checking the latest report against the current inputs prevents a resume
+from silently skipping unfinished work. The short agent entry point
+links to one recovery guide so operators can find the right evidence
+without replaying every rollout note.

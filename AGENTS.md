@@ -11,6 +11,12 @@
 - Check new suppressions, baseline edits, weakened assertions and removed tests. Preserve existing gates.
 - Update `LEARNING.md` during the task. Append a short teaching note about intent, trade-offs and consequences learned while reading or changing code. State assumptions when intent is unclear. Avoid line-by-line summaries.
 
+## Verification and recovery
+
+- For isolated work, verification failures, resumption and integration, follow [Harness recovery](docs/engineering/harness.md). Preserve the first failure and rerun the required profile after correction.
+- Use only leased disposable emulators and storage for device tests. Never target a development database or automatically accept screenshot changes.
+- Include new files in the review diff. Keep commit, push, PR and merge approvals separate.
+
 ## Load by task and changed paths
 
 Run `python3 -B scripts/harness/runner/guidance.py` for path hints. Read every matching guide before editing. Consider behavior as well as filenames. Recheck when scope expands and before review. Keep earlier obligations when new ones apply.

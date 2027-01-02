@@ -120,7 +120,7 @@ def execute(cmd, log, env, step, handles):
         if not diagnostic:
             diagnostic = next((s for s in lines if re.search(r"(?i)failed|exception", s)),
                               lines[-1] if lines else "Command failed")
-        raise ValueError(f"{diagnostic[:220]} ({len(lines)} log lines at {log})")
+        raise ValueError(f"({len(lines)} log lines at {log}) {diagnostic[:220]}")
     return output
 
 

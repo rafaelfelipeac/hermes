@@ -30,15 +30,24 @@ def lease(serial):
 
 
 def home_visible(output, label="Home"):
+    return home_issue(output, label) is None
+
+
+def home_issue(output, label):
     xml, end, _ = output.partition("</hierarchy>")
     if not end:
-        return False
-    nodes = ET.fromstring(xml + end).iter("node")
-    for tab in nodes:
-        if tab.get("package") == PACKAGE and tab.get("selected") == "true":
-            return any(child.get("package") == PACKAGE and label in (child.get("text"), child.get("content-desc"))
-                       for child in tab.iter("node"))
-    return False
+        return "incomplete"
+    issue = "no Hermes"
+    for tab in ET.fromstring(xml + end).iter("node"):
+        if tab.get("package") != PACKAGE:
+            continue
+        issue = "no selection"
+        if tab.get("selected") == "true":
+            if any(child.get("package") == PACKAGE and label in (child.get("text"), child.get("content-desc"))
+                   for child in tab.iter("node")):
+                return None
+            return "other selection"
+    return issue
 
 
 def validate_runtime(step, serial, *, apk=APK):
@@ -56,9 +65,17 @@ def smoke(step, serial, log, sanitize, *, apk=APK):
     def call(*args, timeout=30):
         proc = subprocess.run([adb, "-s", serial, *args], capture_output=True, text=True,
                               errors="replace", timeout=timeout)
-        if proc.returncode:
+        if not proc.returncode:
+            return proc.stdout.strip()
+        if args[0] != "pull":
             raise ValueError(f"ADB {args[0]} failed ({proc.returncode}): {proc.stderr or proc.stdout}")
-        return proc.stdout.strip()
+        try:
+            state = call("get-state", timeout=5)
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            state = str(error).strip()
+        details = "\n".join(part.strip() for part in (proc.stderr, proc.stdout) if part.strip())
+        message = f"ADB pull failed ({proc.returncode}). State after pull: {state}\n{details}"
+        raise ValueError(sanitize(message.rstrip()))
 
     try:
         if call("shell", "getprop", "ro.build.version.sdk") != "32":
@@ -79,13 +96,16 @@ def smoke(step, serial, log, sanitize, *, apk=APK):
         if "Status: ok" not in launch.splitlines() or f"Activity: {COMPONENT}" not in launch.splitlines():
             raise ValueError(f"Debug launch failed: {launch}")
         proof["activity"] = COMPONENT
+        issues = []
         for _ in range(5):
-            if home_visible(call("exec-out", "uiautomator", "dump", "/dev/tty")):
+            issue = home_issue(call("exec-out", "uiautomator", "dump", "/dev/tty"), "Home")
+            if issue is None:
                 proof["selectedTab"] = "Home"
                 validate_runtime(step, serial, apk=apk)
                 return
+            issues.append(issue)
             time.sleep(1)
-        raise ValueError("Expected selected Home tab in debug app after launch")
+        raise ValueError("Expected selected Home tab in debug app after launch. Captures: " + ", ".join(issues))
     except (OSError, ValueError, ET.ParseError, subprocess.SubprocessError) as error:
         try:
             crash = call("logcat", "-b", "crash", "-d", timeout=10)
