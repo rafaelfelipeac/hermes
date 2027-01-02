@@ -1168,3 +1168,12 @@ but cannot tell us when the field gained focus or why the letters changed.
 Waiting for the labeled editor and its original text gives us that missing
 checkpoint. Checking the same field afterward prevents an unrelated label
 from hiding a bad edit. Retyping would erase the evidence.
+
+## H9k — Measure progress while scrolling to Settings
+
+A successful swipe command says little about how far the list moved.
+After restart, Atividades moved up 359 pixels and stayed there across
+twelve captures. Configurações was still below the viewport.
+Using the row as a landmark lets the driver continue a partial scroll
+once. A stalled list still fails. The measured distance explains the
+missed target, but the cause of the shortened scroll remains unknown.

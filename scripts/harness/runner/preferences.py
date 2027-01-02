@@ -1,5 +1,6 @@
 """Exercise Brazilian Portuguese and dark mode on a fresh English API 32 AVD."""
 
+import re
 import statistics
 import struct
 import subprocess
@@ -60,10 +61,25 @@ class PreferencesJourney(Journey):
         self.record(stage)
 
     def settings(self, browse, activities, title):
+        swipe_tops = []
+
+        def visible(ui, _):
+            if title in ui:
+                return len(ui[title]) == 1
+            if len(ui.get(activities, [])) != 1 or len(swipe_tops) >= 2:
+                return False
+            _, top, _, _ = map(int, re.findall(r"-?\d+", ui[activities][0].get("bounds", "")))
+            if not swipe_tops or top < swipe_tops[-1]:
+                swipe_tops.append(top)
+                self.record(f"Scroll to {title} from {activities} at y={top}")
+                self.call("shell", "input", "swipe", "540", "1540", "540", "380", "200")
+            return False
+
         self.tap(browse)
-        self.wait("browse", lambda ui, _: activities in ui)
-        self.call("shell", "input", "swipe", "540", "1540", "540", "380", "200")
-        self.tap(title)
+        ui = self.wait("browse", lambda ui, _: len(ui.get(activities, [])) == 1)
+        if not visible(ui, None):
+            ui = self.wait(title, visible)
+        self.tap_node(ui[title][0])
 
     def select_dark_theme(self):
         self.settings("Browse", "Activities", "Settings")

@@ -139,6 +139,20 @@ On failure inspect the journey's `events.log` and numbered `focused-title`,
 and after input. Preserve the failed run. Reproduce on a fresh leased AVD
 without correcting the title or retrying the keystrokes in place.
 
+## H9k · Scroll to Settings in Browse
+
+Run `python3 -B -m unittest discover -s scripts/harness/runner -k BrowseScrollTest -v`.
+In English and Brazilian Portuguese, tap only a unique Settings label. If
+it is absent, scroll once. A second swipe requires a unique Activities
+label that has moved up and a still absent target. Keep both gestures
+within the existing navigation step. Never restart the journey to hide a
+missing target.
+
+For a timeout, compare the Activities or Atividades bounds in the numbered
+Browse and target XML captures with the swipe positions in `events.log`.
+Keep the failed run. On a fresh leased AVD, confirm both settings after
+restart, dark rendering, the localized Activity entries and launch count.
+
 ## Later acceptance work
 
 - Repeat [H0b](h0b.md) clean and warm on comparable hardware. Record SHA,
