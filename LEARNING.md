@@ -1202,3 +1202,11 @@ launched into Home. Two other guests showed repeated Bluetooth crashes
 and also passed. A crash buffer alone cannot explain a missing tab.
 Recording a category for each unsuccessful capture preserves the order
 of observations without copying screen text into the failure report.
+
+## H9o — Separate build output state from daemon health
+
+Gradle clean removes project outputs but leaves the compiler process
+and dependency caches in play. A slow build coincided with repeated
+code cache exhaustion. A separate single-use daemon finished much
+faster on the same revision. Keeping both results makes the uncertainty
+visible and avoids treating the faster control as the original baseline.
