@@ -52,8 +52,20 @@ devices) printf 'List of devices attached\\nemulator-5554\\tdevice\\n';;
     "shell getprop") if [ "$5" = ro.build.version.sdk ]; then echo 32; else echo 1; fi;;
     "install -r") echo Success;;
     "shell pm") echo package:/data/app/demo/base.apk;;
-    "pull "*) if [ "$MODE" = wrong ]; then echo old > "$5"; else cp app/build/outputs/apk/debug/app-debug.apk "$5"; fi;;
+    "get-state ")
+        if [ "$MODE" = offline ]; then echo "error: device offline" >&2; exit 1; fi
+        echo device;;
+    "pull "*)
+        if [ "$MODE" = wrong ]; then echo old > "$5"; exit 0; fi
+        cp app/build/outputs/apk/debug/app-debug.apk "$5" || exit 1
+        if [ "$MODE" = offline ]; then
+            echo pull >> .superpowers/attempts
+            echo "[  0%] /data/app/demo/base.apk" >&2
+            echo "transfer stopped token=hidden"
+            exit 1
+        fi;;
     "shell am")
+        if [ "$MODE" = offline ]; then echo launch >> .superpowers/attempts; fi
         if [ "$MODE" = crash ]; then echo "Launch crashed token=hidden" >&2; exit 1; fi
         echo "Status: ok"; echo "Activity: $9";;
     "exec-out uiautomator") echo '<hierarchy><node package="com.rafaelfelipeac.hermes.dev" selected="true" text="Home"/></hierarchy>';;
@@ -518,6 +530,29 @@ print(json.dumps(latest_evidence()))
         del data["steps"][-1]["runtime"]["selectedTab"]
         report.write_text(json.dumps(data))
         self.invoke("review", "--profile", "smoke", code=1)
+
+    def test_failed_apk_pull_records_transport_state_without_retry_or_launch(self):
+        self.env["MODE"] = "offline"
+        output = self.invoke("smoke", code=1)
+        report = self.latest()
+        log = (report.parent / "smoke.log").read_text()
+        for text in (output, log):
+            self.assertIn("ADB pull failed (1)", text)
+            self.assertIn("device offline", text)
+            self.assertIn("transfer stopped token=<redacted>", text)
+        self.assertIn("[  0%]", log)
+        self.assertIn("FATAL EXCEPTION", log)
+        self.assertNotIn("hidden", log + output + report.read_text())
+        self.assertEqual((self.root / ".superpowers/attempts").read_text().splitlines(), ["pull"])
+        step = json.loads(report.read_text())["steps"][-1]
+        self.assertEqual(step["status"], "failed")
+        self.assertEqual(set(step["runtime"]), {"serial", "builtSha256"})
+        self.assertIn("Run status failed", self.invoke("review", "--profile", "smoke", code=1))
+
+        self.env.pop("MODE")
+        self.invoke("smoke")
+        self.assertNotEqual(self.latest(), report)
+        self.invoke("review", "--profile", "smoke")
 
     def test_launch_failure_archives_sanitized_crash_log_and_stops_full(self):
         self.env["MODE"] = "crash"

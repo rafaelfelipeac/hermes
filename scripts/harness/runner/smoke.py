@@ -56,9 +56,17 @@ def smoke(step, serial, log, sanitize, *, apk=APK):
     def call(*args, timeout=30):
         proc = subprocess.run([adb, "-s", serial, *args], capture_output=True, text=True,
                               errors="replace", timeout=timeout)
-        if proc.returncode:
+        if not proc.returncode:
+            return proc.stdout.strip()
+        if args[0] != "pull":
             raise ValueError(f"ADB {args[0]} failed ({proc.returncode}): {proc.stderr or proc.stdout}")
-        return proc.stdout.strip()
+        try:
+            state = call("get-state", timeout=5)
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            state = str(error).strip()
+        details = "\n".join(part.strip() for part in (proc.stderr, proc.stdout) if part.strip())
+        message = f"ADB pull failed ({proc.returncode}). State after pull: {state}\n{details}"
+        raise ValueError(sanitize(message.rstrip()))
 
     try:
         if call("shell", "getprop", "ro.build.version.sdk") != "32":

@@ -1150,3 +1150,12 @@ Redaction deliberately masks the rest of a line after a secret. When the
 runner sanitized the assembled blocker, that also erased the appended log
 count and path. Putting those details first preserves them without relaxing
 the redaction rule.
+
+## H9i — Separate APK transfer failures from identity mismatches
+
+An ADB progress line can be the last output before a disconnect. Even a
+complete-looking local file cannot establish identity when the pull exits
+with an error. Querying the same serial immediately afterward helps
+distinguish an offline device from a local write error. That observation
+can change as the transport reconnects, so preserve the original failure
+and both output streams. Only a fresh successful run can establish identity.

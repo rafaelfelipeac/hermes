@@ -15,7 +15,7 @@ Gradle and ADB commands. Record real device trials separately.
 | Control | Baseline evidence and remaining work |
 | --- | --- |
 | Remote movement | Partial. RunnerTest checks a moved tip before review and a refreshed candidate. H9a targets movement during review. |
-| Wrong installed APK | Covered in RunnerTest with mismatched pulled bytes, then matching smoke and review. Keep selected Home and package assertions. |
+| Wrong installed APK | Covered in RunnerTest with mismatched pulled bytes, then matching smoke and review. H9i also exercises a failed transfer that leaves matching bytes. |
 | Launch crash | Partial. RunnerTest checks sanitized crash output and stops before device tests. H9b adds the recovery trial below. |
 | Competing builds | Partial. LeaseTest queues a synthetic key while light work runs. H9c exercises the launcher across worktrees below. |
 | Resume awaiting approval | Partial. LeaseTest preserves scope and rejects index drift. H9d checks a pending commit decision after full review below. |
@@ -110,6 +110,21 @@ The log count and path must survive redaction in the summary and JSON blocker.
 The attempted checks and the `Not run` list must account for every required
 check exactly once, including device verification. Remove the noisy failure
 and require a new full run with all checks, no unrun list and passing review.
+
+## H9i · Diagnose an installed APK pull failure
+
+Run `python3 -B -m unittest discover -s scripts/harness/runner -k failed_apk_pull -v`.
+The disposable ADB fixture writes matching bytes but exits unsuccessfully.
+Expect one pull, no launch, no installed digest and a rejected review.
+The failure must retain the redacted output from both streams and the
+serial's state after the pull. A separate clean run must pass smoke review.
+
+For a real failure, preserve the run and its `smoke.log` in the affected
+journey or run directory. A progress percentage alone cannot identify the
+cause. Check the reported transport state and local write errors. The state
+probe is a later observation and can see a reconnected device. Resolve the
+issue on isolated hardware and rerun the entire requested profile. Keep
+the [APK and launch requirements](h2b.md) intact.
 
 ## Later acceptance work
 
